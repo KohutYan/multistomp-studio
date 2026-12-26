@@ -7528,17 +7528,20 @@ html:not(.phone) .mw-nav svg {
 }
 
 /* Save as… (saveas.js) */
-#saveAsDialog {
+#saveAsDialog,
+#keepDialog {
   width: min(560px, 94vw);
   box-sizing: border-box;
 }
-#saveAsDialog .bank-head {
+#saveAsDialog .bank-head,
+#keepDialog .bank-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
   margin-bottom: 12px;
 }
-#saveAsDialog .bank-head h2 {
+#saveAsDialog .bank-head h2,
+#keepDialog .bank-head h2 {
   margin: 0;
   font-size: var(--fs-name);
 }
@@ -7593,13 +7596,27 @@ html:not(.phone) .mw-nav svg {
 .save-place small {
   font-size: var(--fs-small);
 }
-#saveAsNote {
+#saveAsNote,
+#keepNote {
   min-height: 36px;
   margin: var(--sp-3) 0 0;
   line-height: 18px;
 }
-#saveAsNote.warn {
+#saveAsNote.warn,
+#keepNote.warn {
   color: var(--warn);
+}
+
+#keepDialog .save-name input {
+  flex: 1;
+}
+/* A piece of a chain in Favorites names all its effects */
+.fav-item.piece {
+  height: auto;
+  padding-block: var(--sp-2);
+}
+.fav-item.piece .fav-fx {
+  white-space: normal;
 }
 
 /* Even loudness (level.js) */

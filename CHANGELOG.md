@@ -155,6 +155,11 @@ dated. Effects in [dist/](dist/) carry their own version in the file
 - **Uroboros' modes have names** in the editor: which of its three heads play, and
   whether the spring reverb is on, instead of a number from 0 to 100. The value chosen
   is the middle of each mode's stretch: near its edges the effect can play either mode.
+- **A piece of a chain in Favorites.** The star now asks which slots to keep: one, or several
+  together, such as a delay and the reverb after it. A click puts them in from the selected
+  slot on, a drag onto a slot or at the end of a bus. What is there moves aside and nothing is
+  replaced; without room nothing changes. One Undo takes it all out. A favorite of one slot
+  still replaces the slot.
 - **The routing a patch really has.** On an MS-70CDR with MIDISTOMP 2.0.5 the editor reads
   Mode, Send, the levels, Crossfade, Curve and Phase B from the pedal, and Input Mono or
   Stereo. A patch stored as Parallel is drawn as Parallel; until now the chain said Serial

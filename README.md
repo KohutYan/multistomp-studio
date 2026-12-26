@@ -56,7 +56,8 @@ the other pedals and [What has been tested](#what-has-been-tested) for the limit
 - **Stage mode**: the whole screen for playing live, with the patch name, six large switches, tap tempo and the
   next patch. Works with keyboards and Bluetooth page turners.
 - **Dice**: rolls a random chain in a style (Shoegaze, Ambient, Lo-Fi, Chaos).
-- **Favorites**, and copy and paste of a slot with its settings.
+- **Favorites**: a slot with its settings, or several as one piece of a chain that goes into any patch and moves
+  what is there instead of replacing it. Copy and paste of a slot.
 
 ### Patches: the pedal and your library
 

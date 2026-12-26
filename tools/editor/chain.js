@@ -9,7 +9,6 @@
   const Shell = (root.EditorShell = root.EditorShell || { parts: {} });
   const E = root.EditorEngine;
   Shell.parts.chain = function (S) {
-    const { say } = S;
     const { CAT_META, catKeyFor, svgIcon } = root.EditorCategories;
     const { VIBES, ZONE_NAMES, slotsInZone, firstEmptySlot, parseDrop, chainStructure, serialWire, splitWires } =
       root.EditorCore;
@@ -57,7 +56,7 @@
         loadEffect(s, d.id);
       } else {
         const block = S.favList().find(x => x.key === d.key);
-        if (block) S.placeBlock(s, block);
+        if (block) S.placeFavorite(s, block);
       }
     }
     function dropOnZone(text, z) {
@@ -66,7 +65,8 @@
       if (d.kind === "slot") {
         S.moveSlotToZone(d.slot, z);
       } else if (d.kind === "favorite") {
-        say("Drop a favorite block onto a slot: it replaces what is there.");
+        const fav = S.favList().find(x => x.key === d.key);
+        if (fav) S.placeFavorite(0, fav, z);
       } else {
         const free = firstEmptySlot(E.patch.fx, slotCount());
         // No free slot: refuse instead of silently replacing whichever slot happens to be selected.

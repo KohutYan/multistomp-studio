@@ -36,7 +36,7 @@ multistomp-studio/
 │
 ├── tools/                     Web app, MIDI engine, browser DSP compilers, test suites
 │   ├── editor.html            MultiStomp Studio entrypoint (loads SHELL_MODULES + patch_editor.html)
-│   ├── editor/                Modular Studio Shell (37 JS modules + editor.css)
+│   ├── editor/                Modular Studio Shell (38 JS modules + editor.css)
 │   ├── patch_editor.html      Core Engine: Web MIDI, SysEx, 146B/134B/105B patch codec, USB ZDL installer
 │   ├── fx_visuals.js          Real-time HTML5 Canvas animations for effects (inspector & shop)
 │   ├── nam_loader.js          In-browser NAM (A2 Lite) -> .ZDL binary compiler
@@ -119,6 +119,7 @@ multistomp-studio/
 | `inspector.js` | Bottom Selected-Slot Inspector (fader rows, status strip with category / on-pedal status / DSP share, animated `fxview` / 1-bit `cover` toggle, `6-Grid` view switch, "♪" note list on time and rate knobs from `build/time_labels.json`) and unified Routing Node Inspector (`IN / ROUTE / MIX / OUT`). |
 | `fxbrowser.js` | Left sidebar Effects Browser: `Favorites` group + unified collapsible category tree with live search, installed-on-pedal indicators, click-to-load, and drag-to-chain. |
 | `saveas.js` | Save as…: the patch being edited into any place on the pedal, the nearest empty one offered first. The engine's `storePatchAs` reads what the place holds before it writes. |
+| `keep.js` | Keep in Favorites: the dialog behind the star, one slot or several as a piece of a chain. The engine's `blockRoom` plans where everything goes when a piece is put in, `insertBlocks` does it. |
 | `search.js` | Search by what is inside: effects by the real device and by their sound (`help.json`, `shop.json`), patches by the effects in them. The sidebar, the slot's picker, the Patches page and the patch pop-over ask it. |
 | `level.js` | Even loudness: reads MIDISTOMP's loudness meter patch by patch while you play, then stores each patch's Master. The engine's `levelRead`, `levelLive` and `levelStore` do the reading and the careful store. |
 | `ab.js` | Stored \| Edited: which of the two the pedal plays, and the B key. The engine's `abSwitch` keeps the edits while the stored patch plays. |

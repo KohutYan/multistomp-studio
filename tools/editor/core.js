@@ -97,6 +97,21 @@
     a.values.length === b.values.length &&
     a.values.every((v, k) => v === b.values[k]);
 
+  // A favorite is a named block, or a named piece of a chain: {name, key, blocks: [block, ...]} in slot order.
+  const favoriteBlocks = f => (f && Array.isArray(f.blocks) ? f.blocks : validBlock(f) ? [f] : []);
+  const favoriteOf = blocks => (blocks.length > 1 ? { blocks } : blocks.length ? { ...blocks[0] } : null);
+  const validFavorite = f =>
+    !!f &&
+    typeof f.name === "string" &&
+    (Array.isArray(f.blocks)
+      ? f.blocks.length > 1 && f.blocks.length <= 6 && f.blocks.every(validBlock)
+      : validBlock(f));
+  function sameFavorite(a, b) {
+    const x = favoriteBlocks(a),
+      y = favoriteBlocks(b);
+    return x.length > 0 && x.length === y.length && x.every((v, k) => sameBlock(v, y[k]));
+  }
+
   const clonePatch = p => (p ? { name: p.name || "", tempo: p.tempo, fx: p.fx.map(f => Array.from(f)) } : null);
 
   // How a knob value reads on the pedal: a choice's label, else the engine's formatter, else the number.
@@ -1489,6 +1504,10 @@
     classifyFiles,
     validBlock,
     sameBlock,
+    favoriteBlocks,
+    favoriteOf,
+    validFavorite,
+    sameFavorite,
     clonePatch,
     defaultOf,
     effectHelpKey,

@@ -41,6 +41,7 @@
       "patches",
       "patchcard",
       "saveas",
+      "keep",
       "level",
       "stage",
       "start",

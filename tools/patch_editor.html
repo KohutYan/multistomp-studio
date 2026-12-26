@@ -3781,6 +3781,76 @@ function slotBlock(s){
   const e=BYID[f[1]];
   return {id:f[1]>>>0,fx:e?e.name:"",on:f[0]?1:0,values:Array.from({length:9},(_,k)=>f[k+2]|0)};
 }
+// Writes a block into slot `s` of the patch here; null empties it
+function putBlock(s,blk){
+  const f=patch.fx[s];
+  if(blk==null){for(let k=0;k<11;k++)f[k]=0;}
+  else{
+    const ne=BYID[blk.id], vals=Array.isArray(blk.values)?blk.values:[];
+    f[1]=blk.id>>>0;f[0]=blk.on===0?0:1;
+    for(let k=0;k<9;k++){
+      const pd=ne?ne.params[k]:{max:2047,default:0}, v=vals[k];
+      f[k+2]=!pd?0:Math.max(0,Math.min(pd.max||100,typeof v==="number"&&isFinite(v)?Math.round(v):(pd.default||0)));
+    }
+  }
+  offWarned[s]=false;
+}
+// Where every slot goes when `n` new ones are put in from slot `at` on and nothing may be lost: the effects from
+// `at` on move right, no further than they must, and those before it move left only when the right is full.
+// `empty` says which slots are. {start, order: the old slot of each new one}, or null when there is no room.
+function blockRoom(empty,at,n){
+  const N=empty.length, held=empty.flatMap((e,i)=>e?[]:[i]), left=held.filter(i=>i<at), right=held.filter(i=>i>=at);
+  if(!(n>0)||n>N-held.length)return null;
+  const start=Math.min(at,N-n-right.length), order=Array(N).fill(-1);
+  let end=start, from=start+n;
+  for(const i of left.reverse()){end=Math.min(i,end-1);order[end]=i;}
+  for(const i of right){from=Math.max(i,from);order[from++]=i;}
+  const spare=empty.flatMap((e,i)=>e?[i]:[]);
+  return {start,order:order.map(o=>o<0?spare.shift():o)};
+}
+// Put blocks in from slot `at` on, moving what is there instead of replacing it: one undo step. The effects keep
+// their buses; the new ones join the bus of the slot they are put at, or `zone`.
+async function insertBlocks(at,blocks,{zone=null}={}){
+  if(!patch||!Array.isArray(blocks)||!blocks.every(b=>b&&b.id))return false;
+  const N=patch.slots||(patch.g1?5:6), n=blocks.length, empty=patch.fx.slice(0,N).map(f=>!f[1]), room=blockRoom(empty,at,n);
+  if(!room)return false;
+  soloEnd();
+  pushUndo();
+  const {start,order}=room, isNew=k=>k>=start&&k<start+n, held=k=>!isNew(k)&&!empty[order[k]];
+  const full=rawFromPedal&&rawFromPedal.length===146;
+  let raw=full&&mstZones?mstKeep(rawFromPedal):rawFromPedal;
+  const was=full?MS_ROUTE.map(i=>raw[i]&3):null;
+  const cur=Array.from({length:N},(_,i)=>i), fx=patch.fx;
+  for(let k=0;k<N;k++){
+    const j=cur.indexOf(order[k]);if(j===k)continue;
+    [fx[k],fx[j]]=[fx[j],fx[k]];[cur[k],cur[j]]=[cur[j],cur[k]];
+    if(full)raw=swapNZBits(raw,k,j);
+    else if(raw&&raw.length===134)raw=g1SwapBlocks(raw,k,j);
+  }
+  if(full){                                      // the pedal keeps the buses in slot order: Pre, A, B, Post
+    const zones=order.map(o=>was[o]), before=zones.filter((_,k)=>k<start&&held(k)), after=zones.filter((_,k)=>k>=start&&held(k));
+    const own=zone!=null?zone:at<N?was[at]:3;
+    const z=Math.max(before.length?before[before.length-1]:0,Math.min(after.length?after[0]:3,own));
+    raw=raw.slice();
+    let last=before.length?before[0]:start===0?z:0;
+    for(let k=0;k<N;k++){ last=isNew(k)?z:held(k)?zones[k]:last; raw[MS_ROUTE[k]]=raw[MS_ROUTE[k]]&~3|last; }
+  }
+  patch.curfx=Math.max(0,order.indexOf(patch.curfx|0));
+  blocks.forEach((b,k)=>putBlock(start+k,b));
+  if(raw){ rawFromPedal=raw; rawPatch=encodePatch(patch,raw); }
+  for(let s=0;s<N;s++)for(let k=0;k<11;k++)markDirty(s,k);
+  render();
+  if(midiOut&&!READ_ONLY){
+    send(zx([0x50])); lastEnable=performance.now(); editModeActive=true;
+    await sleep(20);
+    sendFullPatch();
+    await sleep(60);
+    await materialize();
+    replayParams([...Array(N).keys()].filter(s=>patch.fx[s][1]),"after placing a piece of a chain");
+  }
+  log(`put ${n} effects in from slot ${start+1}`);
+  return true;
+}
 // Put a block in each listed slot, as one edit: one undo step, one patch write. `list` is [[slot, block]];
 // a null block empties the slot.
 async function setSlotBlocks(list){
@@ -3790,18 +3860,8 @@ async function setSlotBlocks(list){
   soloEnd();
   pushUndo();
   for(const [s,blk] of todo){
-    const f=patch.fx[s];
-    if(blk==null){for(let k=0;k<11;k++)f[k]=0;}
-    else{
-      const ne=BYID[blk.id], vals=Array.isArray(blk.values)?blk.values:[];
-      f[1]=blk.id>>>0;f[0]=blk.on===0?0:1;
-      for(let k=0;k<9;k++){
-        const pd=ne?ne.params[k]:{max:2047,default:0}, v=vals[k];
-        f[k+2]=!pd?0:Math.max(0,Math.min(pd.max||100,typeof v==="number"&&isFinite(v)?Math.round(v):(pd.default||0)));
-      }
-    }
+    putBlock(s,blk);
     for(let k=0;k<11;k++) markDirty(s,k);
-    offWarned[s]=false;
   }
   render();
   if(midiOut&&!READ_ONLY){

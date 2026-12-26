@@ -6,6 +6,7 @@
   Shell.parts.fxbrowser = function (S) {
     const { $ } = S;
     const { CAT_META, catKeyFor, svgIcon } = root.EditorCategories;
+    const { favoriteBlocks } = root.EditorCore;
 
     // Left Sidebar: Unified Collapsible Category Tree (all categories + nested effects in one list)
     const fxBody = $("fxBrowserBody"),
@@ -63,7 +64,7 @@
 
       // Favorites: named blocks, each an effect with its settings
       {
-        const items = q ? favs.filter(b => (b.name + " " + S.blockFxName(b)).toLowerCase().includes(q)) : favs;
+        const items = q ? favs.filter(b => (b.name + " " + S.favFxNames(b).join(" ")).toLowerCase().includes(q)) : favs;
         if (!q || items.length) {
           totalShown += items.length;
           const isOpen = q ? true : openCats.has(S.FAV_CAT);
@@ -91,33 +92,45 @@
             if (!items.length) {
               const p = document.createElement("p");
               p.className = "fav-empty";
-              p.textContent = "Dial in a slot, then press the star in its header to keep it here.";
+              p.textContent =
+                "Dial in a slot, then press the star in its header to keep it here, alone or with the slots around it.";
               sub.appendChild(p);
             }
             for (const b of items) {
-              const e = E.BYID !== undefined ? E.BYID[b.id] : null,
-                fx = S.blockFxName(b);
+              const blocks = favoriteBlocks(b),
+                piece = blocks.length > 1;
+              const effectOf = x => (E.BYID !== undefined ? E.BYID[x.id] : null);
+              const e = effectOf(blocks[0]),
+                fx = S.favFxNames(b).join(" \u2192 ");
               const isCust = !!e && E.DB !== undefined && E.DB.custom && E.DB.custom.some(x => x.id === e.id);
               const m = CAT_META[e ? catKeyFor({ ...e, _custom: isCust }) : "SFX"] || CAT_META.SFX;
-              const has = !installed || installed.has(b.id);
+              const has = !installed || blocks.every(x => installed.has(x.id));
               const btn = document.createElement("div");
-              btn.className = "fxb-item fav-item" + (has ? "" : " not-installed");
+              btn.className = "fxb-item fav-item" + (piece ? " piece" : "") + (has ? "" : " not-installed");
               btn.setAttribute("role", "button");
               btn.tabIndex = 0;
               btn.draggable = true;
               btn.style.setProperty("--c", m.color);
-              const vals = e ? e.params.map((pd, k) => `${pd.name} ${b.values[k]}`).join(" \u00b7 ") : "";
+              const about = x => {
+                const fxOf = effectOf(x),
+                  vals = fxOf ? fxOf.params.map((pd, k) => `${pd.name} ${x.values[k]}`).join(" \u00b7 ") : "";
+                return `${S.blockFxName(x)}${x.on ? "" : " (off)"}${vals ? ": " + vals : ""}`;
+              };
               btn.title =
-                `${b.name}: ${fx}${b.on ? "" : " (off)"}${vals ? "\n" + vals : ""}\n` +
-                (has
-                  ? "Click to put it in the selected slot, or drag it onto a slot in the chain"
-                  : "This effect is not on the pedal");
+                `${b.name}\n${blocks.map(about).join("\n")}\n` +
+                (!has
+                  ? piece
+                    ? "Not all of these effects are on the pedal"
+                    : "This effect is not on the pedal"
+                  : piece
+                    ? "Click to put them in from the selected slot on, or drag them onto a slot: what is there moves right"
+                    : "Click to put it in the selected slot, or drag it onto a slot in the chain");
               btn.ondragstart = ev => {
                 ev.dataTransfer.setData("text/plain", "FAV:" + b.key);
                 ev.dataTransfer.effectAllowed = "copy";
               };
               const go = () => {
-                S.placeBlock(S.selectedSlot, b);
+                S.placeFavorite(S.selectedSlot, b);
                 S.shell.classList.remove("side-open-mobile");
               };
               btn.onclick = go;
@@ -129,7 +142,7 @@
               };
               const ico = document.createElement("span");
               ico.className = "fxb-mini-ico";
-              ico.innerHTML = svgIcon(m.svg);
+              ico.innerHTML = svgIcon(piece ? S.BLK_ICONS.piece : m.svg);
               const nm = document.createElement("span");
               nm.className = "fav-txt";
               const nb = document.createElement("span");
@@ -137,7 +150,7 @@
               nb.textContent = b.name;
               const nf = document.createElement("span");
               nf.className = "fav-fx";
-              nf.textContent = fx + (b.on ? "" : " \u00b7 off");
+              nf.textContent = fx + (piece || b.on ? "" : " \u00b7 off");
               nm.append(nb, nf);
               const meta = document.createElement("span");
               meta.className = "meta";
