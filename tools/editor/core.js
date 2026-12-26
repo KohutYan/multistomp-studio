@@ -1253,6 +1253,49 @@
     return { effects, cost, empty: !effects.length };
   }
 
+  /* ---------- Even loudness (level.js) ---------- */
+
+  // MIDISTOMP's histogram of a patch's loudness as { lufs, seconds }, or null: how often each 0.1 LU from -70 was
+  // played, one count for 100 ms. The integrated loudness of EBU R 128, as the pedal's own page works it out.
+  function loudness(hist) {
+    const mean = from => {
+      let energy = 0,
+        count = 0;
+      for (let k = from; k < hist.length; k++) {
+        energy += 1.1860418129480241e-7 * 1.023292992280754 ** k * hist[k];
+        count += hist[k];
+      }
+      return count ? { lufs: -0.691 + 10 * Math.log10(energy / count), count } : null;
+    };
+    const all = mean(0);
+    if (!all) return null;
+    const gated = mean(Math.max(0, Math.floor((all.lufs - 10 + 69.95) * 10) + 1)); // what is 10 LU under the mean is left out
+    return gated && { lufs: gated.lufs, seconds: all.count / 10 };
+  }
+  // What Master each patch needs. rows: [{ lufs, master, use }], master the one it was measured with (100 = as it is,
+  // 150 = the most, +3.5 dB). `like`: the row to follow, else the loudest that all of them can reach.
+  // Gives { target, rows: [{ level (at Master 100), want, short }] }; short: dB still missing at 150.
+  const MASTER_MAX = 150;
+  function levelPlan(rows, like = null) {
+    const gain = m => 20 * Math.log10(m / 100);
+    const level = rows.map(r => (r.lufs == null || !(r.master > 0) ? null : r.lufs - gain(r.master)));
+    const used = level.filter((l, k) => l != null && rows[k].use !== false);
+    const target =
+      like != null && level[like] != null ? rows[like].lufs : used.length ? Math.min(...used) + gain(MASTER_MAX) : null;
+    return {
+      target,
+      rows: level.map(l => {
+        if (l == null || target == null) return { level: l, want: null, short: 0 };
+        const exact = 100 * 10 ** ((target - l) / 20);
+        return {
+          level: l,
+          want: Math.max(0, Math.min(MASTER_MAX, Math.round(exact))),
+          short: Math.max(0, target - l - gain(MASTER_MAX))
+        };
+      })
+    };
+  }
+
   /* ---------- Stage mode (stage.js) ---------- */
 
   // The patch to go to from `at`, one way or the other, round the end of the bank. Patches with no effect in
@@ -1516,6 +1559,8 @@
     stereoBadge,
     stereoCollapse,
     patchGlance,
+    loudness,
+    levelPlan,
     stageStep,
     nearestEmpty,
     tapTempo,

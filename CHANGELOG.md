@@ -155,6 +155,13 @@ dated. Effects in [dist/](dist/) carry their own version in the file
 - **Uroboros' modes have names** in the editor: which of its three heads play, and
   whether the spring reverb is on, instead of a number from 0 to 100. The value chosen
   is the middle of each mode's stretch: near its edges the effect can play either mode.
+- **Even loudness of patches.** On an MS-70CDR with MIDISTOMP 2.0.5 the pedal measures
+  loudness itself (MENU > MASTER), and the editor reads it over USB. Play one phrase on
+  every patch: the editor goes from one to the next, shows how loud each is and which
+  Master would even them out, and stores that on request. The old values can be put back.
+  Only Master changes; a patch the pedal does not play as it is stored is left alone.
+  The reading (the same number as on the pedal's screen) and one stored Master were tried
+  on a pedal, the whole run not yet.
 - **Search by what is inside.** The effect list and the slot's picker find an effect by the
   device it is modeled on (`carbon copy`, `dd20`, `strymon`) and by its sound, after those
   whose name matches, and show why. The search on the Patches page and in the patch list

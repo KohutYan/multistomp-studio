@@ -645,6 +645,93 @@ export default async function smoke() {
         await wait(100);
       }
 
+      // Even loudness (level.js): a stand-in for the pedal's meter plays two patches
+      {
+        const kept = library.slice(),
+          was = [midiOut, PEDAL_ID, curProg],
+          own = {},
+          fake = (name, fn) => {
+            own[name] = window[name];
+            window[name] = fn;
+          },
+          asked = [],
+          lufs = { 2: -18, 6: -24 };
+        let open = false,
+          played = 0;
+        for (let i = 0; i < 50; i++) library[i] = i in lufs ? { ...patch, name: "Level " + i } : emptyPatch();
+        midiOut = { state: "connected", send() {} };
+        PEDAL_ID = { id: 0x61, model: "MS-70CDR", midistomp: "2.0.5", fw: "M205" };
+        curProg = 2;
+        fake("mayLeavePatch", () => true);
+        fake("loadStoredPatch", async i => {
+          curProg = i;
+          played = 0;
+        });
+        fake("levelLive", async () => Object.assign(Array(24).fill(0), { 6: 100, 11: 77 }));
+        fake("levelRead", async () => {
+          const hist = Array(704).fill(0);
+          played += 130;
+          if (open && lufs[curProg]) hist[(lufs[curProg] + 70) * 10] = played;
+          return { open, hist: open ? hist : null };
+        });
+        fake("levelStore", async (i, want) => {
+          asked.push([i, want]);
+          return { ok: true, master: want };
+        });
+        renderLibrary();
+        updateActionState();
+        await wait(100);
+        const btn = qa("#ppPedalTools button").find(b => /Even loudness/.test(b.textContent));
+        check("a pedal that measures loudness gets the button", !!btn);
+        if (btn) {
+          btn.disabled = false;
+          btn.click();
+          await wait(1200);
+          check(
+            "it asks for the pedal's MASTER page",
+            /MENU > MASTER/.test(q("#levelSay").textContent),
+            q("#levelSay").textContent
+          );
+          open = true;
+          for (let i = 0; i < 60 && q("#levelGoal").hidden; i++) await wait(150);
+          const rows = qa("#levelList .level-row").map(r => r.textContent);
+          check(
+            "it goes through the patches by itself and says what each needs",
+            rows.length === 2 && /18\.0 LUFS.*too loud.*Master 100 →/.test(rows[0]) && /→ 150/.test(rows[1]),
+            rows.join(" / ")
+          );
+          check(
+            "nothing is stored before the button",
+            !asked.length && /Store 2 patches/.test(q("#levelGo").textContent)
+          );
+          q("#levelGo").click();
+          for (let i = 0; i < 40 && q("#levelBack").hidden; i++) await wait(150);
+          check(
+            "then each patch gets its Master",
+            asked.length === 2 && asked[1].join() === "6,150",
+            JSON.stringify(asked)
+          );
+          q("#levelBack").click();
+          await wait(100);
+          for (let i = 0; i < 40 && asked.length < 4; i++) await wait(150);
+          check(
+            "and the old ones can be put back",
+            asked.slice(2).every(a => a[1] === 100),
+            JSON.stringify(asked)
+          );
+          for (let i = 0; i < 40 && q("#levelBack").hidden; i++) await wait(150);
+          q("#levelClose").click();
+          await wait(300);
+          check("closing goes back to the patch it began on", curProg === 2, curProg);
+        }
+        for (const n in own) window[n] = own[n];
+        kept.forEach((p, i) => (library[i] = p));
+        [midiOut, PEDAL_ID, curProg] = was;
+        renderLibrary();
+        updateActionState();
+        await wait(100);
+      }
+
       // Save as… (saveas.js): the nearest empty place is chosen, and what a place holds is said first
       {
         const btn = q("#saveasbtn"),

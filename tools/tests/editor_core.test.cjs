@@ -1679,3 +1679,42 @@ test("a patch is found by the effects in it, and says which", () => {
   assert.equal(find("detune plate"), null);
   assert.equal(core.patchMatch("hall", 1, "x", []), null);
 });
+
+test("loudness is worked out from the pedal's histogram as its own page does", () => {
+  const hist = o => {
+    const h = new Array(704).fill(0);
+    for (const [l, n] of Object.entries(o)) h[Math.floor((+l + 70) * 10 + 1e-6)] = n;
+    return h;
+  };
+  const steady = core.loudness(hist({ "-20": 100 }));
+  assert.ok(Math.abs(steady.lufs + 20) <= 0.1);
+  assert.equal(steady.seconds, 10);
+  assert.ok(Math.abs(core.loudness(hist({ "-20": 100, "-55": 300 })).lufs + 20) <= 0.1, "a fading tail is gated out");
+  assert.equal(core.loudness(hist({})), null);
+});
+
+test("Master brings the patches to the loudest level all of them reach, or to one of them", () => {
+  const row = (lufs, master = 100, use = true) => ({ lufs, master, use });
+  let p = core.levelPlan([row(-20), row(-26), row(-14)]);
+  assert.ok(Math.abs(p.target - (-26 + 3.52)) < 0.01);
+  assert.deepEqual(
+    p.rows.map(r => r.want),
+    [75, 150, 38]
+  );
+  // Measured with another Master: the patch itself is louder than it sounded
+  p = core.levelPlan([row(-20), row(-26, 50)]);
+  assert.ok(Math.abs(p.rows[1].level + 19.98) < 0.01);
+  // Left out, a very quiet patch does not hold the others down
+  p = core.levelPlan([row(-20), row(-45, 100, false), row(-21)]);
+  assert.ok(p.target > -18);
+  p = core.levelPlan([row(-20), row(-30)], 0);
+  assert.equal(p.rows[0].want, 100);
+  assert.equal(p.rows[1].want, 150);
+  assert.ok(Math.abs(p.rows[1].short - 6.48) < 0.01, "what 150 does not reach is said");
+  assert.equal(core.levelPlan([row(null), row(-20)]).rows[0].want, null);
+  assert.equal(
+    core.levelPlan([row(-20, 0), row(-20)]).rows[0].want,
+    null,
+    "a silenced patch says nothing of its level"
+  );
+});

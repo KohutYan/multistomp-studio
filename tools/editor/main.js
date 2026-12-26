@@ -40,6 +40,7 @@
       "patches",
       "patchcard",
       "saveas",
+      "level",
       "stage",
       "start",
       "painter",

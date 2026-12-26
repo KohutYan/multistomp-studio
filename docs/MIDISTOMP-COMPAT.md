@@ -29,6 +29,11 @@ The rest of this section is the static review done before that test:
   MIDISTOMP's menus, MASTER, KALEIDO (including IDLE KALEIDO, `chain_keys.c idle_ev`),
   PERFORM and the effect chain screen all set it to 11, so our effects stop asking for
   redraws while they are up.
+- **What the editor reads from its memory** (2.0.5 on an MS-70CDR, tried 2026-12-26; other versions are not asked):
+  `0xC010A020` is 1 while a MASTER page is open; `0xC0114C80` holds the histogram of the integrated loudness (704 x
+  uint16, 0.1 LU from -70, one count per 100 ms); `0xC00F60E0` the 24 mixer settings of the patch that plays (byte 6
+  Master, byte 11 = 77); `0xC0116018 + 16 n` the stored ones of patch n after a 4-byte hash of its effects and name.
+  CC 87 and then the store command keep a new Master.
 - **The GRDLOOP bar** is drawn over the cover only while the cursor is on GRDLOOP's own
   slot (`asm/looper/lbox.c`), so it never covers our effects' screens.
 - **Memory:** MIDISTOMP's state lives in DDR the RAM test found unused (`0xC00F2000` up,

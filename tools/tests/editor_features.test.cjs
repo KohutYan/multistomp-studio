@@ -429,6 +429,71 @@ test("Save as writes the chosen place, under the new name, and only when it hold
   assert.equal(run(ctx, "JSON.stringify([library[4],Array.from(libraryRaw[4])])"), was, "the original is as it was");
 });
 
+// A pedal whose memory can be read: the mixer of the patch that plays, and the table of the stored ones
+function levelPedal(ctx) {
+  const sent = midistompOn5(ctx);
+  ctx.setTimeout = fn => setTimeout(fn, 0);
+  run(ctx, `globalThis.ram={live:[0,50,100,100,100,50,100,1,100,100,0,77,0,0,0,0,0,0,100,100,0,0,0,0],master:100,open:1,flash:libraryRaw[4].slice()};
+    readMemory=async(a,n)=>{const m=MST_RAM["2.0.5"];
+      if(a===m.live)return ram.live.slice(0,n);
+      if(a===m.open)return [ram.open,0,0,0];
+      if(a===m.table+24+16*4){const e=Array(16).fill(0);e[10]=ram.master;return e;}
+      if(a>=m.hist&&a<m.hist+1408)return Array.from({length:n},(_,k)=>a+k===m.hist+1000?120:0);
+      return null;};
+    readStored=async i=>ram.flash&&ram.flash.slice();
+    loadStoredPatch=async i=>{curProg=i;patch=decodePatch(libraryRaw[i]);};
+    const snd=send;send=m=>{if((m[0]&0xf0)===0xb0&&m[1]===87)ram.live[6]=mstSetting(m[2],150);if(m[4]===0x32)ram.master=ram.live[6];return snd(m);};`);
+  return sent;
+}
+
+test("the pedal's loudness meter is read only while its page is open, and only on the firmware it was tried on", async () => {
+  const { ctx } = bootEditorVm();
+  levelPedal(ctx);
+  const got = await run(ctx, "levelRead()");
+  assert.equal(got.open, true);
+  assert.equal(got.hist.length, 704);
+  assert.equal(got.hist[500], 120);
+  run(ctx, "ram.open=0");
+  assert.equal((await run(ctx, "levelRead()")).hist, null);
+  run(ctx, 'PEDAL_ID.midistomp="2.0.4"');
+  assert.equal(await run(ctx, "levelRead()"), null);
+  assert.equal((await run(ctx, "levelStore(4,60)")).ok, false);
+});
+
+test("a new Master is stored in one patch, and nothing is stored when anything looks wrong", async () => {
+  const stores = (sent, from) => sent.slice(from).filter(m => m[4] === 0x32).map(m => m[8]);
+  {
+    const { ctx } = bootEditorVm(), sent = levelPedal(ctx), from = sent.length;
+    const r = JSON.parse(JSON.stringify(await run(ctx, "levelStore(4,60)")));
+    assert.deepEqual(r, { ok: true, master: 60 });
+    assert.deepEqual(stores(sent, from), [4]);
+    assert.ok(!sent.slice(from).some(m => m[4] === 0x28), "the patch itself is not written");
+  }
+  {
+    // Old numbers in an empty slot, which the pedal clears, are no reason to leave the patch
+    const { ctx } = bootEditorVm();
+    levelPedal(ctx);
+    const empty = run(ctx, "patch.fx.findIndex(f=>!f[1])");
+    if (empty >= 0) run(ctx, `loadStoredPatch=async i=>{patch=decodePatch(libraryRaw[i]);patch.fx[${empty}]=[1,0,23,25,20,100,0,0,0,0,0];}`);
+    assert.equal((await run(ctx, "levelStore(4,60)")).ok, true);
+  }
+  for (const [why, change] of [
+    [/did not answer/, "ram.flash=null"],
+    [/slot 1 is not on the pedal/, "loadStoredPatch=async i=>{patch=decodePatch(libraryRaw[i]);patch.fx[0]=Array(11).fill(0);}"],
+    [/plays slot 1 otherwise/, "loadStoredPatch=async i=>{patch=decodePatch(libraryRaw[i]);patch.fx[0][2]+=1;}"],
+    [/could not be read/, "ram.live[11]=0"],
+    [/Split/, "ram.live[20]=2"],
+    [/did not take/, "send=()=>{}"]
+  ]) {
+    const { ctx } = bootEditorVm(), sent = levelPedal(ctx);
+    run(ctx, change);
+    const from = sent.length, r = await run(ctx, "levelStore(4,60)");
+    assert.equal(r.ok, false);
+    assert.match(r.why, why);
+    assert.deepEqual(stores(sent, from), [], change);
+  }
+});
+
 test("Save to pedal stores the routing that plays", async () => {
   const { ctx, els } = bootEditorVm();
   const sent = midistompOn5(ctx);

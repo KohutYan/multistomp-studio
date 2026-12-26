@@ -90,3 +90,12 @@ NAM and cab pictures can be checked the same way the next time you install a cap
 
 - [ ] Set AUTO SAVE back as it was
 - [ ] Bring the notes back: whatever passed is ticked off in [ROADMAP.md](../ROADMAP.md), the rest becomes cards
+
+## 6. Since the first run (2026-12-26)
+
+- [ ] **WRITES** Patches, **Even loudness**, with MENU > MASTER open on the pedal: play one phrase on every patch, Store, open MASTER again, **Measure again**. The patches agree within about 1 dB. The meter's reading and one stored Master were checked, the whole run was not
+- [ ] **WRITES** Then **Put the old Masters back**: Master is what it was in each patch
+- [ ] Rooms 2.01 with Freq 100 and Depth 0: the sound stays normal, also after turning Freq back
+- [ ] Dissolve 2.01 with Glitch and Mix at 100, Chance and Smear at 0: about half of the short chunks play backwards, without clicks
+- [ ] Type `470` into a delay's Time: heard at once, and the mark and the color go after Save to pedal
+- [ ] **WRITES** **Save as…** over a patch that is not empty: it is replaced, the others stay

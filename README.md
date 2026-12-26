@@ -100,6 +100,8 @@ image, or both.
 [MIDISTOMP](https://github.com/matujuice/zoom-ms-midistomp) is Luca Matturro's custom firmware for these
 pedals. It is optional: everything above works on Zoom's own firmware. With it, the editor adds:
 
+- **Even loudness**: play the same phrase on every patch while the pedal measures it, and the editor brings them to one
+  level with each patch's Master (MIDISTOMP 2.0.5)
 - **Parallel and split chains**
 - **Perform**: what each knob and switch of the pedal does while you play, with four ready-made templates
   ([guide](docs/PERFORM-EDITOR.md))
