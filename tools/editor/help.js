@@ -5,7 +5,7 @@
   const Shell = (root.EditorShell = root.EditorShell || { parts: {} });
   const E = root.EditorEngine;
   Shell.parts.help = function (S) {
-    const { readHelp, knobHelp, effectHelp, defaultOf, valueText } = root.EditorCore;
+    const { readHelp, knobHelp, effectHelp, effectHelpKey, defaultOf, valueText } = root.EditorCore;
     let texts = null,
       stock = null;
     const isZoom = effect => {
@@ -14,6 +14,10 @@
     };
     const helpFor = (effect, param) => (texts && effect ? knobHelp(texts, effect, param, isZoom(effect)) : null);
     const aboutEffect = effect => (texts && effect ? effectHelp(texts, effect) : "");
+    const effectFacts = effect => {
+      const own = texts && texts.effects.get(effectHelpKey(effect.name));
+      return { is: own ? own.is : "", like: own ? own.like : "" };
+    };
     const helpTip = (effect, param) => {
       const h = helpFor(effect, param);
       return h ? `${h.name}: ${h.text}` : param.name;
@@ -126,12 +130,13 @@
         .then(r => (r.ok ? r.json() : Promise.reject(new Error("help.json: " + r.status))))
         .then(file => {
           texts = readHelp(file);
+          S.helpLoaded = true;
           if (S.syncInspectorCards) S.syncInspectorCards();
           if (S.renderFxBrowser) S.renderFxBrowser();
           if (S.renderShop) S.renderShop();
         })
         .catch(() => {}); // without it the knobs have their names, as before
     }
-    Object.assign(S, { aboutEffect, helpTip, helpLine, mountKnobHelp, loadHelp });
+    Object.assign(S, { aboutEffect, effectFacts, helpTip, helpLine, mountKnobHelp, loadHelp });
   };
 })(globalThis);

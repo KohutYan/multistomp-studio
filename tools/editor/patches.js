@@ -53,7 +53,7 @@
     panel.innerHTML =
       '<section class="pp-col" id="ppPedal" aria-labelledby="ppPedalTitle">' +
       '<div class="pp-head"><h3 id="ppPedalTitle">On the pedal</h3><span class="pp-count" id="ppPedalCount"></span>' +
-      '<input type="search" id="ppFilter" placeholder="Find a patch…" aria-label="Find a patch by its name or number" autocomplete="off" hidden>' +
+      '<input type="search" id="ppFilter" placeholder="Name, number or effect…" aria-label="Find a patch by its name, number or an effect in it" autocomplete="off" hidden>' +
       '<button type="button" class="pp-headbtn" id="ppHideEmpty"></button>' +
       '<button type="button" class="pp-headbtn" id="ppSearch"></button>' +
       '<span class="pp-tools" id="ppPedalTools"></span>' +
@@ -252,7 +252,9 @@
       const finding = !filter.hidden;
       searchBtn.setAttribute("aria-pressed", String(finding));
       searchBtn.setAttribute("aria-label", "Find a patch");
-      searchBtn.title = finding ? "Close the search" : "Find a patch by its name or number";
+      searchBtn.title = finding
+        ? "Close the search"
+        : "Find a patch by its name, number or an effect in it, on the pedal and in the library";
     };
     hideBtn.onclick = () => {
       hideEmpty = !hideEmpty;
@@ -267,6 +269,7 @@
       filter.hidden = true;
       syncHead();
       drawPedal();
+      drawLibrary();
     };
     searchBtn.onclick = () => {
       if (!filter.hidden) return closeSearch();
@@ -332,6 +335,12 @@
 
     /* ---------- The pedal's side ---------- */
 
+    const find = (q, i, p, name) =>
+      S.findPatch
+        ? S.findPatch(q, i, p, name)
+        : `${i + 1} ${name || (p && p.name) || ""}`.toLowerCase().includes(q)
+          ? { why: [] }
+          : null;
     function drawPedal() {
       const list = $("ppPedalList"),
         lib = E.library || [],
@@ -383,7 +392,8 @@
       }
       for (let i = 0; i < n; i++) {
         const p = lib[i];
-        if (q && !`${i + 1} ${(p && p.name) || ""}`.toLowerCase().includes(q)) continue;
+        const hit = q ? find(q, i, p) : null;
+        if (q && !hit) continue;
         const row = el("div", "pp-row" + (i === cur ? " cur" : ""));
         row.dataset.slot = String(i);
         const g = p ? glanceNode(p) : { node: el("span", "pp-glance"), empty: true };
@@ -394,6 +404,7 @@
         name.type = "button";
         name.title = `Click: switch the pedal to patch ${i + 1}. Double-click: open it in Grid too`;
         name.onclick = ev => loadThen(ev, () => run(() => E.loadStoredPatch(i)));
+        if (hit && hit.why.length) name.append(el("small", "pp-why", hit.why.join(", ")));
         row.append(el("span", "pp-num", String(i + 1).padStart(2, "0")), name, g.node);
         if (p) {
           const acts = el("span", "pp-acts");
@@ -447,17 +458,30 @@
       if (!L || !E.llFolder) return;
       const cur = E.llFolder();
       const off = id => !!($(id) && $(id).disabled);
+      const q = $("ppFilter").value.trim().toLowerCase();
 
       L.folders.forEach((f, i) => {
-        const open = !folded.has(f);
+        // A search opens every folder that has something, and leaves out the others
+        const hits = new Map();
+        if (q)
+          f.patches.forEach((p, k) => {
+            const hit = find(q, k, fromRaw(p.raw), p.name);
+            if (hit) hits.set(k, hit);
+          });
+        if (q && !hits.size) return;
+        const open = !!q || !folded.has(f);
         const row = el("div", "pp-row pp-frow" + (i === cur ? " cur-folder" : ""));
         const name = el("button", "pp-name");
         name.type = "button";
         name.innerHTML = svgIcon(ICONS.chevron);
-        name.append(el("span", "", f.name), el("small", "", String(f.patches.length)));
+        name.append(
+          el("span", "", f.name),
+          el("small", "", q ? `${hits.size} of ${f.patches.length}` : String(f.patches.length))
+        );
         name.setAttribute("aria-expanded", String(open));
         name.title = open ? "Fold this folder" : "Show this folder's patches";
         name.onclick = () => {
+          if (q) return; // the search holds it open
           if (open) folded.add(f);
           else folded.delete(f);
           E.llFolder(i);
@@ -496,10 +520,12 @@
         dropTarget(kids, "L", drop);
         if (!f.patches.length) kids.appendChild(el("p", "pp-empty", "Empty. Drag a patch here from the pedal."));
         f.patches.forEach((p, k) => {
+          if (q && !hits.has(k)) return;
           const prow = el("div", "pp-row");
           const g = glanceNode(fromRaw(p.raw));
           const pname = el("button", "pp-name", p.name);
           pname.type = "button";
+          if (q && hits.get(k).why.length) pname.append(el("small", "pp-why", hits.get(k).why.join(", ")));
           pname.title =
             "Click: load into the editor (nothing is stored on the pedal until Save to pedal). Double-click: open it in Grid too";
           pname.onclick = ev => loadThen(ev, () => run(() => E.llLoadToEditor(i, k)));
@@ -529,6 +555,8 @@
         });
         list.appendChild(kids);
       });
+
+      if (q && !list.children.length) list.appendChild(el("p", "pp-empty", "No patch matches."));
 
       // The library as a whole
       menuItems("ppLibMenu", [
@@ -562,7 +590,10 @@
       queued = true;
       setTimeout(draw, 0); // not an animation frame: those wait while the page is not painted
     };
-    $("ppFilter").addEventListener("input", drawPedal);
+    $("ppFilter").addEventListener("input", () => {
+      drawPedal();
+      drawLibrary();
+    });
     // The engine redraws its own two lists whenever the bank or the library changes
     for (const id of ["librows", "locrows"]) if ($(id)) new MutationObserver(later).observe($(id), { childList: true });
     let state = "";

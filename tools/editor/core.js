@@ -224,6 +224,57 @@
     return null;
   }
 
+  /* ---------- Search by what is inside (search.js) ---------- */
+
+  const squeeze = word => word.replace(/[^a-z0-9]/g, ""); // "DD-20" and "dd20" are one word
+  const wordsOf = text =>
+    (text || "")
+      .toLowerCase()
+      .split(/[\s/(),.;:]+/)
+      .map(squeeze)
+      .filter(Boolean);
+  const termsOf = query => query.toLowerCase().split(/\s+/).filter(Boolean);
+  const begins = (words, term) => {
+    const t = squeeze(term);
+    return !!t && words.some(w => w.startsWith(t));
+  };
+  // An effect for a search: { rank, why }, or null. The name comes first (0 begins with it, 1 holds it, 2 with its
+  // group), then the real device (3), then the sentence about its sound (4); `why` is what to show of the last two.
+  function effectMatch(query, { name = "", group = "", like = "", is = "" }) {
+    const q = query.trim().toLowerCase(),
+      own = name.trim().toLowerCase();
+    if (!q) return { rank: 0, why: "" };
+    if (own.startsWith(q)) return { rank: 0, why: "" };
+    if (own.includes(q)) return { rank: 1, why: "" };
+    if (`${own} ${group.toLowerCase()}`.includes(q)) return { rank: 2, why: "" };
+    const terms = termsOf(q),
+      near = [...wordsOf(name), ...wordsOf(group)],
+      device = wordsOf(like),
+      sound = wordsOf(is.replace(/\b(?:without|no|not)\b[^.,:;]*/gi, " ")); // "without wobble" has none
+    const inOwn = t => own.includes(t) || begins(near, t);
+    if (like && terms.every(t => inOwn(t) || begins(device, t))) return { rank: 3, why: like };
+    if (is && terms.every(t => inOwn(t) || begins(device, t) || begins(sound, t))) return { rank: 4, why: is };
+    return null;
+  }
+  // A patch for a search: { why } (the effects that matched), or null. `effects`: [{name, like}] in it. A number
+  // alone means the patch of that number, not "TapeEcho3".
+  function patchMatch(query, number, name, effects) {
+    const q = query.trim().toLowerCase(),
+      label = `${number} ${(name || "").trim()}`.toLowerCase();
+    if (!q || label.includes(q)) return { why: [] };
+    if (/^\d+$/.test(q)) return null;
+    const hit = new Set();
+    const inEffects = t => {
+      const found = effects.filter(e => e.name.toLowerCase().includes(t) || begins(wordsOf(e.like), t));
+      found.forEach(e => hit.add(e.name.trim()));
+      return found.length > 0;
+    };
+    // The whole of it as one effect's name first: "HD Hall" is not a patch with an HD Reverb and a Hall
+    const whole = effects.filter(e => e.name.toLowerCase().includes(q));
+    if (whole.length) return { why: [...new Set(whole.map(e => e.name.trim()))] };
+    return termsOf(q).every(t => inEffects(t) || label.includes(t)) ? { why: [...hit] } : null;
+  }
+
   // "Dark, warm analog delay. Modeled on the MXR Carbon Copy."
   function effectHelp(help, effect) {
     const own = help.effects.get(effectHelpKey(effect.name));
@@ -1397,6 +1448,9 @@
     sameBlock,
     clonePatch,
     defaultOf,
+    effectHelpKey,
+    effectMatch,
+    patchMatch,
     typedValue,
     valueText,
     diffPatches,
