@@ -102,7 +102,9 @@
   // How a knob value reads on the pedal: a choice's label, else the engine's formatter, else the number.
   function valueText(param, value, formatKnobVal) {
     if (param && param.choices && param.choices.length > 1) {
-      const c = param.choices.find(c => value >= c.from && value <= c.to);
+      const c = param.choices.find(
+        c => (value >= c.from && value <= c.to) || (c.was && value >= c.was[0] && value <= c.was[1])
+      );
       if (c) return c.label;
     }
     return param && typeof formatKnobVal === "function"

@@ -1024,7 +1024,7 @@ test('an effect that shares an ID with a reserved NAM slot keeps its name until 
    DB:{custom:[{name:'NAMLite \u2014 capture 18',id,namSlot:18,namNamed:!!named,cost:194}],stock:[],others:[]},
    localStorage:{getItem:k=>store[k]??null,setItem(){}}});
   vm.runInContext(['const BYID={};let fsExternalFx=[],fsKnownFx=[],fsInstalled=null,fsReadError="",busy=false,busySince=0;const fsMaybeOurs=()=>false;const SNAP_KEY=()=>"pe-snapshot-v1:"+DEVID;',
-   fn('rebuildById'),'rebuildById();',line('const fsHeadsKey='),line('const fsKeepHead='),line('const fsPatchId='),fn('fsHeadsLoad'),
+   line('const URO_MODES='),fn('fxWithSteps'),fn('rebuildById'),'rebuildById();',line('const fsHeadsKey='),line('const fsKeepHead='),line('const fsPatchId='),fn('fsHeadsLoad'),
    fn('fsRemember'),fn('fsSetInstalled'),fn('fsReadInstalled'),'globalThis.api={BYID,fsRemember,fsSetInstalled,fsReadInstalled};'].join('\n'),c);
   return c.api;
  };
@@ -1054,7 +1054,7 @@ test('third-party .ZDLs on the pedal: zdlParseEffect decodes real knobs/cost/cov
   line('const DB='),
   src.slice(src.indexOf('(function expandGeneratedSlots()'),src.indexOf('})();',src.indexOf('(function expandGeneratedSlots()'))+5),
   'const BYID={};let fsExternalFx=[];',
-  fn('rebuildById'),'rebuildById();',
+  line('const URO_MODES='),fn('fxWithSteps'),fn('rebuildById'),'rebuildById();',
   fn('fsInfo'),
   line('const fsRetired='),line('const fsLocal='),line('const fsProbeName='),fn('fsProbe'),fn('fsOurs'),line('const fsMaybeOurs='),fn('fsZoomOf'),
   line('const ZDL_CATS='),fn('zdlCoverB64'),fn('zdlParseEffect'),line('const fsIsThirdParty='),
@@ -1281,4 +1281,18 @@ test('an update says what is new since the copy on the pedal, and which stored p
  c.library=[p('A',5)];assert.match(c.fsKnobNote([spool]),/No stored patch uses it\.$/);
  c.library=[];assert.match(c.fsKnobNote([spool]),/Time\.$/,'patches not read: nothing is claimed about them');
  c.fsFiles.files[0].info.version='1.03';c.fsFiles.files[0].size=9;assert.equal(c.fsNews(spool),null,'up to date');
+});
+test("Uroboros' modes have names: over the author's 0-100, as twelve steps, and for a value saved before the steps",()=>{
+ const c=context();vm.runInContext([src.match(/^const URO_MODES=.*$/m)[0],fn('fxWithSteps'),fn('selectorIndex')].join('\n'),c);
+ const uro=(max,o={})=>({name:'Uroboros',gid:8,fxid:501,params:[{name:'Mode',max,default:0},{name:'Repeat',max:100}],...o});
+ const wide=c.fxWithSteps(uro(100)).params[0].choices, names=Array.from(wide,x=>x.label);
+ assert.deepEqual(names,['1','2','3','2+3','1 R','2 R','3 R','1+2 R','2+3 R','1+3 R','123 R','Rev']);
+ for(let raw=0;raw<=100;raw++)assert.equal(c.selectorIndex(wide,raw),Math.min(11,Math.floor(raw*0.12+1e-9)),'raw '+raw);
+ // What the emulator heard the author's build play, away from the edges
+ for(const [raw,label] of [[4,'1'],[16,'2'],[20,'3'],[28,'2+3'],[36,'1 R'],[48,'2 R'],[52,'3 R'],[64,'1+2 R'],[72,'2+3 R'],[80,'1+3 R'],[88,'123 R'],[96,'Rev']])assert.equal(names[c.selectorIndex(wide,raw)],label);
+ for(const [i,x] of wide.entries()){assert.equal(c.selectorIndex(wide,x.value),i);assert.ok(x.value-x.from>=3&&x.to-x.value>=3,'chosen well inside');}
+ const p=c.fxWithSteps(uro(11)).params[0];
+ for(let i=0;i<12;i++){assert.equal(p.choices[i].value,i);assert.equal(c.selectorIndex(p.choices,i),i);}
+ assert.equal(names[c.selectorIndex(p.choices,44)],'2 R','an old patch');assert.equal(p.oldMax,100);
+ for(const other of [uro(100,{name:'Gooey'}),uro(100,{fxid:7}),uro(50)])assert.equal(c.fxWithSteps(other),other,'nothing else is touched');
 });
