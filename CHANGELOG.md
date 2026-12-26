@@ -144,6 +144,9 @@ dated. Effects in [dist/](dist/) carry their own version in the file
 - **Uroboros' modes have names** in the editor: which of its three heads play, and
   whether the spring reverb is on, instead of a number from 0 to 100. The value chosen
   is the middle of each mode's stretch: near its edges the effect can play either mode.
+- **The mouse wheel only scrolls the list of knobs.** Over a list of modes it changed the
+  mode that happened to be under the pointer, and over a knob in the six-slot view it
+  turned the knob.
 - **MS-60B patches are read.** That pedal sends 105-byte patches with four slots, which
   the editor could not show. Writing to an MS-60B, offered until now as an experiment,
   is locked. Worked out from one user's dump, not tried on the pedal.

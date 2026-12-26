@@ -21,6 +21,9 @@
     S.viewBtn.onclick = () => applyViewMode(slotsEl.dataset.view === "inspector" ? "grid" : "inspector");
     slotsEl.dataset.view = (typeof localStorage !== "undefined" && localStorage.getItem(VIEW_KEY)) || "inspector";
     S.setViewIcon(slotsEl.dataset.view);
+    // The wheel only scrolls. The engine's own handlers would change the mode or the knob that happens to pass
+    // under the pointer, so it is caught on the way down to them; the scrolling itself goes on.
+    slotsEl.addEventListener("wheel", e => e.stopPropagation(), { capture: true, passive: true });
 
     // Inspector shows each parameter as a slider row. The knob stays the model: the slider drives the
     // knob's own _setNorm/_release (the path a drag takes) and mirrors the value the knob reports.
