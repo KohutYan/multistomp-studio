@@ -29,6 +29,7 @@ const CORE = [
   "./editor/stereo.js",
   "./editor/help.js",
   "./editor/values.js",
+  "./editor/ab.js",
   "./editor/search.js",
   "./editor/saveas.js",
   "./editor/level.js",

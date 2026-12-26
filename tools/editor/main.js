@@ -20,6 +20,7 @@
       "layout",
       "drop",
       "diff",
+      "ab",
       "blocks",
       "stereo",
       "help",

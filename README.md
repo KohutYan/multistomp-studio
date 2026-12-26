@@ -47,6 +47,7 @@ the other pedals and [What has been tested](#what-has-been-tested) for the limit
 - **DSP meter** that adds up the chain as the pedal does and warns before it would answer `DSP full`.
 - **Undo and redo**, up to 40 steps, and a warning before unsaved changes are lost.
 - **Compatibility report** for your pedal, in Settings: what works with it and how fast, as a text to share.
+- **Stored | Edited**: hear the patch as it is stored and with your changes, back and forth with the B key.
 - **Save as…** keeps a variation without touching the original: the nearest empty place is offered, and a full one shows
   what it would replace.
 - **Compare** the patch with the stored one, another patch or a file, knob by knob.

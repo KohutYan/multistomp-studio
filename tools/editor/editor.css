@@ -893,6 +893,28 @@ a {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* Stored | Edited (ab.js) */
+.ab-switch {
+  flex: none;
+}
+.ab-switch[hidden] {
+  display: none;
+}
+.ab-switch button[aria-pressed="true"] {
+  background: var(--text);
+  color: var(--surface);
+}
+.phone .ab-switch {
+  display: flex;
+  margin-bottom: var(--sp-3);
+}
+.phone .ab-switch[hidden] {
+  display: none;
+}
+.phone .ab-switch button {
+  flex: 1;
+  height: var(--ctl);
+}
 #editStatus {
   font-size: var(--fs-label);
   color: var(--warn);

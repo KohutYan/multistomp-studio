@@ -1232,6 +1232,7 @@ function bufferDiffersFromStored(){
 // Edits that only the pedal's edit buffer (or this page) holds: what the "Unsaved changes" label shows.
 function unsavedEdits(){
   if(!patch)return false;
+  if(abKept)return true;                         // the stored patch plays, the edits wait
   const differs=midiOut&&midiOut.state!=="disconnected"?bufferDiffersFromStored():null;
   return differs==null?(hasLocalEdits&&editPatchGeneration===patchGeneration)||mstUnsaved():differs;
 }
@@ -1255,10 +1256,11 @@ function updateEditorHeading(){
   // "Unsaved" means the buffer differs from the patch stored under this number. When that patch is known
   // the two are compared; the "something was edited" flag is only the fallback, since an edit undone, or a
   // buffer read back from the pedal, left it saying Unsaved over an identical patch.
-  $("editStatus").textContent=unsavedEdits()?"Unsaved changes":"";
+  $("editStatus").textContent=abKept?"The stored patch plays":unsavedEdits()?"Unsaved changes":"";
   if($("emptyEditor"))$("emptyEditor").hidden=!!patch;
 }
 function updateActionState(){
+  if(abKept&&(!midiOut||midiOut.state==="disconnected"))abGiveBack();
   updateEditorHeading();
   // The automatic update after a knob move runs in the background: nothing greys out for it.
   const active=(midiActionActive||busy||syncing)&&!quietApply;
@@ -1277,7 +1279,7 @@ function updateActionState(){
   for(const id of ["restoreBtn","locwriteall"]){const el=$(id);if(el)el.disabled=active||!writable;}
   for(const id of ["pastehex","impsyx","connect"]){const el=$(id);if(el)el.disabled=active;}
   for(const id of ["copyhex","shareurl","expsyx"]){const el=$(id);if(el)el.disabled=!patch;}
-  if($("undoBtn"))$("undoBtn").disabled=active||!patch||!undoStack.length||(connected&&READ_ONLY);
+  if($("undoBtn"))$("undoBtn").disabled=active||!patch||!undoStack.length&&!abKept||(connected&&READ_ONLY);
   if($("redoBtn"))$("redoBtn").disabled=active||!patch||!redoStack.length||(connected&&READ_ONLY);
   const status=$("operationStatus");
   if(status)status.textContent=active?"Working…":!connected?(patch?"Offline — editing locally":"Offline — import a patch to explore"):READ_ONLY?"Read-only pedal":"Apply edits to hear them · Store to keep them";
@@ -4172,6 +4174,7 @@ $("storebtn").onclick=midiAction(async()=>{
 });
 // Stores what is being edited as patch `at` (0-based) and goes there, under `name` when given. Asks nothing.
 async function storePatch(at,name=null){
+  if(abKept)await abGo();                        // what is saved are the edits, not the stored patch that plays
   await waitIdle(3000);
   const n=at+1, was=patch.name, fromElsewhere=at!==curProg;
   if(name!=null)patch.name=name;                // encodePatch forces 7-bit
@@ -4325,6 +4328,7 @@ function undoBatch(fn){
 }
 function pushUndo(){
   if(undoHeld)return;
+  if(abKept)abLeave();
   const b=snapBytes();if(!b)return;
   if(undoStack.length&&bytesEqual(undoStack[undoStack.length-1],b))return;
   undoStack.push(b);if(undoStack.length>UNDO_MAX)undoStack.shift();
@@ -4334,6 +4338,7 @@ function pushUndo(){
 // patch's (a program change either way, a connect): undoing across that would write the old patch over
 // the new one, name and all.
 function clearUndoHistory(){
+  abKept=null;
   if(!undoStack.length&&!redoStack.length)return;
   undoStack.length=0;redoStack.length=0;updateActionState();
 }
@@ -4365,7 +4370,54 @@ async function applyHistoryBytes(b){
     if(moved.length)replayParams(moved,"after undo / redo");
   }
 }
+/* Stored | Edited: the pedal plays the patch as it is stored while the edits wait here, and back. Nothing is
+   stored: both ways are a write of the edit buffer, like Undo. */
+var abKept=null;                                 // {bytes, mst}: the edits, while the stored patch plays
+// "stored" or "edited", whichever plays; "" when the two are the same or the stored one is not known
+function abSide(){
+  if(abKept)return "stored";
+  const at=midiOut&&midiOut.state!=="disconnected"&&!READ_ONLY&&patch&&!patch.g1?likelyProg():null;
+  return at!=null&&libraryRaw[at]&&libraryRaw[at].length===146&&bufferDiffersFromStored()?"edited":"";
+}
+async function abGo(){
+  if(!abKept){
+    if(abSide()!=="edited")return;
+    const stored=libraryRaw[likelyProg()].slice();
+    // The routing is not all in the bytes: what was set here is sent again on the way back
+    const kept={bytes:mstKeep(encodePatch(patch,rawFromPedal)),
+      mst:mstOn()&&mstVal?{val:{...mstVal},known:{...mstKnown},edits:new Map(mstEdits)}:null};
+    abKept=kept;
+    await applyHistoryBytes(stored);
+    updateActionState();
+    return;
+  }
+  const {bytes,mst}=abKept;
+  abKept=null;
+  await applyHistoryBytes(bytes);
+  if(mst&&mstOn()){
+    updateActionState();                         // takes the dump's part of the routing first
+    mstVal=mst.val; mstKnown=mst.known; mstEdits=mst.edits;
+    mstReplay(); mstDraw(); mstInspectorValues();
+  }
+  updateActionState();
+}
+const abSwitch=midiAction(abGo);
+// A change made while the stored patch plays starts from the stored one; the edits stay one more Undo away
+function abLeave(){
+  const {bytes}=abKept;
+  abKept=null;
+  undoStack.push(bytes); redoStack.length=0;
+  banner("You are changing the stored patch now. Undo twice brings your earlier changes back.");
+}
+// The pedal is gone: the edits are what matters, so they are shown again
+function abGiveBack(){
+  const {bytes}=abKept;
+  abKept=null;
+  patch=decodePatch(bytes); rawPatch=bytes.slice(); rawFromPedal=bytes.slice(); hasLocalEdits=true; editPatchGeneration=patchGeneration;
+  render();
+}
 const doUndo=midiAction(async()=>{
+  if(abKept){ await abGo(); return; }
   if(!undoStack.length||!patch)return;
   const cur=snapBytes();if(cur)redoStack.push(cur);
   const prev=undoStack.pop();
@@ -4373,6 +4425,7 @@ const doUndo=midiAction(async()=>{
   banner("Undid last edit.");
 });
 const doRedo=midiAction(async()=>{
+  if(abKept){ await abGo(); return; }
   if(!redoStack.length||!patch)return;
   const cur=snapBytes();if(cur)undoStack.push(cur);
   const next=redoStack.pop();

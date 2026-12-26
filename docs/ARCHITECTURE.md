@@ -36,7 +36,7 @@ multistomp-studio/
 │
 ├── tools/                     Web app, MIDI engine, browser DSP compilers, test suites
 │   ├── editor.html            MultiStomp Studio entrypoint (loads SHELL_MODULES + patch_editor.html)
-│   ├── editor/                Modular Studio Shell (36 JS modules + editor.css)
+│   ├── editor/                Modular Studio Shell (37 JS modules + editor.css)
 │   ├── patch_editor.html      Core Engine: Web MIDI, SysEx, 146B/134B/105B patch codec, USB ZDL installer
 │   ├── fx_visuals.js          Real-time HTML5 Canvas animations for effects (inspector & shop)
 │   ├── nam_loader.js          In-browser NAM (A2 Lite) -> .ZDL binary compiler
@@ -121,6 +121,7 @@ multistomp-studio/
 | `saveas.js` | Save as…: the patch being edited into any place on the pedal, the nearest empty one offered first. The engine's `storePatchAs` reads what the place holds before it writes. |
 | `search.js` | Search by what is inside: effects by the real device and by their sound (`help.json`, `shop.json`), patches by the effects in them. The sidebar, the slot's picker, the Patches page and the patch pop-over ask it. |
 | `level.js` | Even loudness: reads MIDISTOMP's loudness meter patch by patch while you play, then stores each patch's Master. The engine's `levelRead`, `levelLive` and `levelStore` do the reading and the careful store. |
+| `ab.js` | Stored \| Edited: which of the two the pedal plays, and the B key. The engine's `abSwitch` keeps the edits while the stored patch plays. |
 | `values.js` | Exact values in the inspector: typing a number (or `1.2 s`, `1/8.`, `off`), a double-click on the name for the default, and the mark where the patch stored on the pedal has the knob. |
 | `help.js` | What a knob does, from `tools/help.json`: the line under the slot's faders and in *Try it*, tooltips in the 6-Grid view, the effect list and the library, and a tap on the knob's name on a phone. |
 | `stereo.js` | Renders measured stereo (`⚬⚬`) and mono (`⚬`) badges from `tools/stereo.json` across chain blocks, picker rows, and shop cards. |
