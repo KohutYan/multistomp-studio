@@ -34,6 +34,11 @@ The rest of this section is the static review done before that test:
   uint16, 0.1 LU from -70, one count per 100 ms); `0xC00F60E0` the 24 mixer settings of the patch that plays (byte 6
   Master, byte 11 = 77); `0xC0116018 + 16 n` the stored ones of patch n after a 4-byte hash of its effects and name.
   CC 87 and then the store command keep a new Master.
+  `0xC00F60B0` is PEDAL INPUT (1 = STEREO). A patch write (0x28) makes the firmware load the stored mixer again, so
+  the editor reads it after a write and sends back what differs. The stored mixer belongs to the effects in their
+  order: with an effect added or two swapped it starts at the defaults, so a Parallel patch turned Serial. The
+  same goes for another name or another place, in flash too, so the editor carries it along there. CC 87
+  (Master) sets Master R too unless Output is Split, CC 88 (Input) sets Input R unless Mode is Split.
 - **The GRDLOOP bar** is drawn over the cover only while the cursor is on GRDLOOP's own
   slot (`asm/looper/lbox.c`), so it never covers our effects' screens.
 - **Memory:** MIDISTOMP's state lives in DDR the RAM test found unused (`0xC00F2000` up,

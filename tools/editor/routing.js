@@ -46,6 +46,11 @@
       }
     };
 
+    // Back from the pedal to this window: what was set there meanwhile is read
+    window.addEventListener("focus", () => {
+      if (E.mstReadSoon) E.mstReadSoon();
+    });
+
     Object.assign(S, { curMstVal, curMstZones, isLiveMst, moveSlotToZone, setRoutingParam });
   };
 })(globalThis);

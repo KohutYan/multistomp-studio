@@ -31,6 +31,7 @@
     // IN, OUT, ROUTE and MIX: a click selects the node for the routing inspector, a second click lets go
     const toggleRoutingNode = key => {
       S.selectedMstNode = S.selectedMstNode === key ? null : key;
+      if (E.mstReadSoon) E.mstReadSoon(0); // it may have been turned on the pedal since
       S.syncInspectorCards();
       renderLcdChain();
       S.renderRouteInspector();

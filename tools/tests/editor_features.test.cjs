@@ -442,7 +442,12 @@ function levelPedal(ctx) {
       return null;};
     readStored=async i=>ram.flash&&ram.flash.slice();
     loadStoredPatch=async i=>{curProg=i;patch=decodePatch(libraryRaw[i]);};
-    const snd=send;send=m=>{if((m[0]&0xf0)===0xb0&&m[1]===87)ram.live[6]=mstSetting(m[2],150);if(m[4]===0x32)ram.master=ram.live[6];return snd(m);};`);
+    const snd=send;send=m=>{
+      if(m[4]===0x28&&ram.forget){ram.live[0]=0;ram.live[5]=50;}       // other effects, or in another order: the mixer starts anew
+      const k=(m[0]&0xf0)===0xb0&&Object.keys(MST_LIVE).find(k=>MST[k].cc===m[1]);
+      if(k)ram.live[MST_LIVE[k]]=mstSetting(m[2],mstMax(k));
+      if(k==="master")ram.live[19]=ram.live[6];
+      if(k==="in")ram.live[18]=ram.live[2];if(m[4]===0x32)ram.master=ram.live[6];return snd(m);};`);
   return sent;
 }
 
@@ -492,6 +497,28 @@ test("a new Master is stored in one patch, and nothing is stored when anything l
     assert.match(r.why, why);
     assert.deepEqual(stores(sent, from), [], change);
   }
+});
+
+test("a patch renamed or moved in the list keeps its mixer on the pedal", async () => {
+  const { ctx } = bootEditorVm();
+  levelPedal(ctx);
+  // Each place has its Mode and Crossfade; a write of a patch starts them anew, a store keeps what plays
+  run(ctx, `ram.forget=1;ram.at={5:[1,30],6:[0,50]};globalThis.flash={};
+    for(const i of [5,6]){const p=decodePatch(libraryRaw[4]);p.name="P"+i;flash[i]=Array.from(encodePatch(p));libraryRaw[i]=flash[i].slice();library[i]=decodePatch(flash[i]);}
+    globalThis.buffer=null;
+    readOnce=async i=>{[ram.live[0],ram.live[5]]=ram.at[i];buffer=flash[i].slice();return buffer.slice();};
+    refreshCurrent=async()=>{};renderLibrary=()=>{};confirm=()=>true;mayLeavePatch=()=>true;
+    const was=send;send=m=>{if(m[4]===0x28)buffer=Array.from(m);const r=was(m);if(m[4]===0x32){flash[m[8]]=buffer.slice();ram.at[m[8]]=[ram.live[0],ram.live[5]];}return r;};`);
+  const at = i => run(ctx, `decodePatch(flash[${i}]).name.trim()+":"+ram.at[${i}].join()`);
+  await run(ctx, "libSwap(5,6)");
+  assert.deepEqual([at(5), at(6)], ["P6:0,50", "P5:1,30"]);
+  run(ctx, 'prompt=()=>"New"');
+  await run(ctx, "libRename(6)");
+  assert.equal(at(6), "New:1,30");
+  // The open patch: with what plays now
+  run(ctx, "curProg=6;patch=decodePatch(flash[6]);rawFromPedal=flash[6].slice();ram.live[0]=1;ram.live[5]=70;prompt=()=>'Open'");
+  await run(ctx, "libRename(6)");
+  assert.equal(at(6), "Open:1,70");
 });
 
 test("the stored patch and the edits play in turn, and no way out of it loses the edits", async () => {
@@ -639,6 +666,85 @@ test("Solo plays one slot alone, and the others come back as they were by every 
     await run(ctx, "soloSlot(0)");
     assert.equal(flags(), "101");
   }
+});
+
+test("the mixer is read from the pedal's memory, and tells what was set where", async () => {
+  const { ctx, els } = bootEditorVm();
+  levelPedal(ctx);
+  const known = () => run(ctx, "MST_R50.filter(k=>mstKnown[k]).length");
+  run(ctx, "ram.live[0]=1;ram.live[5]=30;ram.live[6]=80;updateActionState()");
+  assert.equal(known(), 0);
+  await run(ctx, "mstReadLive()");
+  assert.equal(known(), 11);
+  assert.equal(run(ctx, "[mstVal.mode,mstVal.xf,mstVal.master].join()"), "1,30,80");
+  assert.equal(run(ctx, "unsavedEdits()"), false, "what is stored is no change");
+  // Turned on the pedal meanwhile
+  run(ctx, "ram.live[5]=70");
+  await run(ctx, "mstReadLive()");
+  assert.equal(run(ctx, "mstVal.xf"), 70);
+  assert.equal(els.get("editStatus").textContent, "Unsaved changes");
+  run(ctx, "ram.live[5]=60"); // and once more
+  await run(ctx, "mstReadLive()");
+  assert.equal(run(ctx, "mstVal.xf"), 60);
+  run(ctx, "ram.live[5]=30");
+  await run(ctx, "mstReadLive()");
+  assert.equal(run(ctx, "unsavedEdits()"), false, "turned back to what is stored");
+  // Set here: an answer of the time before does not undo it
+  run(ctx, "mstSet('send',10);ram.live[1]=50");
+  await run(ctx, "mstReadLive()");
+  assert.equal(run(ctx, "mstVal.send"), 10);
+  // Another patch: all of it is asked again
+  run(ctx, "send([0xc0,4])");
+  assert.equal(known(), 0);
+  // Not the settings, or another firmware: nothing is believed
+  run(ctx, "ram.live[11]=0");
+  await run(ctx, "mstReadLive()");
+  assert.equal(known(), 0);
+  run(ctx, 'ram.live[11]=77;PEDAL_ID.midistomp="2.0.4"');
+  await run(ctx, "mstReadLive()");
+  assert.equal(known(), 0);
+});
+
+test("a write of the patch is followed by the mixer settings that are not stored yet", async () => {
+  const { ctx } = bootEditorVm(), sent = levelPedal(ctx);
+  const crossfade = from => sent.slice(from).filter(m => m[0] === 0xb0 && m[1] === 86).length;
+  let from = sent.length;
+  await run(ctx, "materialize()");
+  assert.equal(crossfade(from), 0, "nothing is known yet");
+  run(ctx, "mstSet('xf',30);ram.forget=1");
+  from = sent.length;
+  await run(ctx, "materialize()");
+  const wrote = sent.findIndex((m, i) => i >= from && m[4] === 0x28), again = sent.findIndex((m, i) => i >= from && m[0] === 0xb0 && m[1] === 86);
+  assert.ok(wrote >= 0 && again > wrote, "sent after the patch");
+  // What was read goes back too: the pedal turns a Parallel patch Serial when its effects change places
+  run(ctx, "mstEdits.clear();ram.live[0]=1;ram.live[5]=30");
+  await run(ctx, "mstReadLive()");
+  assert.equal(run(ctx, "mstVal.mode"), 1);
+  from = sent.length;
+  await run(ctx, "slotSwap(0,1)");
+  assert.equal(run(ctx, "ram.live[0]"), 1, "still Parallel");
+  const mode = sent.slice(from).findIndex(m => m[0] === 0xb0 && m[1] === 93);
+  assert.ok(mode > sent.slice(from).findIndex(m => m[4] === 0x28), "Mode follows the swap");
+  assert.equal(sent.slice(from)[mode][2], run(ctx, "mstValue(1,mstMax('mode'))"));
+  // Only what differs goes, and Master takes Master R along, so that follows it
+  run(ctx, "ram.forget=0;ram.live[0]=1;ram.live[6]=94;ram.live[19]=70");
+  await run(ctx, "mstReadLive()");
+  assert.equal(run(ctx, "mstVal.mR"), 70);
+  const ccs = f => sent.slice(f).filter(m => m[0] === 0xb0).map(m => m[1]).join();
+  from = sent.length;
+  await run(ctx, "materialize()");
+  assert.equal(ccs(from), "", "the pedal has it all");
+  run(ctx, "ram.live[6]=100");
+  from = sent.length;
+  await run(ctx, "materialize()");
+  assert.equal(ccs(from), "87,97");
+  run(ctx, "mstSet('master',50)");
+  assert.equal(run(ctx, "mstVal.mR===mstVal.master"), true);
+  // Another patch is on by now: its mixer is left alone
+  run(ctx, "patch.name='Else'");
+  from = sent.length;
+  await run(ctx, "materialize()");
+  assert.equal(crossfade(from), 0);
 });
 
 test("Save to pedal stores the routing that plays", async () => {

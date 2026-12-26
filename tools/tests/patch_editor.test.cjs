@@ -7,7 +7,7 @@ function fn(name){const start=src.search(new RegExp('(?:async )?function '+name+
 const FAMILY=['const G1_MODELS=','const g1fam=','const bankSize='].map(k=>src.split('\n').find(l=>l.startsWith(k))).join('\n');
 const MS60B_LINES=src.match(/^const MS60B=.*$/m)[0]+'\n'+src.match(/^const isMs60bDump=.*$/m)[0];
 function context(extra={}){const c=context0(extra);vm.runInContext(FAMILY+'\n'+MS60B_LINES,c);return c;}
-function context0(extra={}){return vm.createContext({setTimeout,clearTimeout,performance,Promise,Map,Set,Math,Array,Number,Error,busy:false,syncing:false,midiActionActive:false,actionCancelled:false,transientBypassSlot:-1,patchGeneration:0,nextSend:0,dumpCooldownUntil:0,pendingDump:null,sxAccum:null,fsWaiter:null,memWaiter:null,g1AckWaiter:null,autoApplyPending:false,quietApply:false,bounceMs:()=>20,sleep:async()=>{},banner:()=>{},log:()=>{},updateActionState:()=>{},...extra});}
+function context0(extra={}){return vm.createContext({setTimeout,clearTimeout,performance,Promise,Map,Set,Math,Array,Number,Error,mstAfterWrite:()=>{},mstMix:async()=>null,busy:false,syncing:false,midiActionActive:false,actionCancelled:false,transientBypassSlot:-1,patchGeneration:0,nextSend:0,dumpCooldownUntil:0,pendingDump:null,sxAccum:null,fsWaiter:null,memWaiter:null,g1AckWaiter:null,autoApplyPending:false,quietApply:false,bounceMs:()=>20,sleep:async()=>{},banner:()=>{},log:()=>{},updateActionState:()=>{},...extra});}
 test('capture sync restores original DSP costs when saved overrides disappear or become invalid',()=>{
  for(const baseline of [194,177]){
   let saved=[{slot:1,shortName:'eco',cost:160}];
