@@ -38,6 +38,7 @@
       "storage",
       "patches",
       "patchcard",
+      "saveas",
       "stage",
       "start",
       "painter",

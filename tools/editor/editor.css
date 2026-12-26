@@ -897,7 +897,8 @@ a {
   border-color: var(--line-hover);
 }
 #store,
-#storebtn {
+#storebtn,
+#saveasbtn {
   border-color: var(--accent-line);
 }
 
@@ -7454,6 +7455,81 @@ html:not(.phone) .mw-nav svg {
 .card-acts button {
   min-height: var(--ctl);
   padding: 0 var(--sp-4);
+}
+
+/* Save as… (saveas.js) */
+#saveAsDialog {
+  width: min(560px, 94vw);
+  box-sizing: border-box;
+}
+#saveAsDialog .bank-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+#saveAsDialog .bank-head h2 {
+  margin: 0;
+  font-size: var(--fs-name);
+}
+.save-name {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+}
+.save-name input {
+  width: 160px;
+  height: var(--ctl);
+  font-family: var(--mono);
+}
+.save-places {
+  position: relative;
+  max-height: 46vh;
+  margin-top: var(--sp-3);
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--r-1);
+}
+.save-place {
+  display: grid;
+  grid-template-columns: 18px 24px 110px minmax(0, 1fr);
+  align-items: center;
+  gap: var(--sp-2);
+  padding: var(--sp-2) var(--sp-3);
+  cursor: pointer;
+}
+.save-place input {
+  accent-color: var(--text);
+}
+.save-place:hover,
+.save-place:has(input:checked) {
+  background: var(--surface-raised);
+}
+.save-place b,
+.save-place span {
+  font: 500 var(--fs-body) var(--mono);
+}
+.save-place b,
+.save-place small,
+.save-place.empty span {
+  color: var(--muted);
+}
+.save-place span,
+.save-place small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.save-place small {
+  font-size: var(--fs-small);
+}
+#saveAsNote {
+  min-height: 36px;
+  margin: var(--sp-3) 0 0;
+  line-height: 18px;
+}
+#saveAsNote.warn {
+  color: var(--warn);
 }
 
 /* The compatibility report (report.js) */

@@ -601,6 +601,54 @@ export default async function smoke() {
         await wait(100);
       }
 
+      // Save as… (saveas.js): the nearest empty place is chosen, and what a place holds is said first
+      {
+        const btn = q("#saveasbtn"),
+          kept = library.slice(),
+          wasProg = curProg,
+          wasStore = window.storePatchAs,
+          asked = [];
+        check("without a pedal there is nowhere to save", btn.disabled);
+        for (let i = 0; i < 50; i++) library[i] = { ...patch, name: "Full " + i, fx: patch.fx.map(f => [...f]) };
+        library[12] = emptyPatch();
+        library[30] = null;
+        curProg = 9;
+        window.storePatchAs = async (at, name) => asked.push([at, name]);
+        btn.disabled = false;
+        btn.click();
+        const dlg = q("#saveAsDialog"),
+          place = i => dlg.querySelectorAll(".save-place input")[i],
+          note = () => q("#saveAsNote").textContent,
+          go = q("#saveAsGo");
+        check(
+          "Save as opens on the nearest empty place",
+          dlg.open && place(12).checked && go.textContent === "Save to 13" && /13 is empty/.test(note()),
+          note()
+        );
+        check("under the patch's own name", q("#saveAsName").value === patch.name.trim(), q("#saveAsName").value);
+        place(3).click();
+        check(
+          "a full one says what would be lost",
+          go.textContent === "Replace 04" && /replaces 04 .Full 3/.test(note()),
+          note()
+        );
+        place(30).click();
+        check("one not read is not called empty", go.textContent === "Replace 31" && /not known/.test(note()), note());
+        q("#saveAsName").value = "  ";
+        q("#saveAsName").dispatchEvent(new Event("input"));
+        check("a patch needs a name", go.disabled);
+        q("#saveAsName").value = "Copy";
+        q("#saveAsName").dispatchEvent(new Event("input"));
+        place(12).click();
+        go.click();
+        await wait(250);
+        check("the button saves there", !dlg.open && JSON.stringify(asked) === '[[12,"Copy"]]', JSON.stringify(asked));
+        window.storePatchAs = wasStore;
+        kept.forEach((p, i) => (library[i] = p));
+        curProg = wasProg;
+        updateActionState();
+      }
+
       // Exact values: typed, back to the default, and the mark of the stored patch (values.js)
       {
         const kept = patch.fx.map(f => [...f]),

@@ -88,6 +88,7 @@
       [$("sharePatch"), () => actions.appendChild($("sharePatch")), "Share"],
       [$("stageBtn"), () => actions.appendChild($("stageBtn")), "Stage mode"],
       [$("diffBtn"), () => actions.appendChild($("diffBtn")), "Compare"],
+      [$("saveasbtn"), () => actions.appendChild($("saveasbtn")), "Save as…"],
       [$("store"), () => actions.appendChild($("store")), "Apply changes"],
       [$("redoBtn"), () => actions.appendChild($("redoBtn")), "Redo"],
       [$("tunerOn"), () => actions.appendChild($("tunerOn"))],

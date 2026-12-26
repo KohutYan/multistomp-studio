@@ -1268,7 +1268,7 @@ function updateActionState(){
   for(const id of ["readall","backup","reread","snapA","snapB","locsaveall"]){
     const el=$(id); if(el)el.disabled=active||!connected;
   }
-  for(const id of ["store","storebtn","sendall","repair","bwtest","pbSend","pbSweep","allSlotsOff","directEditTrial"]){
+  for(const id of ["store","storebtn","saveasbtn","sendall","repair","bwtest","pbSend","pbSweep","allSlotsOff","directEditTrial"]){
     const el=$(id); if(el)el.disabled=active||!writable||!patch;
   }
   for(const id of ["tunerOn","tunerOff"]){const el=$(id);if(el)el.disabled=active||!writable||DEVID!==0x61;}
@@ -4163,9 +4163,15 @@ $("storebtn").onclick=midiAction(async()=>{
     if(!Number.isInteger(k)||k<1||k>bankSize()){banner("Nothing stored: "+JSON.stringify(answer)+" isn't a patch number from 1 to "+bankSize()+".");return;}
     curProg=k-1;
   }
-  const n=curProg+1;
-  if(!confirm("Save "+JSON.stringify(patch.name)+" to pedal slot "+n+"?\n\nThis replaces the stored patch. Your changes will survive patch changes and power cycling.")) return;
+  if(!confirm("Save "+JSON.stringify(patch.name)+" to pedal slot "+(curProg+1)+"?\n\nThis replaces the stored patch. Your changes will survive patch changes and power cycling.")) return;
+  await storePatch(curProg);
+});
+// Stores what is being edited as patch `at` (0-based) and goes there, under `name` when given. Asks nothing.
+async function storePatch(at,name=null){
   await waitIdle(3000);
+  const n=at+1, was=patch.name, fromElsewhere=at!==curProg;
+  if(name!=null)patch.name=name;                // encodePatch forces 7-bit
+  let sent=false;
   busy=true; busySince=performance.now();
   try{
   editEnable();
@@ -4174,7 +4180,7 @@ $("storebtn").onclick=midiAction(async()=>{
   // That write made a MIDISTOMP pedal load the mixer it has stored; the store keeps what plays, so what was
   // set here goes back in between.
   if(mstOn()&&mstKnown){ mstReplay(); await sleep(60); }
-  storeTo(curProg);
+  storeTo(at); curProg=at; sent=true;
   mstEdits.clear();
   log("stored patch "+n+" to flash");
   // A store is a flash write: the pedal goes quiet for a couple of seconds.
@@ -4183,13 +4189,26 @@ $("storebtn").onclick=midiAction(async()=>{
   // re-instantiation is the part slots 4-6 need, and the whole point of the store.
   send([0xB0,0x00,0x00]); send([0xB0,0x20,0x00]); send([0xC0,curProg]);
   await sleep(300);
-  }finally{ busy=false; }
+  }finally{ busy=false; if(!sent)patch.name=was; }
   const fresh=await readCurrent(80,1600);
   if(fresh){ rawFromPedal=fresh.slice(); rawPatch=fresh.slice(); patch=decodePatch(fresh); render();
     // The bank list holds what is stored: this patch is now that (it kept the old one until a full read)
-    if(libraryRaw[curProg]){ libraryRaw[curProg]=fresh.slice(); library[curProg]=decodePatch(fresh); renderLibrary(); updateActionState(); } }
+    if(libraryRaw[curProg]||fromElsewhere&&library.some(Boolean)){ libraryRaw[curProg]=fresh.slice(); library[curProg]=decodePatch(fresh); renderLibrary(); updateActionState(); } }
   banner(fresh?"Saved and reloaded pedal patch "+n+".":"Save sent, but the pedal did not confirm the reload. Re-read to check.");
-});
+  return !!fresh;
+}
+// Save as: the same into a place chosen from the list. What lies there now is read first: a patch saved on the
+// pedal itself since the list was read would otherwise be lost without having been shown.
+async function storePatchAs(at,name){
+  const shown=library[at], raw=await readStored(at), lies=raw&&raw.length===146?decodePatch(raw):null;
+  if(!raw&&DEVID===0x61){ banner("Nothing saved: the pedal did not say what patch "+(at+1)+" holds now. Try again."); return false; }
+  if(lies&&!(shown&&patchLoadsAs(lies,shown))){
+    libraryRaw[at]=raw; library[at]=lies; renderLibrary(); updateActionState();
+    banner("Nothing saved: patch "+(at+1)+" on the pedal is now "+JSON.stringify((lies.name||"").trim()||"Untitled")+". The list shows it; choose again.");
+    return false;
+  }
+  return storePatch(at,name);
+}
 $("bwtest").onclick=midiAction(async()=>{
   if(!midiOut){banner("Connect MIDI first.");return;}
   await waitIdle(3000);

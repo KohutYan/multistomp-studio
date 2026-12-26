@@ -155,6 +155,12 @@ dated. Effects in [dist/](dist/) carry their own version in the file
 - **Uroboros' modes have names** in the editor: which of its three heads play, and
   whether the spring reverb is on, instead of a number from 0 to 100. The value chosen
   is the middle of each mode's stretch: near its edges the effect can play either mode.
+- **Save as….** Stores the patch being edited in another place on the pedal, under any name,
+  and goes there; the original stays as it was stored. The nearest empty place is chosen
+  already, and for a full one the dialog says what would be replaced. Just before writing
+  the place is read again: if it holds something the list did not show, nothing is saved.
+  Tried on an MS-70CDR with MIDISTOMP 2.0.5: the patch went to an empty place and the other
+  49 stayed byte for byte the same.
 - **Exact values.** Click a knob's number and type it: `470`, `1.2 s`, `1/8.`, `off`. With a
   slider focused, a digit starts the field. A double-click on the knob's name (or Delete)
   brings its default back; on a phone the button is in the knob's text. While a knob differs
