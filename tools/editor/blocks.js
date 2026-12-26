@@ -44,6 +44,11 @@
     const blockFxName = b => (E.BYID !== undefined && E.BYID[b.id] ? E.BYID[b.id].name : b.fx) || "Unknown effect";
     const curBlock = s => (E.slotBlock && E.patch ? E.slotBlock(s) : null);
     const editLocked = () => E.editingBlocked && E.editingBlocked();
+    // Hear one slot alone; the second time the others are as they were
+    function solo(s) {
+      if (!E.midiOut) return say("Connect the pedal to hear a slot alone.");
+      if (E.soloSlot && curBlock(s)) E.soloSlot(s);
+    }
     function copySlot(s) {
       const b = curBlock(s);
       if (!b) {
@@ -125,6 +130,7 @@
     }
     // Copy / Paste / Favorite in the slot header
     const BLK_ICONS = {
+      solo: '<path d="M4 14v-2a8 8 0 0 1 16 0v2"/><rect x="3" y="14" width="4.500" height="6.500" rx="1.500"/><rect x="16.500" y="14" width="4.500" height="6.500" rx="1.500"/>',
       copy: '<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/>',
       paste:
         '<rect x="5" y="5" width="14" height="16" rx="2"/><path d="M9 5V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v1M9 12h6M9 16h4"/>',
@@ -149,6 +155,7 @@
           };
           box.appendChild(b);
         };
+        mk("solo", solo);
         mk("copy", copySlot);
         mk("paste", pasteSlot);
         mk("fav", favSave);
@@ -178,6 +185,19 @@
         el.title = tip;
         el.setAttribute("aria-label", tip);
       };
+      const alone = !!E.soloKept && E.soloKept.slot === idx;
+      set(
+        "solo",
+        !b || !E.midiOut,
+        !b
+          ? "Empty slot: nothing to hear"
+          : !E.midiOut
+            ? "Connect the pedal to hear this slot alone"
+            : alone
+              ? "Solo is on: bring the other slots back as they were (S)"
+              : "Solo: hear this slot alone (S)",
+        alone
+      );
       set("copy", !b, b ? `Copy this slot with its settings (${mod}C)` : "Empty slot: nothing to copy");
       set("paste", !clip, clip ? `Paste ${blockFxName(clip)} here with its settings (${mod}V)` : "Nothing copied yet");
       set(
@@ -191,6 +211,16 @@
         kept
       );
     }
+    document.addEventListener("keydown", e => {
+      if (e.key.toLowerCase() !== "s" || e.metaKey || e.ctrlKey || e.altKey || e.repeat) return;
+      const t = e.target;
+      if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
+      if (document.querySelector("dialog[open]") || S.shell.classList.contains("full-page") || S.selectedMstNode)
+        return;
+      if (!E.patch || !E.midiOut) return;
+      e.preventDefault();
+      solo(E.soloKept ? E.soloKept.slot : S.selectedSlot); // while one plays alone the key ends it, whatever is selected
+    });
     document.addEventListener("keydown", e => {
       if (!(e.metaKey || e.ctrlKey) || e.altKey || e.shiftKey || e.repeat) return;
       const k = e.key.toLowerCase();

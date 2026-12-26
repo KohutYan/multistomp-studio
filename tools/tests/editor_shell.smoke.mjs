@@ -732,6 +732,46 @@ export default async function smoke() {
         await wait(100);
       }
 
+      // Solo (blocks.js): one slot alone and back
+      {
+        const wasOut = midiOut,
+          press = () => document.dispatchEvent(new KeyboardEvent("keydown", { key: "s", bubbles: true })),
+          idle = async () => {
+            for (let i = 0; i < 60 && (await wait(50), midiActionActive); i++);
+          },
+          flags = () => patch.fx.map(f => (f[1] ? f[0] : "-")).join(""),
+          before = flags(),
+          k = patch.fx.findIndex(f => f[1]);
+        q(`.chain-node[data-slot="${k}"]`).click();
+        await wait(60);
+        const btn = () => q("#slots .slot.mw-selected [data-kind=solo]");
+        check("without the pedal Solo has nothing to play", btn().classList.contains("na"));
+        midiOut = { state: "connected", send() {} };
+        press();
+        await idle();
+        check(
+          "S plays the selected slot alone",
+          flags() === patch.fx.map((f, s) => (f[1] ? +(s === k) : "-")).join("") && btn().classList.contains("is-on"),
+          flags()
+        );
+        check(
+          "the label says so",
+          q("#editStatus").textContent === `Only slot ${k + 1} plays`,
+          q("#editStatus").textContent
+        );
+        btn().click();
+        await idle();
+        check(
+          "its button brings the others back as they were",
+          flags() === before && !btn().classList.contains("is-on"),
+          flags()
+        );
+        midiOut = wasOut;
+        render();
+        updateActionState();
+        await wait(60);
+      }
+
       // Stored | Edited (ab.js): shown only while the two differ
       {
         const was = [midiOut, curProg, library[4], libraryRaw[4], rawFromPedal],

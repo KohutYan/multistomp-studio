@@ -326,7 +326,7 @@ test('tuner controls send original-model CC only and never write patches',()=>{
 test('all slots off preserves live parameters and leaves unrelated local edits pending',async()=>{
  const live={name:'Live name',fx:Array.from({length:6},()=>[1,42,25])};let written,reads=0;
  const copy=x=>JSON.parse(JSON.stringify(x));
- const c=context({patch:copy(live),midiOut:{},READ_ONLY:false,DEVID:97,
+ const c=context({patch:copy(live),midiOut:{},READ_ONLY:false,DEVID:97,soloKept:null,
  dirty:new Set(['0,2','1,0']),dirtyVersions:new Map(),waitIdle:async()=>{},
  decodePatch:copy,encodePatch:copy,zx:x=>x,send:x=>{if(x.fx)written=copy(x);},
  readCurrent:async()=>{const r=copy(reads++?written:live);r.slice=()=>copy(r);return r;},
@@ -340,7 +340,7 @@ test('all slots off is a toggle: the second click brings back what was on',async
  const copy=x=>JSON.parse(JSON.stringify(x));
  // slots 1 and 3 on, 2 off, 4 on, 5 and 6 empty
  let pedal={name:'P',fx:[[1,42,5],[0,43,5],[1,44,5],[1,45,5],[0,0,0],[0,0,0]]},kept=null;const said=[];
- const c=context({patch:copy(pedal),midiOut:{},READ_ONLY:false,DEVID:97,dirty:new Set(),dirtyVersions:new Map(),waitIdle:async()=>{},
+ const c=context({patch:copy(pedal),midiOut:{},READ_ONLY:false,DEVID:97,soloKept:null,dirty:new Set(),dirtyVersions:new Map(),waitIdle:async()=>{},
   decodePatch:copy,encodePatch:copy,zx:x=>x,send:x=>{if(x.fx)pedal=copy(x);},banner:t=>said.push(t),
   readCurrent:async()=>{const r=copy(pedal);r.slice=()=>copy(r);return r;},reconcilePatch:p=>{c.patch=p;},
   slotsRemember:on=>{kept=on.slice();},slotsRemembered:()=>kept});

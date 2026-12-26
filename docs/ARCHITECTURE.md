@@ -125,7 +125,7 @@ multistomp-studio/
 | `values.js` | Exact values in the inspector: typing a number (or `1.2 s`, `1/8.`, `off`), a double-click on the name for the default, and the mark where the patch stored on the pedal has the knob. |
 | `help.js` | What a knob does, from `tools/help.json`: the line under the slot's faders and in *Try it*, tooltips in the 6-Grid view, the effect list and the library, and a tap on the knob's name on a phone. |
 | `stereo.js` | Renders measured stereo (`⚬⚬`) and mono (`⚬`) badges from `tools/stereo.json` across chain blocks, picker rows, and shop cards. |
-| `blocks.js` | Slot `Copy` / `Paste` (`Cmd/Ctrl+C`, `Cmd/Ctrl+V`) and persistent `Favorites` stored in `localStorage`. |
+| `blocks.js` | Slot `Copy` / `Paste` (`Cmd/Ctrl+C`, `Cmd/Ctrl+V`) and persistent `Favorites` stored in `localStorage`; Solo (`S`), one slot alone. The engine's `soloSlot` keeps the other slots' switches, and what saves, compares, shares or undoes uses those (`soloReal`). |
 | `randomizer.js` | Chain Randomizer (`🎲` dice): rolls chains in 4 vibes (`Shoegaze`, `Ambient`, `Lo-Fi`, `Chaos`), respects per-slot `🔒` locks, installed effects, and `< 90%` of `dspBudget()`, as a single Undo step. |
 | `modulation.js` | Styles the engine's editor-only LFO/Random modulation panel and renders live modulation excursion ranges on inspector faders. |
 | **Live & MIDISTOMP Integration** | |
