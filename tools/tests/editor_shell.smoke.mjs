@@ -601,6 +601,84 @@ export default async function smoke() {
         await wait(100);
       }
 
+      // Exact values: typed, back to the default, and the mark of the stored patch (values.js)
+      {
+        const kept = patch.fx.map(f => [...f]),
+          e = Object.values(BYID).find(x => x.name === "Delay"),
+          wasOut = midiOut,
+          wasStored = library[4],
+          wasProg = curProg;
+        patch.fx[0] = [1, e.id, ...Array.from({ length: 9 }, (_, i) => e.params[i]?.default ?? 0)];
+        q('.chain-node[data-slot="0"]').click();
+        render();
+        await wait(150);
+        const card = qa("#slots .slot")[0],
+          at = name => e.params.findIndex(p => p.name === name),
+          knob = name => [...card.querySelectorAll(".knob")].find(w => w._param.name === name),
+          key = (node, k) =>
+            node.dispatchEvent(new KeyboardEvent("keydown", { key: k, bubbles: true, cancelable: true })),
+          typed = (name, t) => {
+            knob(name).querySelector(".kv").click();
+            const f = knob(name).querySelector(".kv-edit");
+            f.value = t;
+            key(f, "Enter");
+            return f;
+          };
+        typed("Time", "1.2 s");
+        check(
+          "a typed time is the time",
+          knob("Time").querySelector(".kv").textContent === "1200 ms" && patch.fx[0][2 + at("Time")] === 1199,
+          patch.fx[0].join()
+        );
+        check(
+          "and the fader has the keyboard again",
+          document.activeElement === knob("Time").querySelector(".kslider")
+        );
+        const bad = typed("Mix", "loud");
+        check(
+          "a word that is no value stays in the field, marked",
+          bad.isConnected && bad.classList.contains("bad") && /0.*100/.test(bad.title),
+          bad.title
+        );
+        key(bad, "Escape");
+        check(
+          "Escape leaves the knob alone",
+          !bad.isConnected && patch.fx[0][2 + at("Mix")] === e.params[at("Mix")].default
+        );
+        key(knob("Mix").querySelector(".kslider"), "4");
+        const live = knob("Mix").querySelector(".kv-edit");
+        check(
+          "a digit on a focused fader starts the field",
+          !!live && live.value === "4" && document.activeElement === live
+        );
+        live.value = "42";
+        live.blur();
+        check("leaving the field keeps what was typed", patch.fx[0][2 + at("Mix")] === 42, patch.fx[0].join());
+        library[4] = { ...patch, fx: patch.fx.map(f => [...f]) };
+        library[4].fx[0][2 + at("Mix")] = 90;
+        curProg = 4;
+        midiOut = { state: "connected", send() {} };
+        knob("Mix")._value.show();
+        knob("Level")._value.show();
+        const mark = knob("Mix").querySelector("em");
+        check(
+          "a mark shows where the stored patch has the knob",
+          !mark.hidden && mark.style.getPropertyValue("--was") === "0.9" && knob("Mix").classList.contains("edited"),
+          mark.style.cssText
+        );
+        check("and nothing where the two agree", knob("Level").querySelector("em").hidden);
+        midiOut = wasOut;
+        curProg = wasProg;
+        library[4] = wasStored;
+        knob("Mix")
+          .querySelector(".kl")
+          .dispatchEvent(new MouseEvent("dblclick", { bubbles: true }));
+        check("a double-click on the name is the default", patch.fx[0][2 + at("Mix")] === e.params[at("Mix")].default);
+        patch.fx.splice(0, kept.length, ...kept);
+        render();
+        await wait(100);
+      }
+
       // A time knob as a note (inspector.js)
       const was = { fx: patch.fx.map(f => [...f]), tempo: patch.tempo };
       const put = (slot, name) => {

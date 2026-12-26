@@ -23,6 +23,7 @@
       "blocks",
       "stereo",
       "help",
+      "values",
       "routing",
       "inspector",
       "chain",
