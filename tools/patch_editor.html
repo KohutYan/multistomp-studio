@@ -1227,7 +1227,8 @@ function bufferDiffersFromStored(){
   const stored=library[at]||decodePatch(raw);
   if((stored.name||"").trim()!==(patch.name||"").trim())return true;
   if((stored.tempo||120)!==(patch.tempo||120))return true;
-  return slotsChanged(stored,patch).some(s=>!slotLoadsAs(stored.fx[s],patch.fx[s]))||mstUnsaved(raw);
+  const now=soloReal();                          // slots muted by Solo are no change to the patch
+  return slotsChanged(stored,now).some(s=>!slotLoadsAs(stored.fx[s],now.fx[s]))||mstUnsaved(raw);
 }
 // Edits that only the pedal's edit buffer (or this page) holds: what the "Unsaved changes" label shows.
 function unsavedEdits(){
@@ -1256,11 +1257,14 @@ function updateEditorHeading(){
   // "Unsaved" means the buffer differs from the patch stored under this number. When that patch is known
   // the two are compared; the "something was edited" flag is only the fallback, since an edit undone, or a
   // buffer read back from the pedal, left it saying Unsaved over an identical patch.
-  $("editStatus").textContent=abKept?"The stored patch plays":unsavedEdits()?"Unsaved changes":"";
+  $("editStatus").textContent=soloKept?`Only slot ${soloKept.slot+1} plays`:abKept?"The stored patch plays":unsavedEdits()?"Unsaved changes":"";
   if($("emptyEditor"))$("emptyEditor").hidden=!!patch;
 }
 function updateActionState(){
-  if(abKept&&(!midiOut||midiOut.state==="disconnected"))abGiveBack();
+  if(!midiOut||midiOut.state==="disconnected"){
+    if(soloKept){soloEnd();render();}
+    if(abKept)abGiveBack();
+  }
   updateEditorHeading();
   // The automatic update after a knob move runs in the background: nothing greys out for it.
   const active=(midiActionActive||busy||syncing)&&!quietApply;
@@ -2889,6 +2893,7 @@ async function libRename(i){
   await sleep(80);                              // let any prior traffic drain
   let raw;
   if(i===curProg && patch){
+    soloEnd();
     patch.name=want;                            // encodePatch forces 7-bit + clears name collectors
     raw=encodePatch(patch, rawFromPedal);
     raw[3]=DEVID;
@@ -3083,6 +3088,7 @@ async function verifySlots(sentBytes, what){
 }
 async function slotSwap(a,b){
   if(a===b||!patch)return;
+  soloEnd();
   pushUndo();
   const t=patch.fx[a]; patch.fx[a]=patch.fx[b]; patch.fx[b]=t;
   if(rawFromPedal&&rawFromPedal.length===146) rawFromPedal=swapNZBits(rawFromPedal,a,b);
@@ -3731,6 +3737,8 @@ function dspMeter(){
 // keepParams: a variant of the same capture or cab (same engine, same knobs)
 // keeps the slot's knob values and on/off.
 async function setSlotEffect(s,ne,{keepParams=false}={}){
+  // Trying effects in the slot that plays alone goes on alone; any other change of the chain ends it
+  if(soloKept){ if(ne&&s===soloKept.slot)soloKept.on[s]=1; else soloEnd(); }
   pushUndo();
   const f=patch.fx[s];
   f[1]=ne?ne.id:0;
@@ -3771,6 +3779,7 @@ async function setSlotBlocks(list){
   if(!patch||!Array.isArray(list))return false;
   const todo=list.filter(([s,blk])=>patch.fx[s]&&!(patch.g1&&s>4)&&s<(patch.slots||6)&&(blk==null||blk.id));
   if(!todo.length)return false;
+  soloEnd();
   pushUndo();
   for(const [s,blk] of todo){
     const f=patch.fx[s];
@@ -3855,7 +3864,7 @@ function render(){
     const st=document.createElement("button");
     st.setAttribute("aria-label",`Slot ${s+1} on/off`);st.setAttribute("aria-pressed",String(!!on));
     st.className="toggle"+(on?" on":""); st.title="effect on / off";
-    st.onclick=midiAction(async()=>{ await waitIdle(2500); pushUndo(); const nv=f[0]?0:1; f[0]=nv; markDirty(s,0); offWarned[s]=false; updateSlotState(s);
+    st.onclick=midiAction(async()=>{ await waitIdle(2500); const nv=f[0]?0:1, alone=!!soloKept; soloEnd(); pushUndo(); f[0]=nv; if(alone)render(); markDirty(s,0); offWarned[s]=false; updateSlotState(s);
       // On/off is carried in the full patch — flip the bit in the model and push
       // the whole patch (0x28). One reliable write instead of a live 0x31 + flood.
       await materialize();
@@ -4175,6 +4184,7 @@ $("storebtn").onclick=midiAction(async()=>{
 // Stores what is being edited as patch `at` (0-based) and goes there, under `name` when given. Asks nothing.
 async function storePatch(at,name=null){
   if(abKept)await abGo();                        // what is saved are the edits, not the stored patch that plays
+  soloEnd();                                     // nor the slots that Solo muted
   await waitIdle(3000);
   const n=at+1, was=patch.name, fromElsewhere=at!==curProg;
   if(name!=null)patch.name=name;                // encodePatch forces 7-bit
@@ -4316,7 +4326,7 @@ const UNDO_MAX=40;
 let undoStack=[], redoStack=[];
 function snapBytes(){
   if(!patch||patch.g1)return null;
-  try{return encodePatch(patch, rawPatch||rawFromPedal);}catch(_){return null;}
+  try{return encodePatch(soloReal(), rawPatch||rawFromPedal);}catch(_){return null;}
 }
 function bytesEqual(a,b){if(!a||!b||a.length!==b.length)return false;for(let i=0;i<a.length;i++)if(a[i]!==b[i])return false;return true;}
 // undoHeld: several changes that are one step for the user (a preset moves every knob) push once, up front.
@@ -4338,7 +4348,7 @@ function pushUndo(){
 // patch's (a program change either way, a connect): undoing across that would write the old patch over
 // the new one, name and all.
 function clearUndoHistory(){
-  abKept=null;
+  abKept=null; soloKept=null;
   if(!undoStack.length&&!redoStack.length)return;
   undoStack.length=0;redoStack.length=0;updateActionState();
 }
@@ -4354,7 +4364,12 @@ function slotsChanged(a,b){
 }
 async function applyHistoryBytes(b){
   if(!b||b.length!==146)return;
-  const next=decodePatch(b), moved=slotsChanged(patch,next);
+  const next=decodePatch(b);
+  if(soloKept){                                  // the history holds the real switches; Solo goes on over them
+    soloKept.on=next.fx.map(f=>f[0]);
+    if(next.fx[soloKept.slot][1])soloMute(next); else soloKept=null;
+  }
+  const moved=slotsChanged(patch,next);
   // A history entry is a whole patch as it stood, so it also becomes the base the next write is encoded
   // on. With the pedal's latest dump as the base instead, encodePatch never lowers the slot count: an undo
   // after a re-read gave the effect back but left the pedal showing one empty slot too many.
@@ -4370,6 +4385,25 @@ async function applyHistoryBytes(b){
     if(moved.length)replayParams(moved,"after undo / redo");
   }
 }
+/* Solo: one slot plays alone, the others are switched off until it ends. Their real switches wait here, and they
+   are what is compared, saved, shared and kept in Undo. */
+var soloKept=null;                               // {slot, on: the six real switches}
+const soloMute=p=>p.fx.forEach((f,s)=>{if(f[1])f[0]=s===soloKept.slot?1:0;});
+function soloReal(){return soloKept&&patch?{...patch,fx:patch.fx.map((f,s)=>[soloKept.on[s],...f.slice(1)])}:patch;}
+// Gives the slots their switches back, here only: whoever calls this sends the patch
+function soloEnd(){
+  if(!soloKept)return;
+  if(patch)patch.fx.forEach((f,s)=>{f[0]=soloKept.on[s];});
+  soloKept=null;
+}
+const soloSlot=midiAction(async s=>{
+  if(!patch||patch.g1||!patch.fx[s]||!patch.fx[s][1]||!midiOut||READ_ONLY)return;
+  if(soloKept&&soloKept.slot===s)soloEnd();
+  else{ soloKept={slot:s,on:soloKept?soloKept.on:patch.fx.map(f=>f[0])}; soloMute(patch); }
+  render(); updateActionState();
+  await waitIdle(2500); await materialize();
+  if(mstOn()&&mstEdits.size)mstReplay();         // a patch write makes MIDISTOMP load the routing it has stored
+});
 /* Stored | Edited: the pedal plays the patch as it is stored while the edits wait here, and back. Nothing is
    stored: both ways are a write of the edit buffer, like Undo. */
 var abKept=null;                                 // {bytes, mst}: the edits, while the stored patch plays
@@ -4380,6 +4414,7 @@ function abSide(){
   return at!=null&&libraryRaw[at]&&libraryRaw[at].length===146&&bufferDiffersFromStored()?"edited":"";
 }
 async function abGo(){
+  soloEnd();                                     // the whole patch is sent below
   if(!abKept){
     if(abSide()!=="edited")return;
     const stored=libraryRaw[likelyProg()].slice();
@@ -4453,7 +4488,7 @@ function patchFromUrlHash(hash){
   }catch(e){return {err:"Corrupted share link: "+e.message};}
 }
 if($("shareurl"))$("shareurl").onclick=async()=>{
-  const src=(patch&&!patch.g1)?encodePatch(patch,rawPatch||rawFromPedal):(rawFromPedal&&rawFromPedal.length===146?rawFromPedal:null);
+  const src=(patch&&!patch.g1)?encodePatch(soloReal(),rawPatch||rawFromPedal):(rawFromPedal&&rawFromPedal.length===146?rawFromPedal:null);
   if(!src){banner("No 146-byte patch loaded.");return;}
   const url=location.origin+location.pathname+patchToUrlHash(src);
   try{await navigator.clipboard.writeText(url);banner("Share link copied ("+url.length+" chars) — anyone can open it directly.");}
@@ -5554,6 +5589,7 @@ function slotsRemembered(){
 async function turnAllSlotsOff(toggle){
   if(!patch||!midiOut||READ_ONLY){banner("Connect a writable pedal and load a patch first.");return;}
   await waitIdle(3000);
+  if(soloKept){soloEnd();render();await materialize();}   // what is remembered are the real switches
   busy=true;busySince=performance.now();
   const generation=patchGeneration;
   try{
@@ -5784,7 +5820,7 @@ $("locimp").onchange=ev=>{const f=ev.target.files[0];if(f)llImport(f);ev.target.
 renderLocalLib();
 $("expsyx").onclick=()=>{
   if(!patch)return;
-  const blob=new Blob([new Uint8Array(wireDump(encodePatch(patch, rawFromPedal)))],{type:"application/octet-stream"});
+  const blob=new Blob([new Uint8Array(wireDump(encodePatch(soloReal(), rawFromPedal)))],{type:"application/octet-stream"});
   const a=document.createElement("a");a.download=(patch.name||"patch")+".syx";
   a.href=URL.createObjectURL(blob);a.click();
 };

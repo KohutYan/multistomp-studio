@@ -155,6 +155,10 @@ dated. Effects in [dist/](dist/) carry their own version in the file
 - **Uroboros' modes have names** in the editor: which of its three heads play, and
   whether the spring reverb is on, instead of a number from 0 to 100. The value chosen
   is the middle of each mode's stretch: near its edges the effect can play either mode.
+- **Solo on a slot.** The headphones in a slot's header, or the S key, play that effect
+  alone; once more, and the others are back as they were, the ones that were off included.
+  Knobs can be turned and effects tried meanwhile. It is no change to the patch: saving,
+  Undo, Compare and sharing use the real switches. Tried on an MS-70CDR.
 - **Stored | Edited.** While a patch has unsaved changes, two buttons beside its name (or
   the B key) switch what the pedal plays: the patch as it is stored, or with the changes.
   The screen shows the one that plays, and nothing is stored. The changes are kept

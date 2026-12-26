@@ -3868,6 +3868,14 @@ input[type="file"]::file-selector-button:hover {
 .blk-btn.is-on {
   color: var(--text);
 }
+.blk-btn[data-kind="solo"].is-on,
+.blk-btn[data-kind="solo"].is-on:hover {
+  background: var(--warn);
+  color: var(--surface);
+}
+.blk-btn[data-kind="solo"].is-on svg {
+  fill: none;
+}
 .blk-btn.is-on svg {
   fill: currentColor;
 }

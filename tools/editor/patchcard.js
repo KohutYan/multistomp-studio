@@ -25,7 +25,7 @@
 
     function patchBytes() {
       if (!E.patch || E.patch.g1 || !E.encodePatch) return null;
-      const b = E.encodePatch(E.patch, E.rawPatch || E.rawFromPedal);
+      const b = E.encodePatch(E.soloReal ? E.soloReal() : E.patch, E.rawPatch || E.rawFromPedal);
       return b && b.length === 146 ? Uint8Array.from(b) : null;
     }
     function cardOf(patch, bytes) {

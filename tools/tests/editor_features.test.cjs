@@ -567,6 +567,80 @@ test("the stored patch and the edits play in turn, and no way out of it loses th
   }
 });
 
+test("Solo plays one slot alone, and the others come back as they were by every way out", async () => {
+  const start = () => {
+    const { ctx, els } = bootEditorVm();
+    const sent = midistompOn5(ctx);
+    ctx.setTimeout = fn => setTimeout(fn, 0);
+    // Three effects, the second one off, stored like that
+    run(ctx, `const e=patch.fx.find(f=>f[1]);for(let s=0;s<3;s++)patch.fx[s]=[s===1?0:1,...e.slice(1)];
+      rawFromPedal=Array.from(snapBytes());libraryRaw[4]=rawFromPedal.slice();library[4]=decodePatch(libraryRaw[4]);patch=decodePatch(rawFromPedal);updateActionState();`);
+    const flags = (p = "patch") => run(ctx, `${p}.fx.slice(0,3).map(f=>f[0]).join("")`);
+    const last = from => { ctx.__d = sent.slice(from).filter(m => m[4] === 0x28).at(-1); return ctx.__d && flags("decodePatch(__d)"); };
+    return { ctx, els, sent, flags, last };
+  };
+  {
+    const { ctx, els, sent, flags, last } = start();
+    assert.equal(flags(), "101");
+    let from = sent.length;
+    await run(ctx, "soloSlot(1)"); // also a slot that was off
+    assert.equal(flags(), "010");
+    assert.equal(last(from), "010", "the pedal gets it");
+    assert.equal(els.get("editStatus").textContent, "Only slot 2 plays");
+    assert.equal(run(ctx, "unsavedEdits()"), false, "listening is no change to the patch");
+    await run(ctx, "soloSlot(2)");
+    assert.equal(flags(), "001", "another slot takes over");
+    from = sent.length;
+    await run(ctx, "soloSlot(2)");
+    assert.equal(flags(), "101", "and the first switches come back");
+    assert.equal(last(from), "101");
+    assert.equal(run(ctx, "undoStack.length"), 0);
+    assert.ok(!sent.some(m => m[4] === 0x32), "nothing is stored");
+  }
+  {
+    // A knob turned meanwhile stays; Undo takes it back and Solo goes on
+    const { ctx, flags } = start();
+    await run(ctx, "soloSlot(0)");
+    run(ctx, "globalThis.v=patch.fx[0][2];pushUndo();patch.fx[0][2]=v+3");
+    assert.equal(run(ctx, "decodePatch(undoStack[0]).fx.slice(0,3).map(f=>f[0]).join('')"), "101", "the history holds the real switches");
+    await run(ctx, "doUndo()");
+    assert.equal(run(ctx, "patch.fx[0][2]-v"), 0);
+    assert.equal(flags(), "100");
+    await run(ctx, "doRedo()");
+    await run(ctx, "soloSlot(0)");
+    assert.deepEqual([run(ctx, "patch.fx[0][2]-v"), flags()], [3, "101"]);
+  }
+  {
+    const { ctx, sent, flags } = start();
+    run(ctx, "confirm=()=>true");
+    await run(ctx, "soloSlot(0)");
+    const from = sent.length;
+    await run(ctx, '$("storebtn").onclick()');
+    const store = sent.findIndex((m, i) => i >= from && m[4] === 0x32);
+    ctx.__d = sent.slice(from, store).filter(m => m[4] === 0x28).at(-1);
+    assert.equal(flags("decodePatch(__d)"), "101", "Save to pedal saves the real switches");
+  }
+  for (const [way, code] of [
+    ["the cable comes out", 'midiOut.state="disconnected";updateActionState()'],
+    ["the slots are reordered", "slotSwap(0,2)"],
+    ["another effect elsewhere", "setSlotEffect(2,BYID[patch.fx[2][1]>>>0])"]
+  ]) {
+    const { ctx, flags } = start();
+    await run(ctx, "soloSlot(0)");
+    await run(ctx, code);
+    assert.equal(flags(), "101", way);
+    assert.equal(run(ctx, "soloKept"), null, way);
+  }
+  {
+    const { ctx, flags } = start();
+    await run(ctx, "soloSlot(0)");
+    await run(ctx, "setSlotEffect(0,BYID[patch.fx[1][1]>>>0])");
+    assert.equal(flags(), "100", "trying effects in the slot that plays alone goes on alone");
+    await run(ctx, "soloSlot(0)");
+    assert.equal(flags(), "101");
+  }
+});
+
 test("Save to pedal stores the routing that plays", async () => {
   const { ctx, els } = bootEditorVm();
   const sent = midistompOn5(ctx);
