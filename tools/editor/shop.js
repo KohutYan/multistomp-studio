@@ -392,6 +392,8 @@
       .then(r => (r.ok ? r.json() : Promise.reject(new Error("shop.json: " + r.status))))
       .then(data => {
         shop = data;
+        const inspired = new Map(shop.effects.filter(c => c.inspired).map(c => [c.id >>> 0, c.inspired]));
+        S.inspiredBy = id => inspired.get(id >>> 0) || "";
         const group = $("shopGroup");
         const all = document.createElement("option");
         all.value = "";

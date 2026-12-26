@@ -38,6 +38,8 @@ the other pedals and [What has been tested](#what-has-been-tested) for the limit
 - **Sliders** for every knob, with the pedal's own names and values, beside a moving picture of what the
   effect does. Slots 1–3 follow your moves live. Zoom's firmware does not take live edits in slots 4–6, so
   the editor applies those for you ([why](docs/MIDI-PARAM-EDIT.md)).
+- **Search by what is inside**: `carbon copy` or `strymon` finds the effects modeled on them, `detune` the patches that
+  use it, on the pedal and in the library.
 - **Exact values**: click a number and type it, `470`, `1.2 s` or `1/8.`. A double-click on a knob's name brings its
   default back, and a mark on the slider shows where the patch stored on the pedal has it.
 - **Delay times as notes**: "♪" beside a time or rate knob sets it to 1/4, dotted 1/8, a triplet and so on.

@@ -155,6 +155,10 @@ dated. Effects in [dist/](dist/) carry their own version in the file
 - **Uroboros' modes have names** in the editor: which of its three heads play, and
   whether the spring reverb is on, instead of a number from 0 to 100. The value chosen
   is the middle of each mode's stretch: near its edges the effect can play either mode.
+- **Search by what is inside.** The effect list and the slot's picker find an effect by the
+  device it is modeled on (`carbon copy`, `dd20`, `strymon`) and by its sound, after those
+  whose name matches, and show why. The search on the Patches page and in the patch list
+  finds patches by the effects in them, now in the library too.
 - **Save as….** Stores the patch being edited in another place on the pedal, under any name,
   and goes there; the original stays as it was stored. The nearest empty place is chosen
   already, and for a full one the dialog says what would be replaced. Just before writing

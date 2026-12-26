@@ -688,7 +688,7 @@
         <button id="clearBank" title="Writes an Empty patch into all 50, as ✕ erase does for one">Clear all patches…</button>
         <input type="file" id="restore" accept=".syx" style="display:none">
       </div>
-      <input id="bankFilter" type="search" placeholder="Filter patches…" aria-label="Filter patches" autocomplete="off">
+      <input id="bankFilter" type="search" placeholder="Name, number or effect…" aria-label="Find a patch by its name, number or an effect in it" autocomplete="off">
       <div id="librows" class="hint">Connect loads the current patch. Click <b>Reload bank</b> to list them all.</div>
     </div>
   </section>
@@ -3161,9 +3161,12 @@ function renderLibrary(){
   const root=$("librows"); root.innerHTML=""; root.classList.remove("hint");
   const q=(($("bankFilter")&&$("bankFilter").value)||"").trim().toLowerCase();
   library.slice(0,bankSize()).forEach((p,i)=>{
+    let why=[];
     if(q){
-      const label=((i+1)+" "+(p&&p.name?p.name:"")).toLowerCase();
-      if(!label.includes(q)) return;
+      // The shell (editor/search.js) also finds a patch by the effects in it
+      const hit=window.patchFind?window.patchFind(q,i,p):((i+1)+" "+(p&&p.name?p.name:"")).toLowerCase().includes(q)?{why}:null;
+      if(!hit) return;
+      why=hit.why;
     }
     const row=document.createElement("div");
     row.className="librow"+(i===likelyProg()?" cur":"");
@@ -3186,6 +3189,7 @@ function renderLibrary(){
     nm.tabIndex=0;nm.setAttribute("role","button");nm.setAttribute("aria-label",`Load patch ${i+1}: ${p?p.name:"unread"}`);
     nm.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();nm.click();}};
     nm.onclick=midiAction(()=>loadStoredPatch(i));
+    if(why.length){const w=document.createElement("small");w.className="why";w.textContent=why.join(", ");nm.append(w);}
     row.append(num,nm);
     if(p){
       const up=document.createElement("button");up.textContent="↑";up.title="swap with previous";
@@ -4416,11 +4420,13 @@ function openFxPicker(slotIdx,sel){
   const draw=()=>{
     const q=inp.value.trim().toLowerCase();
     list.innerHTML="";
-    const hits=q?items.filter(it=>(it.label+" "+it.grp).toLowerCase().includes(q)):items;
+    // By name first, then (editor/search.js) by the device it is modeled on and by its sound
+    const find=it=>window.fxFind?window.fxFind(q,it.value,it.label,it.grp):(it.label+" "+it.grp).toLowerCase().includes(q)?{rank:0,why:""}:null;
+    const hits=q?items.map(it=>({...it,hit:find(it)})).filter(it=>it.hit).sort((a,b)=>a.hit.rank-b.hit.rank):items;
     hits.slice(0,80).forEach(it=>{
       const b=document.createElement("button");b.type="button";
       const nm=document.createElement("span");nm.textContent=it.label;
-      const ct=document.createElement("span");ct.className="cat";ct.textContent=it.grp;
+      const ct=document.createElement("span");ct.className="cat";ct.textContent=it.hit&&it.hit.why||it.grp;ct.title=it.hit&&it.hit.why||"";
       b.append(nm,ct);
       b.onclick=()=>{dlg.close();sel.value=it.value;sel.dispatchEvent(new Event("change"));};
       list.appendChild(b);

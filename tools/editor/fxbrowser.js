@@ -30,6 +30,12 @@
       return out;
     }
 
+    const find = (q, e) =>
+      S.findEffect
+        ? S.findEffect(q, e)
+        : (e.name + " " + (e.category || "")).toLowerCase().includes(q)
+          ? { rank: 0, why: "" }
+          : null;
     function renderFxBrowser() {
       const all = allBrowserEffects();
       const q = (fxSearch.value || "").trim().toLowerCase();
@@ -38,6 +44,7 @@
       const favs = S.favList();
       const fxSig = [
         q,
+        S.helpLoaded, // the words arrive after the list
         [...openCats].join(),
         all.length,
         installed ? [...installed].join() : "-",
@@ -157,7 +164,8 @@
       for (const k of order) {
         const allCat = all.filter(e => catKeyFor(e) === k);
         if (!allCat.length) continue;
-        const items = q ? allCat.filter(e => (e.name + " " + (e.category || "")).toLowerCase().includes(q)) : allCat;
+        const hits = new Map(q ? allCat.map(e => [e, find(q, e)]).filter(([, hit]) => hit) : []);
+        const items = q ? [...hits.keys()].sort((a, b) => hits.get(a).rank - hits.get(b).rank) : allCat;
         if (q && !items.length) continue;
         totalShown += items.length;
 
@@ -252,7 +260,18 @@
               c.textContent = String(Math.round(e.cost));
               meta.appendChild(c);
             }
-            btn.append(ico, nm, meta);
+            const why = q ? hits.get(e).why : "";
+            if (why) {
+              const txt = document.createElement("span"),
+                small = document.createElement("span");
+              txt.className = "fxb-found";
+              small.className = "fxb-why";
+              small.textContent = why;
+              txt.append(nm, small);
+              const dot = meta.querySelector(".dot"); // the reason needs the room of the cost and the stereo badge
+              meta.replaceChildren(...(dot ? [dot] : []));
+              btn.append(ico, txt, meta);
+            } else btn.append(ico, nm, meta);
             sub.appendChild(btn);
           }
           grp.appendChild(sub);

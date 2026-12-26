@@ -24,6 +24,7 @@
       "stereo",
       "help",
       "values",
+      "search",
       "routing",
       "inspector",
       "chain",

@@ -280,6 +280,50 @@ export default async function smoke() {
     item.click();
     await wait(500);
     check("an effect from the list loads into the selected slot", patch.fx[3][1] === wantId, [wantId, patch.fx[3][1]]);
+    // By the real device (search.js), with the reason under the name
+    q("#fxBrowserSearch").value = "carbon copy";
+    q("#fxBrowserSearch").oninput();
+    check(
+      "the sidebar finds an effect by the device it is modeled on",
+      /CarbonDly/.test(q("#fxBrowserBody").textContent) &&
+        /MXR Carbon Copy/.test(q("#fxBrowserBody .fxb-why").textContent),
+      q("#fxBrowserBody").textContent.slice(0, 200)
+    );
+    {
+      const kept = library.slice(),
+        has = n => Object.values(BYID).find(e => e.name === n).id;
+      library[3] = {
+        ...emptyPatch(),
+        name: "Wide",
+        fx: [[1, has("Detune"), ...Array(9).fill(0)], ...emptyPatch().fx.slice(1)]
+      };
+      library[4] = { ...emptyPatch(), name: "Plain" };
+      LLIB.folders.push({ name: "Smoke", patches: [{ name: "Kept", raw: b64FromBytes(encodePatch(library[3])) }] });
+      const f = q("#ppFilter");
+      f.hidden = false;
+      f.value = "detune";
+      f.dispatchEvent(new Event("input"));
+      const rows = qa("#ppPedalList .pp-row");
+      check(
+        "a patch is found by an effect in it",
+        rows.length === 1 &&
+          /Wide/.test(rows[0].textContent) &&
+          /Detune/.test(rows[0].querySelector(".pp-why").textContent),
+        rows.map(r => r.textContent).join()
+      );
+      check(
+        "in the library too",
+        /Kept/.test(q("#ppLibList").textContent) && !!q("#ppLibList .pp-why"),
+        q("#ppLibList").textContent
+      );
+      f.value = "";
+      f.dispatchEvent(new Event("input"));
+      f.hidden = true;
+      LLIB.folders.pop();
+      kept.forEach((p, i) => (library[i] = p));
+      renderLibrary();
+      renderLocalLib();
+    }
     q("#fxBrowserSearch").value = "zzzz-no-such";
     q("#fxBrowserSearch").oninput();
     await wait(60);

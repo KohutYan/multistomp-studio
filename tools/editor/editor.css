@@ -768,6 +768,26 @@ a {
   font-size: var(--fs-small);
   font-weight: 500;
 }
+/* Found by a search for something other than its name: the reason in a second line */
+.fxb-found {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  text-align: left;
+}
+.fxb-found .nm {
+  flex: none;
+}
+.fxb-why {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: var(--fs-label);
+  font-weight: 400;
+}
 .fxb-item .meta {
   display: inline-flex;
   align-items: center;
@@ -2288,6 +2308,18 @@ dialog.drawer {
   padding: var(--sp-2) var(--sp-3);
   background: var(--field);
   border: 1px solid var(--line);
+}
+#fxPickerList button span {
+  white-space: nowrap;
+}
+#fxPickerList button .cat {
+  min-width: 0;
+  margin-left: var(--sp-3);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--text-secondary);
+  font-size: var(--fs-small);
+  font-weight: 400;
 }
 #fxPickerList button:hover {
   border-color: var(--accent);
@@ -4990,6 +5022,14 @@ input[type="file"]::file-selector-button:hover {
   border: 0;
   box-shadow: none;
   transform: none;
+}
+/* Why a search found the patch: the effects in it that matched */
+.pp-why,
+.librow .why {
+  margin-left: var(--sp-2);
+  color: var(--muted);
+  font-size: var(--fs-small);
+  font-weight: 400;
 }
 .pp-row.blank .pp-name {
   font-weight: 400;

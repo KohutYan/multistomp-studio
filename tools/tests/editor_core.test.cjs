@@ -1629,3 +1629,53 @@ test("Save as offers the nearest empty place, and calls nothing empty that has n
   assert.equal(core.nearestEmpty(lib, 3, 5), 0, "within the places the pedal has");
   assert.equal(core.nearestEmpty([full, null], 0), null);
 });
+
+test("an effect is found by its name, then by the real device, then by its sound", () => {
+  const db = JSON.parse(
+      require("node:fs").readFileSync(require("node:path").join(__dirname, "../effects_db.json"), "utf8")
+    ),
+    help = core.readHelp(
+      JSON.parse(require("node:fs").readFileSync(require("node:path").join(__dirname, "../help.json"), "utf8"))
+    );
+  const find = q =>
+    [...db.stock, ...db.custom]
+      .map(e => {
+        const own = help.effects.get(core.effectHelpKey(e.name)) || {};
+        return { name: e.name.trim(), hit: core.effectMatch(q, { name: e.name, group: e.category, ...own }) };
+      })
+      .filter(x => x.hit)
+      .sort((a, b) => a.hit.rank - b.hit.rank);
+  assert.equal(find("carbon copy")[0].name, "CarbonDly");
+  assert.equal(find("carbon copy")[0].hit.why, "MXR Carbon Copy");
+  assert.ok(
+    find("dd20").some(x => x.name === "SmoothDly"),
+    "DD-20 without its dash"
+  );
+  assert.ok(find("strymon timeline").length > 2);
+  assert.equal(find("plate")[0].name, "Plate");
+  assert.equal(find("plate")[0].hit.why, "", "a name needs no reason");
+  assert.equal(find("delay")[0].name, "Delay");
+  assert.ok(
+    find("wobble").length > 0 && find("wobble").every(x => x.hit.rank < 4 || x.hit.why),
+    "by its sound, with the sentence"
+  );
+  assert.ok(!find("wobble").some(x => x.name === "Detune"), "without wobble is not wobble");
+  assert.deepEqual(find("ділей"), []);
+  assert.deepEqual(
+    find("-"),
+    find("-").filter(x => x.name.includes("-"))
+  );
+});
+
+test("a patch is found by the effects in it, and says which", () => {
+  const fx = [{ name: "Detune" }, { name: "CarbonDly", like: "MXR Carbon Copy" }, { name: "TapeEcho3" }],
+    find = q => core.patchMatch(q, 7, "Shoegaze", fx);
+  assert.deepEqual(find("shoe"), { why: [] });
+  assert.deepEqual(find("7"), { why: [] });
+  assert.equal(find("3"), null, "a number is the patch's number");
+  assert.deepEqual(find("detune"), { why: ["Detune"] });
+  assert.deepEqual(find("carbon copy"), { why: ["CarbonDly"] });
+  assert.deepEqual(find("detune mxr"), { why: ["Detune", "CarbonDly"] });
+  assert.equal(find("detune plate"), null);
+  assert.equal(core.patchMatch("hall", 1, "x", []), null);
+});
