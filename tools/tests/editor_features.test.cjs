@@ -494,6 +494,79 @@ test("a new Master is stored in one patch, and nothing is stored when anything l
   }
 });
 
+test("the stored patch and the edits play in turn, and no way out of it loses the edits", async () => {
+  const start = () => {
+    const { ctx, els } = bootEditorVm();
+    const sent = midistompOn5(ctx);
+    ctx.setTimeout = fn => setTimeout(fn, 0);
+    run(ctx, "globalThis.v0=patch.fx[0][2];");
+    return { ctx, els, sent, knob: () => run(ctx, "patch.fx[0][2]-v0"), side: () => run(ctx, "abSide()"), dumps: from => sent.slice(from).filter(m => m[4] === 0x28) };
+  };
+  {
+    const { ctx, els, sent, knob, side, dumps } = start();
+    assert.equal(side(), "", "nothing changed, nothing to compare");
+    run(ctx, "pushUndo();patch.fx[0][2]+=7;mstSet('mode',1);updateActionState()");
+    assert.equal(side(), "edited");
+    let from = sent.length;
+    await run(ctx, "abSwitch()");
+    assert.equal(side(), "stored");
+    assert.equal(knob(), 0, "the stored value is shown, since it plays");
+    assert.equal(els.get("editStatus").textContent, "The stored patch plays");
+    assert.equal(run(ctx, "unsavedEdits()"), true, "leaving the patch still asks");
+    ctx.__d = dumps(from).at(-1);
+    assert.equal(run(ctx, "decodePatch(__d).fx[0][2]-v0"), 0, "and sent");
+    assert.ok(!sent.slice(from).some(m => m[4] === 0x32), "nothing is stored");
+    from = sent.length;
+    await run(ctx, "abSwitch()");
+    assert.equal(side(), "edited");
+    assert.equal(knob(), 7);
+    ctx.__d = dumps(from).at(-1);
+    assert.equal(run(ctx, "decodePatch(__d).fx[0][2]-v0"), 7);
+    assert.equal(run(ctx, "mstVal.mode"), 1);
+    const last = sent.map((m, i) => (m[4] === 0x28 ? i : -1)).filter(i => i >= 0).at(-1);
+    assert.ok(sent.slice(last).some(m => m[0] === 0xb0 && m[1] === 93), "the routing set here is sent after the patch");
+    assert.equal(run(ctx, "undoStack.length"), 1, "listening is no step in the history");
+  }
+  {
+    // Undo while the stored one plays only goes back to the edits
+    const { ctx, knob, side } = start();
+    run(ctx, "pushUndo();patch.fx[0][2]+=7");
+    await run(ctx, "abSwitch()");
+    await run(ctx, "doUndo()");
+    assert.deepEqual([side(), knob()], ["edited", 7]);
+    // A change made on the stored one starts from it; the edits are two steps back
+    await run(ctx, "abSwitch()");
+    run(ctx, "pushUndo();patch.fx[0][2]+=2");
+    assert.deepEqual([side(), knob()], ["edited", 2]);
+    await run(ctx, "doUndo()");
+    assert.equal(knob(), 0);
+    await run(ctx, "doUndo()");
+    assert.equal(knob(), 7);
+  }
+  {
+    // Save to pedal saves the edits, not what plays
+    const { ctx, sent } = start();
+    run(ctx, "pushUndo();patch.fx[0][2]+=7;confirm=()=>true");
+    await run(ctx, "abSwitch()");
+    const from = sent.length;
+    await run(ctx, '$("storebtn").onclick()');
+    const store = sent.findIndex((m, i) => i >= from && m[4] === 0x32);
+    assert.ok(store > 0);
+    ctx.__d = sent.slice(from, store).filter(m => m[4] === 0x28).at(-1);
+    assert.equal(run(ctx, "decodePatch(__d).fx[0][2]-v0"), 7);
+  }
+  {
+    // The cable comes out: the edits are on the screen again
+    const { ctx, knob } = start();
+    run(ctx, "pushUndo();patch.fx[0][2]+=7");
+    await run(ctx, "abSwitch()");
+    assert.equal(knob(), 0);
+    run(ctx, 'midiOut.state="disconnected";updateActionState()');
+    assert.equal(knob(), 7);
+    assert.equal(run(ctx, "unsavedEdits()"), true);
+  }
+});
+
 test("Save to pedal stores the routing that plays", async () => {
   const { ctx, els } = bootEditorVm();
   const sent = midistompOn5(ctx);

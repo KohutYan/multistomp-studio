@@ -732,6 +732,43 @@ export default async function smoke() {
         await wait(100);
       }
 
+      // Stored | Edited (ab.js): shown only while the two differ
+      {
+        const was = [midiOut, curProg, library[4], libraryRaw[4], rawFromPedal],
+          box = q("#abSwitch"),
+          now = () => qa("#abSwitch button").find(b => b.getAttribute("aria-pressed") === "true")?.textContent,
+          press = k => document.dispatchEvent(new KeyboardEvent("keydown", { key: k, bubbles: true }));
+        rawFromPedal = Array.from(encodePatch(patch));
+        midiOut = { state: "connected", send() {} };
+        curProg = 4;
+        libraryRaw[4] = rawFromPedal.slice();
+        library[4] = decodePatch(rawFromPedal);
+        updateActionState();
+        await wait(20);
+        check("with nothing changed there is nothing to compare", box.hidden);
+        const k = patch.fx.findIndex(f => f[1]),
+          old = patch.fx[k][2];
+        patch.fx[k][2] = old ? old - 1 : 1;
+        updateActionState();
+        await wait(20);
+        check("a change brings Stored | Edited", !box.hidden && now() === "Edited", box.textContent);
+        press("b");
+        for (let i = 0; i < 60 && (now() !== "Stored" || midiActionActive); i++) await wait(50);
+        check(
+          "B plays the stored one, and the screen shows it",
+          now() === "Stored" && patch.fx[k][2] === old && /stored patch plays/.test(q("#editStatus").textContent),
+          q("#editStatus").textContent
+        );
+        press("b");
+        for (let i = 0; i < 60 && (now() !== "Edited" || midiActionActive); i++) await wait(50);
+        check("and B again the changes", now() === "Edited" && patch.fx[k][2] !== old, patch.fx[k].join());
+        patch.fx[k][2] = old;
+        [midiOut, curProg, library[4], libraryRaw[4], rawFromPedal] = was;
+        render();
+        updateActionState();
+        await wait(50);
+      }
+
       // Save as… (saveas.js): the nearest empty place is chosen, and what a place holds is said first
       {
         const btn = q("#saveasbtn"),

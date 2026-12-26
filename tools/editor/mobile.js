@@ -82,6 +82,7 @@
     const MOVES = [
       [$("presetBar"), () => $("mwTop").insertBefore($("presetBar"), $("mwTopRight"))],
       [$("editStatus"), () => name.appendChild($("editStatus"))],
+      [$("abSwitch"), () => actions.before($("abSwitch"))],
       [$("storebtn"), () => $("mwTopRight").insertBefore($("storebtn"), more)],
       [nav, () => shell.appendChild(nav)],
       [$("dspmeter"), () => S.lcdChain.after($("dspmeter"))],

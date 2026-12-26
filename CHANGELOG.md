@@ -155,6 +155,11 @@ dated. Effects in [dist/](dist/) carry their own version in the file
 - **Uroboros' modes have names** in the editor: which of its three heads play, and
   whether the spring reverb is on, instead of a number from 0 to 100. The value chosen
   is the middle of each mode's stretch: near its edges the effect can play either mode.
+- **Stored | Edited.** While a patch has unsaved changes, two buttons beside its name (or
+  the B key) switch what the pedal plays: the patch as it is stored, or with the changes.
+  The screen shows the one that plays, and nothing is stored. The changes are kept
+  meanwhile: Undo and Save to pedal go back to them, and a change made on the stored patch
+  leaves them two Undo steps away. Tried on an MS-70CDR: about 0.4 s each way.
 - **Even loudness of patches.** On an MS-70CDR with MIDISTOMP 2.0.5 the pedal measures
   loudness itself (MENU > MASTER), and the editor reads it over USB. Play one phrase on
   every patch: the editor goes from one to the next, shows how loud each is and which

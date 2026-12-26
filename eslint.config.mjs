@@ -45,6 +45,7 @@ export default [
         onMidi: "readonly",
         library: "readonly",
         LLIB: "readonly",
+        midiActionActive: "readonly",
         b64FromBytes: "readonly",
         renderLibrary: "readonly",
         renderLocalLib: "readonly",
