@@ -1457,3 +1457,120 @@ test("effect updates: every version told of is real, in order, and the last is t
     assert.ok(db.find(x => x.name === name).params.some(p => p.name === "Time" && p.fmt === "sync_bpm_ms"));
   }
 });
+
+/* ---------- What the knobs do ---------- */
+
+const readTools = f =>
+  JSON.parse(require("node:fs").readFileSync(require("node:path").join(__dirname, "..", f), "utf8"));
+
+test("a knob's text: the effect's own words, then its kind's, then the usual meaning of the name", () => {
+  const help = core.readHelp({
+    knobs: {
+      "F.B": ["Feedback", "How many repeats."],
+      Fdbk: "=F.B",
+      Dry: "Level of the dry sound.",
+      "Dry:2": ["Dry sound", "ON or OFF."]
+    },
+    kinds: { Delay: { Tone: "Brightness of the repeats." } },
+    effects: {
+      CarbonDly: {
+        is: "Dark delay.",
+        like: "MXR Carbon Copy",
+        knobs: { REGEN: ["Regeneration", "=F.B"], "F.B": "Its own words." }
+      },
+      Neos: { is: "Crunch.", like: "a British combo" }
+    }
+  });
+  const carbon = { name: "CarbonDly", category: "Delay" },
+    other = { name: "Somebody's", category: "Delay" };
+  const text = (effect, name, max = 100, zoom = true) => (core.knobHelp(help, effect, { name, max }, zoom) || {}).text;
+  assert.equal(text(carbon, "F.B"), "Its own words.");
+  assert.deepEqual(
+    core.knobHelp(help, carbon, { name: "REGEN", max: 100 }, true),
+    { name: "Regeneration", text: "Its own words." },
+    "borrowed from the effect first"
+  );
+  assert.deepEqual(core.knobHelp(help, other, { name: "Fdbk", max: 100 }, true), {
+    name: "Feedback",
+    text: "How many repeats."
+  });
+  assert.equal(text(other, "TONE"), "Brightness of the repeats.", "case doesn't count");
+  assert.equal(
+    text(other, "TONE", 100, false),
+    undefined,
+    "other makers' effects all sit in the Delay group, whatever they are"
+  );
+  assert.equal(text(other, "Dry", 100), "Level of the dry sound.");
+  assert.equal(text(other, "Dry", 1), "ON or OFF.", "two positions are a switch");
+  assert.equal(core.knobHelp(help, other, { name: "Slur", max: 10 }, true), null, "nobody has written it");
+  assert.equal(core.effectHelp(help, carbon), "Dark delay. Modeled on the MXR Carbon Copy.");
+  assert.equal(core.effectHelp(help, { name: "Neos" }), "Crunch. Modeled on a British combo.");
+  assert.equal(core.effectHelp(help, { name: "CarbonDly (old 409)" }), "Dark delay. Modeled on the MXR Carbon Copy.");
+  assert.equal(core.effectHelp(help, other), "");
+});
+
+test("help.json: every effect has a line, every knob a text, and all of them fit the line", () => {
+  const file = readTools("help.json"),
+    db = readTools("effects_db.json"),
+    help = core.readHelp(file);
+  // Pitch bends for an expression pedal, which these pedals don't have: what the knobs do isn't known here
+  const unknown = /^(Ba)?PDL ?(Pit(ch)?|MnP(it)?)$/;
+  const bare = [];
+  for (const group of ["stock", "custom", "legacy"])
+    for (const e of db[group]) {
+      if (!core.effectHelp(help, e)) bare.push(e.name);
+      for (const p of e.params)
+        if (!core.knobHelp(help, e, p, group === "stock") && !unknown.test(e.name)) bare.push(`${e.name}: ${p.name}`);
+    }
+  assert.deepEqual(bare, []);
+  const said = [];
+  const read = rows => {
+    for (const v of Object.values(rows || {})) said.push(Array.isArray(v) ? v : ["", v]);
+  };
+  read(file.knobs);
+  Object.values(file.kinds).forEach(read);
+  for (const e of Object.values(file.effects)) {
+    said.push(["", e.is]);
+    read(e.knobs);
+  }
+  assert.ok(said.length > 1000);
+  for (const [name, text] of said) {
+    assert.ok(name.length <= 22, name);
+    if (text.startsWith("=")) continue;
+    assert.ok(text.length <= 110, `${text.length} characters: ${text}`);
+    assert.match(text, /[.]$/, text);
+    assert.doesNotMatch(text, /[–—]| - | {2}/, text);
+  }
+});
+
+test("the database shows what the pedal's screen shows (build/value_labels.json)", () => {
+  const { labels } = readTools("../build/value_labels.json"),
+    db = readTools("effects_db.json");
+  const byId = Object.fromEntries([...db.custom, ...db.stock].map(e => [e.id, e]));
+  let knobs = 0;
+  for (const [key, rows] of Object.entries(labels))
+    for (const [i, l] of Object.entries(rows)) {
+      const e = byId[key.split("|").pop()],
+        p = e.params[i];
+      assert.deepEqual([p.name, p.max], [l.name, l.max], key);
+      if (l.names) assert.equal(l.names.length, l.max + 1, key);
+      if (l.list)
+        assert.deepEqual(
+          p.choices.map(c => [c.label, c.value]),
+          l.names.map((n, v) => [n, v]),
+          key
+        );
+      else if (l.names) assert.deepEqual(p.fmt, { names: l.names }, key);
+      if (l.runs) assert.deepEqual(p.fmt, { runs: l.runs }, key);
+      if (l.fmt) assert.deepEqual(p.fmt, l.fmt, key);
+      if (l.disp) assert.equal(p.disp, l.disp, key);
+      knobs++;
+    }
+  assert.ok(knobs > 280);
+  const knob = (effect, name) => db.stock.find(e => e.name === effect).params.find(p => p.name.trim() === name);
+  assert.equal(knob("SpaceHole", "Low").disp, -100);
+  assert.deepEqual(
+    knob("DuoPhase", "Link").choices.map(c => c.label),
+    ["Seri", "Para", "STR"]
+  );
+});

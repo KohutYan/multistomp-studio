@@ -33,6 +33,8 @@ the other pedals and [What has been tested](#what-has-been-tested) for the limit
 
 - **Signal chain** on an LCD like the pedal's own. Click a slot to edit it, drag to reorder, drag an effect
   in from the list.
+- **What each knob does**, in one plain sentence under the sliders: point at a knob, or tap its name on a phone. With
+  none chosen the line says what the effect is and which real pedal it was modeled on.
 - **Sliders** for every knob, with the pedal's own names and values, beside a moving picture of what the
   effect does. Slots 1–3 follow your moves live. Zoom's firmware does not take live edits in slots 4–6, so
   the editor applies those for you ([why](docs/MIDI-PARAM-EDIT.md)).
@@ -213,6 +215,7 @@ MultiStomp Studio is a fork, and stands on other people's work:
 - **[Alexander Lim (Leemuzhko)](https://github.com/Leemuzhko)**: the research behind the live screens, the
   pedal's limits and the cabinet method.
 - **[Chris Johnson (Airwindows)](https://www.airwindows.com/)**: the DSP of the Airwindows ports.
+- **[g200kg](https://github.com/g200kg/zoom-ms-utility)**: what the knobs of the MS-50G's and MS-60B's effects show at each position (MIT).
 
 ## License
 

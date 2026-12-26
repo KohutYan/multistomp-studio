@@ -27,10 +27,10 @@ OURS = {
     "Hydra": ("Two extra playheads on one delay: a double-time ghost an octave up and a half-time drag an octave down, locked to tempo. Built for drums.", None, None),
     "Mangle": ("A delay with three blendable mutations on every repeat: crush, tremolo and an octave-down shimmer. All three at 0 is a clean delay.", None, None),
     "Spool": ("A tempo-locked tape echo with flutter, wow, head wear, drive and a spring tail. Feed self-oscillates above about 90.", None, None),
-    "Dissolve": ("A glitch delay after the OBNE Parting: chunks of what you play are dropped, smeared into a wash, reversed or dropped an octave.", None, None),
+    "Dissolve": ("A glitch delay after the OBNE Parting: chunks of what you play go missing, smear into a wash, race past or drop an octave.", None, None),
     "Chopdly": ("A delay that chops what it recorded: every repeat replays the last cycle cut into 1-16 chops (or at your notes), rearranged, reversed, pitched and stretched, and the repeats get re-chopped.", "src/custom/chopdly/README.md", None),
     "Droplets": ("A granular delay: short grains sprayed from the last 2.5 s, with pitch steps and patterns, scan, randomness and feedback. Feedback at 100 freezes the buffer.", "src/custom/droplets/README.md", None),
-    "Gyre": ("A loop you hold that keeps spiralling: two grains half a window apart make it unity-gain, so Decay at 0 holds for ever and Rise climbs or sinks it each pass.", None, None),
+    "Gyre": ("A loop that keeps spiralling under your playing: Rise climbs or sinks it on each pass, and with Decay at 0 it takes about a minute to fade.", None, None),
     "Stasis": ("A footswitch freeze: the note you just played is held while you play over it.", None, None),
     "Loop": ("A looper on the footswitch: record, play, overdub, stop, clear, undo and redo, with tempo quantize and a click. About 5 s, or about 23 s in the experimental Long mode.", "src/custom/loop/README.md", None),
     # Reverbs
@@ -44,12 +44,12 @@ OURS = {
     "Microlm": ("Microloom: a granular shimmer cloud. Grains are pitched and fed back, so it builds rather than repeats.", None, None),
     "Arrakis": ("A Dune-style detuned sub-octave drone: two subs beating against each other.", None, None),
     "Taffy": ("A tape warp after the Red Panda Tensor: reverse, stop, double speed and random slips.", None, None),
-    "GenLoss": ("Tape and VHS generation loss: wow, a head-bump tone shift and hiss.", None, None),
+    "GenLoss": ("Tape and VHS generation loss: wow, muffled highs, a little drive and hiss.", None, None),
     "Shatter": ("A stutter and beat-repeat glitch for drums.", None, None),
     # Drive and lo-fi
     "Scorch": ("An aggressive high-gain amp with a cab-style filter.", None, None),
     "Dustbox": ("A Buzz Box-style fuzz with a flip-flop sub-octave. Contributed by Marcelo Fuentes (MIT).", None, None),
-    "Corrupt": ("A Data Corrupter-style square synth: the note you play, a tracked sub and a divided harmony.", None, None),
+    "Corrupt": ("A Data Corrupter-style square synth: the note you play, one an octave below and one an octave above.", None, None),
     "Oxide": ("Airwindows ToTape9: tape saturation with Dolby-style tilt, bias, flutter and head bump.", None, None),
     "Deform": ("Drive, crush and compression in one, after the Torso S-4: two-band drive, a soft crush and a one-knob compressor, with noise that follows your playing.", "src/custom/deform/README.md", None),
     "Rewire": ("Five lo-fi blocks (crush, drive, ring mod, comb, frequency shift) in a chain you can reorder.", None, None),
@@ -57,7 +57,7 @@ OURS = {
     # Filters, resonators and voices
     "Flower": ("A Korg-style random sample-and-hold step filter: the \"Digital Bath\" sound.", None, None),
     "Klang": ("A swept-carrier ring modulator: sirens, dive bombs and clanging metal.", None, None),
-    "Howl": ("A Total Sonic Annihilation-style feedback loop that self-oscillates on demand.", None, None),
+    "Howl": ("A Total Sonic Annihilation-style howl on demand: each note sets off a ringing tone that then fades.", None, None),
     "Carillon": ("A resonant filter bank: 32 narrow filters from C2 to C8, snapped to a key and scale. A filter at low Decay, ringing bells turned up.", "src/custom/carillon/README.md", None),
     "Chimera": ("Your guitar as the voice of a simulated throat and mouth, like a talkbox: vowels, jaw, body size, nose, and a mouth that can follow your notes or babble.", "src/custom/chimera/README.md", None),
     # Live screens

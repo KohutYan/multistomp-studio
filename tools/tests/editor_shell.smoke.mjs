@@ -553,6 +553,54 @@ export default async function smoke() {
         );
       }
 
+      // What the knob under the pointer does (help.js), and the words the pedal has for a switch
+      {
+        const kept = patch.fx.map(f => [...f]);
+        const e = Object.values(BYID).find(x => x.name === "DuoPhase");
+        patch.fx[0] = [1, e.id, ...Array.from({ length: 9 }, (_, i) => e.params[i]?.default ?? 0)];
+        q('.chain-node[data-slot="0"]').click();
+        render();
+        await wait(150);
+        const card = qa("#slots .slot")[0],
+          line = card.querySelector(".knob-help"),
+          knob = name => [...card.querySelectorAll(".knob")].find(w => w.querySelector(".kl").textContent === name),
+          point = (node, type) => node.dispatchEvent(new PointerEvent(type, { bubbles: type !== "pointerleave" }));
+        check("the line says what the effect is", /^DuoPhase\s*Two phasers/.test(line.textContent), line.textContent);
+        const height = line.offsetHeight;
+        point(knob("RateB").querySelector(".kslider"), "pointerover");
+        check(
+          "and what the knob under the pointer does",
+          /^Speed B.*SyncA.*Default 6$/.test(line.textContent),
+          line.textContent
+        );
+        point(card, "pointerleave");
+        check("then the effect again", /Two phasers/.test(line.textContent), line.textContent);
+        knob("ResoA").querySelector(".kslider").focus();
+        check("a knob reached with the keyboard counts too", /^Resonance A/.test(line.textContent), line.textContent);
+        check("its text changes without moving anything", line.offsetHeight === height && height > 0, height);
+        document.activeElement.blur();
+        const link = knob("Link").querySelector("select");
+        check(
+          "a switch has the pedal's words",
+          [...link.options].map(o => o.textContent).join() === "Seri,Para,STR",
+          link.textContent
+        );
+        link.value = "2";
+        link.dispatchEvent(new Event("change", { bubbles: true }));
+        check("and stores the pedal's number", patch.fx[0][2 + e.params.findIndex(p => p.name === "Link")] === 2);
+        q("#toggleViewBtn").click();
+        await wait(50);
+        check(
+          "with all six slots in view the text is on the knob's name",
+          line.offsetHeight === 0 && /^Speed A: /.test(knob("RateA").querySelector(".kl").title),
+          knob("RateA").querySelector(".kl").title
+        );
+        q("#toggleViewBtn").click();
+        patch.fx.splice(0, kept.length, ...kept);
+        render();
+        await wait(100);
+      }
+
       // A time knob as a note (inspector.js)
       const was = { fx: patch.fx.map(f => [...f]), tempo: patch.tempo };
       const put = (slot, name) => {

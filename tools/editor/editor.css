@@ -2924,6 +2924,82 @@ button.primary,
 .knob-scroll.can-down {
   --fb: 26px;
 }
+/* What the knob under the pointer does (help.js). One line under both columns, with room for two on a narrow
+   window, so its text can change without moving anything. */
+.knob-help {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  height: 45px;
+  padding-top: var(--sp-2);
+  border-top: 1px solid var(--line);
+  font-size: var(--fs-body);
+  line-height: 18px;
+  color: var(--text-secondary);
+}
+.knob-help[hidden] {
+  display: none;
+}
+.knob-help b {
+  flex: none;
+  color: var(--text);
+}
+.knob-help span {
+  flex: 1;
+  min-width: 0;
+  max-height: 36px;
+  overflow: hidden;
+}
+.knob-help small {
+  flex: none;
+  font: 500 var(--fs-label) var(--mono);
+  color: var(--muted);
+}
+#slots[data-view="inspector"] .slot.mw-selected .knob-help {
+  grid-column: 1 / -1;
+  grid-row: 2;
+}
+#slots[data-view="inspector"] .slot.mw-selected .knob.has-help .kl {
+  cursor: help;
+}
+#slots[data-view="grid"] .knob-help,
+.phone #slots .knob-help b,
+.phone .knob-help small {
+  display: none;
+}
+/* On a phone the slot's line only says what the effect is; a tap on a knob's name opens its text under the fader */
+.phone #slots .knob-help {
+  height: auto;
+  padding: 0;
+  border: 0;
+}
+.phone #slots .knob-help span {
+  max-height: none;
+}
+.phone .knob.has-help .kl {
+  text-decoration: underline dotted;
+  text-underline-offset: 4px;
+}
+.phone .knob:has(> .knob-note) {
+  height: auto !important;
+  flex: none !important;
+}
+.knob-note {
+  grid-column: 1 / -1;
+  margin: 0 0 var(--sp-3);
+  font-size: var(--fs-small);
+  line-height: 18px;
+  color: var(--text-secondary);
+}
+#listenHelp {
+  margin-top: var(--sp-2);
+}
+.phone #listenHelp {
+  height: 81px;
+}
+.phone #listenHelp span {
+  max-height: 72px;
+}
 /* A styled scrollbar is always drawn (macOS hides the system one until you scroll), so a long list shows it can scroll */
 .knob-scroll::-webkit-scrollbar {
   width: 6px;

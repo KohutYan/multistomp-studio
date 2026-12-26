@@ -1,0 +1,2329 @@
+{
+  "about": "What the effects and their knobs do, for the line under a slot's faders. How to write and check it: docs/HELP-TEXTS.md",
+  "knobs": {
+    "Level": "How loud the effect comes out. Match it to the sound with the effect off.",
+    "Out": ["Output", "=Level"],
+    "Vol": ["Volume", "=Level"],
+    "Gain": "How hard the sound is driven. More means more distortion and sustain.",
+    "Drive": "=Gain",
+    "Tone": "Brightness. Lower is darker, higher is brighter.",
+    "Mix": "How much of the effect you hear next to your dry sound. 0 is dry only.",
+    "Bal": ["Balance", "0 is your dry sound only, 100 is the effect only."],
+    "Dry": ["Dry sound", "How much of your untouched sound comes through."],
+    "Dry:2": ["Dry sound", "ON: your untouched sound comes through too. OFF: only the effect is heard."],
+    "DryMX": ["Dry mix", "=Dry"],
+    "Synth": ["Synth level", "How loud the synth sound is."],
+    "Bass": "The low end: weight and boom.",
+    "Mid": "The mids. Up stands out in a band, down sounds scooped.",
+    "Middl": ["Middle", "=Mid"],
+    "Trebl": ["Treble", "The highs: bite and pick."],
+    "TRBL": ["Treble", "=Trebl"],
+    "Prese": ["Presence", "The very top of the sound: edge and air."],
+    "PRES": ["Presence", "=Prese"],
+    "Low": "Level of the lows.",
+    "High": "Level of the highs.",
+    "Depth": "How far the effect moves. Low is gentle, high is deep.",
+    "Rate": "How fast it moves. Higher is faster.",
+    "Speed": "=Rate",
+    "Reso": ["Resonance", "Emphasis at the filter's edge. More sounds sharper and more vocal."],
+    "Sense": ["Sensitivity", "How strongly your picking moves the effect."],
+    "Decay": "How long the sound lasts.",
+    "F.B": ["Feedback", "How many repeats you get. Near the top they go on for a very long time."],
+    "Fdbk": ["Feedback", "=F.B"],
+    "Tail": "ON: what is still ringing fades out after you switch the effect off. OFF: it stops at once.",
+    "LoCut": ["Low cut", "Keeps everything below this point out of the effect, so the bass stays solid."],
+    "E.LVL": ["Effect level", "How loud the effect is next to your dry sound."],
+    "FxLVL": ["Effect level", "=E.LVL"],
+    "Ratio": "How hard it squeezes what is above the threshold.",
+    "Shift": ["Pitch shift", "How far the pitch moves, in semitones. 12 is one octave, 24 is two."],
+    "Fine": ["Fine tune", "Fine tuning in cents, hundredths of a semitone."],
+    "Cent": ["Detune", "How far the copy is out of tune, in cents, hundredths of a semitone."],
+    "CAB": ["Cabinet", "Which speaker cabinet is imitated. OFF leaves it out."],
+    "50Hz": ["50 Hz", "The deepest lows, felt more than heard. 0 leaves them alone."],
+    "120Hz": ["120 Hz", "Weight and boom. 0 leaves it alone."],
+    "160Hz": ["160 Hz", "Body and boom of the low strings. 0 leaves it alone."],
+    "400Hz": ["400 Hz", "Warmth. Too much sounds boxy. 0 leaves it alone."],
+    "500Hz": ["500 Hz", "Growl and boxiness. 0 leaves it alone."],
+    "800Hz": ["800 Hz", "Nasal mids that help you cut through. 0 leaves them alone."],
+    "3.2kHz": ["3.2 kHz", "Pick attack and bite. 0 leaves it alone."],
+    "4.5kHz": ["4.5 kHz", "Snap of the strings. 0 leaves it alone."],
+    "6.4kHz": ["6.4 kHz", "Sparkle and string noise. 0 leaves it alone."],
+    "10kHz": ["10 kHz", "Sizzle. 0 leaves it alone."],
+    "12kHz": ["12 kHz", "Air at the very top. 0 leaves it alone."],
+    "Freq1": ["Band 1 frequency", "Where the first band works. Low numbers are bass, high ones treble."],
+    "Freq2": ["Band 2 frequency", "Where the second band works. Low numbers are bass, high ones treble."],
+    "Q1": ["Band 1 width", "Low numbers touch a wide range, high ones a narrow spot."],
+    "Q2": ["Band 2 width", "Low numbers touch a wide range, high ones a narrow spot."],
+    "Gain1": ["Band 1 gain", "Turns the first band up or down. 0 leaves it alone."],
+    "Gain2": ["Band 2 gain", "Turns the second band up or down. 0 leaves it alone."]
+  },
+  "kinds": {
+    "Delay": {
+      "Time": "Time between repeats. The notes after the last millisecond follow the tempo.",
+      "TimeA": ["Time A", "Time between the repeats of the first delay, A."],
+      "TimeB": ["Time B", "Time between the repeats of the second delay, B."],
+      "Mix": "How loud the repeats are next to your dry sound. 0 is dry only.",
+      "Bal": ["Balance", "0 is your dry sound only, 100 is the repeats only."],
+      "HiDMP": ["High damp", "Brightness of the repeats. Higher keeps more of the highs, lower is darker."],
+      "P-P": ["Ping-pong", "MONO keeps the repeats in the middle. P-P bounces them between left and right."],
+      "Rate": "How fast the repeats waver in pitch.",
+      "Depth": "How far the repeats waver in pitch.",
+      "Tone": "Brightness of the repeats. Lower is darker.",
+      "Tail": "ON: the repeats fade out after you switch the effect off. OFF: they stop at once.",
+      "DAMP": ["Damping", "Every repeat loses more highs, so they fade away darker."],
+      "HPF": ["Low cut", "Takes the lows out of the repeats, below this many Hz."],
+      "Sync": ["Tempo sync", "OFF: the time knob decides. A note makes the repeats follow the tempo."],
+      "E.LVL": ["Effect level", "How loud the repeats are next to your dry sound."]
+    },
+    "Reverb": {
+      "Decay": "How long the reverb rings out.",
+      "Tone": "Brightness of the reverb. Lower is darker.",
+      "Mix": "How loud the reverb is next to your dry sound. 0 is dry only.",
+      "PreD": ["Pre-delay", "Pause before the reverb starts. Longer keeps your pick attack clear."],
+      "PDLY": ["Pre-delay", "=PreD"],
+      "HiDMP": ["High damp", "How long the highs of the reverb last. Higher is brighter, lower is darker."],
+      "LoDMP": ["Low damp", "How long the lows of the reverb last. Higher is fuller, lower is thinner."],
+      "Size": "Size of the space the reverb imitates.",
+      "Low": "Turns the lows of the reverb up or down. 0 leaves them alone.",
+      "High": "Turns the highs of the reverb up or down. 0 leaves them alone.",
+      "Tail": "ON: the reverb rings out after you switch the effect off. OFF: it stops at once.",
+      "FxLVL": ["Effect level", "How loud the reverb is next to your dry sound."]
+    },
+    "Modulation": {
+      "PreD": ["Pre-delay", "Short delay of the effect sound. More sounds thicker and looser."],
+      "Mix": "How much of the moving sound is added to your dry one. 0 is dry only."
+    },
+    "Dynamics": {
+      "THRSH": ["Threshold", "Where the squeezing starts. Higher numbers catch quieter playing too, so more is squeezed."],
+      "Level": "How loud it comes out. Squeezing makes the sound quieter, so bring it back up here."
+    },
+    "Filter": {
+      "Sense": ["Sensitivity", "How far your picking opens the filter. Below zero it closes it instead."],
+      "Bal": ["Balance", "0 is your dry sound only, 100 is the filtered one only."],
+      "Chara": ["Steepness", "2Pole filters gently, 4Pole cuts harder."],
+      "Type": ["Filter type", "HPF cuts the lows, LPF cuts the highs, BPF leaves only the middle."]
+    },
+    "Amp": {
+      "Gain": "How hard the amp is driven. Low is clean, high is distorted.",
+      "Tube": ["Tube squeeze", "How much the tubes compress. More is thicker and more even."],
+      "OUT": ["Plugged into", "LINE: mixer or headphones. FRONT: an amp's input. POWER AMP: its return."]
+    },
+    "Pedal": {
+      "Gain": "How hard the amp is driven. Low is clean, high is distorted.",
+      "Mid_F": ["Mid frequency", "Which mids the Mid knob works on. Low numbers are deeper."],
+      "Mix": "Balance of the bare preamp and the sound after the cabinet."
+    }
+  },
+  "effects": {
+    "160 Comp": {
+      "is": "Firm studio compressor.",
+      "like": "dbx 160A",
+      "knobs": {
+        "THRSH": ["Threshold", "In dB: sound above it gets squeezed. Lower catches more of your playing."],
+        "Ratio": "How hard it squeezes. 1.0 does nothing, 10.0 is almost a limiter.",
+        "Gain": "Brings the volume back up after the squeezing.",
+        "Knee": "Hard squeezes at once at the threshold. Soft eases into it."
+      }
+    },
+    "424mkI": {
+      "is": "Overdriven input of an old four-track cassette recorder.",
+      "knobs": {
+        "Trim": "Input gain: warm at the bottom, a fuzz at the top.",
+        "Chan": ["Channel fader", "Second gain. More adds low mids and dirt."],
+        "Mstr": ["Master fader", "Third gain, just before the last clipping."],
+        "Bass": "The lows. 50 is neutral.",
+        "Trebl": ["Treble", "The highs. 50 is neutral."],
+        "Level": "How loud it comes out, after all the clipping."
+      }
+    },
+    "4VoiceSyn": {
+      "is": "Adds synth harmonies to single bass notes.",
+      "knobs": {
+        "ATTCK": ["Attack", "How quickly the synth notes come in."],
+        "Mode": ["Chord", "Nine kinds of harmony."],
+        "Scale": ["Variation", "Two versions of each harmony."]
+      }
+    },
+    "A-Filter": {
+      "is": "Sharp filter that opens with your picking.",
+      "knobs": {
+        "Sense": ["Sensitivity", "How easily your picking moves the filter."],
+        "Peak": "How sharp the filter is. More sounds narrow and vocal.",
+        "Mode": ["Direction", "Up opens with your pick, Down closes."]
+      }
+    },
+    "A-Pan DLY": {
+      "is": "Delay that travels from side to side.",
+      "knobs": {
+        "Rate": "How fast the sound travels from side to side.",
+        "Width": "In the middle both sides pulse together. The further to L or R, the wider the sound travels.",
+        "Depth": "How far the sound moves to the sides.",
+        "Clip": "Squares off the movement, so the sound jumps between the sides instead of gliding.",
+        "Link": ["Order", "P-D: moves your sound, then repeats it. D-P: moves the repeats."]
+      }
+    },
+    "AC Bs Pre": {
+      "is": "Preamp with an equalizer for acoustic bass.",
+      "knobs": {
+        "Depth": "Adds deep lows.",
+        "L-Mid": ["Low mids", "The lower mids. LM_F sets where."],
+        "LM_F": ["Low mid frequency", "Where the L-Mid knob works."],
+        "H-Mid": ["High mids", "The upper mids: pick and finger noise."]
+      }
+    },
+    "Aco.Sim": {
+      "is": "Makes an electric guitar sound like an acoustic one.",
+      "knobs": {
+        "Top": "The sound of the strings.",
+        "Body": "The sound of the wooden body."
+      }
+    },
+    "acoustic": {
+      "is": "Bass amp with a gutsy middle.",
+      "like": "Acoustic 360",
+      "knobs": {
+        "Bright": "ON lifts the highs."
+      }
+    },
+    "ADSR": {
+      "is": "Each note you pick moves one knob of another effect in the chain. Your own sound passes unchanged.",
+      "knobs": {
+        "Slot": "Which slot holds the effect to move, 1 to 6. Off moves nothing. Zoom's own effects cannot be moved.",
+        "Knob": "Which knob of the effect in that slot it moves, counted from the first one.",
+        "Depth": "How far each note moves the knob. 100 is the knob's whole range, 0 is no movement.",
+        "Attack": "How long the knob takes to reach its peak after you pick: instant at 0, 2 seconds at 100.",
+        "Decay": "After the peak, how long the knob takes to settle at Sustain: instant at 0, several seconds at 100.",
+        "Sustain": "Where the knob waits while the note rings: 0 is back at its own position, 100 stays at the peak.",
+        "Release": "How long the knob takes to return once the note has faded: instant at 0, many seconds at 100.",
+        "Sens": ["Sensitivity", "How softly you can pick to start it: only hard picking at 0, the softest notes at 100."],
+        "Dir": ["Direction", "Up moves the knob higher from where you set it, Down moves it lower."]
+      }
+    },
+    "Ag Amp": {
+      "is": "Powerful, full bass amp.",
+      "like": "Aguilar DB750",
+      "knobs": {
+        "Char": ["Preset tone", "Deep lifts the lows, Brght the highs, Both does both."]
+      }
+    },
+    "Air": {
+      "is": "The air of a room around your sound, more space than reverb.",
+      "knobs": {
+        "Ref": ["Reflections", "How much the walls throw back."]
+      }
+    },
+    "ALIEN": {
+      "is": "High gain with a powerful low end.",
+      "like": "Engl Invader"
+    },
+    "Ambience": {
+      "is": "A touch of natural room, hardly heard as reverb."
+    },
+    "ANA234Cho": {
+      "is": "Warm analog chorus with its own tone controls.",
+      "like": "MXR M234 Analog Chorus",
+      "knobs": {
+        "LEVEL": ["Effect level", "How loud the chorus is next to your dry sound."],
+        "LOW": "Level of the lows in the chorus.",
+        "HIGH": "Level of the highs in the chorus.",
+        "Mode": ["Output", "MONO, or STR: chorus on the left, your dry sound on the right."]
+      }
+    },
+    "AnalogDly": {
+      "is": "Analog-style delay, up to 4 seconds long.",
+      "knobs": {
+        "F.B": ["Feedback", "How many repeats you get. Even at 100 they are gone after a dozen or so."]
+      }
+    },
+    "Arena": {
+      "is": "The long, far reverb of a sports arena."
+    },
+    "Arrakis": {
+      "is": "Adds two dark voices an octave below your guitar that drift in and out of tune with each other.",
+      "knobs": {
+        "Detune": "How far the two low voices drift apart and back, every few seconds. 0 is in tune, 100 over a semitone.",
+        "Mix": "Balance of guitar and low voices: 0 is only your guitar, 100 only the drone."
+      }
+    },
+    "Aurora": {
+      "is": "A reverb that melts notes into a smooth wash, which can ring for a minute, freeze or drift in pitch.",
+      "knobs": {
+        "Decay": "How long the wash rings, up to a minute. 100 freezes it: nothing new gets in, only Width and Mix still work.",
+        "Tone": "How long the highs ring. Low soon turns the wash dark; at 100 they last as long as the rest.",
+        "Low": ["Low cut", "Takes lows out of the reverb. 0 keeps them all, higher is thinner, 100 leaves only what is above 650 Hz."],
+        "Shimmer": "The tail climbs an octave, then another, as it rings. Higher is faster, 0 is off.",
+        "Sub": ["Sub octave", "The tail sinks an octave, then another, as it rings. Higher is faster, 0 is off."],
+        "Fifth": "The tail climbs an octave and a fifth at a time as it rings. Higher is faster, 0 is off.",
+        "Detune": "Slides the tail's pitch while it rings: down below 50, up above it, faster toward the ends. 50 is steady.",
+        "Width": "How far the reverb spreads in stereo. 0 is mono; turned up, the right side gets a slightly later copy.",
+        "Mix": "Balance of guitar and reverb: 0 is only your guitar, 100 only the wash."
+      }
+    },
+    "AutoPan": {
+      "is": "Moves your sound between left and right.",
+      "knobs": {
+        "Rate": "How fast it moves. The notes at the end follow the tempo.",
+        "Width": "In the middle both sides pulse together. The further to L or R, the wider the sound travels.",
+        "Depth": "How far the sound moves to the sides.",
+        "Clip": "Squares off the movement, so the sound jumps between the sides instead of gliding."
+      }
+    },
+    "AutoWah": {
+      "is": "Wah that opens with your picking."
+    },
+    "B-BREAKER": {
+      "is": "Bluesy British combo.",
+      "like": "Marshall 1962 Bluesbreaker"
+    },
+    "B-Man": {
+      "is": "Classic tube bass amp.",
+      "like": "Fender Bassman 100",
+      "knobs": {
+        "Deep": "ON gives deeper lows."
+      }
+    },
+    "Ba Boost": {
+      "is": "Warm, firm booster for bass.",
+      "like": "Xotic EP Booster"
+    },
+    "Ba Chorus": {
+      "is": "Chorus for bass that leaves the low end alone.",
+      "knobs": {
+        "PreD": ["Pre-delay", "ON adds a short delay to the chorus, for a thicker sound."]
+      }
+    },
+    "Ba Cry": {
+      "is": "Talking filter for bass.",
+      "knobs": {
+        "Range": "How far the filter moves."
+      }
+    },
+    "Ba Detune": {
+      "is": "Adds a slightly detuned copy for bass, without wobble."
+    },
+    "Ba Dist 1": {
+      "is": "Hard distortion that can keep your clean bass.",
+      "like": "BOSS DS-1"
+    },
+    "Ba Ensmbl": {
+      "is": "Rich, moving ensemble chorus for bass."
+    },
+    "Ba GEQ": {
+      "is": "Seven-band equalizer for bass."
+    },
+    "Ba Metal": {
+      "is": "Metal distortion that can keep your clean bass.",
+      "like": "BOSS Metal Zone"
+    },
+    "Ba Octave": {
+      "is": "Adds a note one octave below, for bass.",
+      "knobs": {
+        "Oct": ["Octave down", "How loud the note one octave below is."],
+        "Tone": "Tone of the lower octave.",
+        "Low": "The lows of your sound.",
+        "Mid": "The mids of your sound."
+      }
+    },
+    "Ba PEQ": {
+      "is": "Two free equalizer bands for bass, up to 20 dB."
+    },
+    "Ba Pitch": {
+      "is": "Pitch shifter for single bass notes."
+    },
+    "Ba Squeak": {
+      "is": "Edgy distortion that can keep your clean bass.",
+      "like": "ProCo RAT"
+    },
+    "Ba Synth": {
+      "is": "Bass synth that follows single notes.",
+      "knobs": {
+        "Decay": "How fast the tone closes after each note.",
+        "Wave": ["Waveform", "Saw is buzzy, Pulse hollow, PWM fat and moving."]
+      }
+    },
+    "BaAutoWah": {
+      "is": "Auto-wah for bass that can keep your dry low end."
+    },
+    "BaFlanger": {
+      "is": "Jet flanger for bass that can leave the lows alone.",
+      "like": "A/DA Flanger",
+      "knobs": {
+        "Reso": ["Feedback", "How metallic the sweep rings. Below zero it sounds hollow."]
+      }
+    },
+    "BaFzSmile": {
+      "is": "Woolly fuzz that can keep your clean bass.",
+      "like": "Fuzz Face"
+    },
+    "BaPDLMnP": {
+      "is": "Pitch bends of single bass notes for an expression pedal."
+    },
+    "BaPDLPit": {
+      "is": "Pitch bends for bass and an expression pedal."
+    },
+    "Bass BB": {
+      "is": "Thick, tube-like bass preamp.",
+      "like": "Xotic Bass BB Preamp",
+      "knobs": {
+        "Blend": "Balance of your clean sound and the driven one."
+      }
+    },
+    "Bass Muff": {
+      "is": "Fat fuzz for bass.",
+      "like": "Electro-Harmonix Bass Big Muff",
+      "knobs": {
+        "Mode": "NORM is the plain fuzz, BsBST adds lows."
+      }
+    },
+    "Bass OD": {
+      "is": "Bass overdrive.",
+      "like": "BOSS ODB-3"
+    },
+    "Bass Pre": {
+      "is": "Bass preamp with a movable middle.",
+      "knobs": {
+        "Freq": ["Mid frequency", "Where the Mid knob works."]
+      }
+    },
+    "BassDrive": {
+      "is": "Gritty bass preamp and driver.",
+      "like": "SansAmp Bass Driver DI",
+      "knobs": {
+        "Blend": "Balance of your clean sound and the driven one."
+      }
+    },
+    "BendCho": {
+      "is": "Bends every note as you pick it.",
+      "knobs": {
+        "Depth": "How far the note bends.",
+        "Time": "How long it takes before the bend starts.",
+        "Mode": ["Direction", "Up or Down."]
+      }
+    },
+    "BF FLG 2": {
+      "is": "Deep, rich flanger.",
+      "like": "BOSS BF-2",
+      "knobs": {
+        "MNL": ["Manual", "Where the sweep sits. It changes the color of the jet sound."],
+        "RES": ["Resonance", "How metallic the sweep rings."]
+      }
+    },
+    "BG CRUNCH": {
+      "is": "Crunch of a small, strong combo.",
+      "like": "Mesa Boogie Mark III"
+    },
+    "BG DRIVE": {
+      "is": "Thick modern high gain.",
+      "like": "Mesa Boogie Dual Rectifier"
+    },
+    "BG GRID": {
+      "is": "Clear, dynamic overdrive.",
+      "like": "Mesa Boogie Grid Slammer"
+    },
+    "BG_THRTTL": {
+      "is": "Tight, heavy distortion.",
+      "like": "Mesa Boogie Throttle Box",
+      "knobs": {
+        "LO/HI": ["Gain range", "0 is LO, less gain. 1 is HI, more gain."],
+        "MdCut": ["Mid cut", "Scoops out the mids."],
+        "BOOST": ["Low boost", "1 lifts the lows, 0 does not."]
+      }
+    },
+    "BGN DRIVE": {
+      "is": "Smooth high-gain lead sound.",
+      "like": "Bogner Ecstasy"
+    },
+    "BitCrush": {
+      "is": "Old digital sound: fewer bits, lower sample rate.",
+      "knobs": {
+        "Bit": ["Bit depth", "Fewer bits sound rougher."],
+        "SMPL": ["Sample rate", "How coarsely the sound is cut up. 0 is clean, higher is rougher."]
+      }
+    },
+    "Bomber": {
+      "is": "Adds an explosion when you pick.",
+      "knobs": {
+        "PTTRN": ["Sound", "Hand grenade, armstrong gun, bomb or thunder."],
+        "Decay": "How long it rumbles.",
+        "Power": "How violent the explosion is.",
+        "THRSH": ["Threshold", "How easily your pick sets it off. 0 never does, higher reacts to softer notes."]
+      }
+    },
+    "Booster": {
+      "is": "Turns your sound up for more punch."
+    },
+    "Bottom B": {
+      "is": "Lifts the lows and the highs.",
+      "knobs": {
+        "Bass": "How much the lows are lifted.",
+        "Trebl": ["Treble", "How much the highs are lifted."]
+      }
+    },
+    "Breather": {
+      "is": "Makes your sound breathe in time: it dips and returns on the beat, with a reverb behind it.",
+      "knobs": {
+        "Targt": ["Target", "What dips: DRY your sound, VERB the reverb, BOTH, or SEND, what goes into the reverb."],
+        "Shape": "DUCK drops on the beat and recovers, GATE cuts and reopens, RISE grows into the next beat.",
+        "Depth": "How far the level drops. 100 goes all the way to silence.",
+        "Div": ["Division", "How often it dips: once per 16th, 8th, quarter, half note or bar."],
+        "Shift": "Moves the dips later, against the beat. 50 puts them on the offbeat.",
+        "Curve": "How long each dip lasts. Low is quick, 100 fills the whole division.",
+        "Verb": ["Reverb", "How loud the reverb is. 0 is none."],
+        "Tempo": "Its own tempo in BPM. FOLLW takes it from an effect in an earlier slot.",
+        "Size": "Length of the reverb. Bigger is also darker."
+      }
+    },
+    "CabIR": {
+      "is": "Your speaker cabinet.",
+      "knobs": {
+        "Mix": "At 0 no cabinet, at 100 only the cabinet's sound.",
+        "Level": "How loud the cabinet comes out.",
+        "Reso": ["Resonance", "The low thump of the speaker, around 140 Hz. 50 leaves it alone."],
+        "Pres": ["Presence", "The bite around 3 kHz. 50 leaves it alone."]
+      }
+    },
+    "CAR DRIVE": {
+      "is": "Small boutique combo.",
+      "like": "Carr Mercury"
+    },
+    "CarbonDly": {
+      "is": "Dark, warm analog delay with a gentle wobble.",
+      "like": "MXR Carbon Copy",
+      "knobs": {
+        "DELAY": ["Time", "Time between repeats. Sync, when it is on, takes over."],
+        "REGEN": ["Regeneration", "How many repeats you get. Near the top they build up by themselves."],
+        "MOD": ["Modulation", "Turns the wobble of the repeats on. WIDTH and SPEED shape it."],
+        "WIDTH": "How deep the wobble is. Needs MOD on.",
+        "SPEED": "How fast the wobble is. Needs MOD on."
+      }
+    },
+    "Carillon": {
+      "is": "32 narrow filters tuned to a scale: a plain filter at low Decay, ringing bells when you turn it up.",
+      "knobs": {
+        "Cutoff": "Where the filter sits: around the lowest notes at 0, the highest at 100. Slope picks what passes.",
+        "Reso": ["Resonance", "Makes the notes around Cutoff stand out, for a sharper, more singing sound. 0 adds none."],
+        "Decay": "How long the notes ring: a plain filter at 0, a short chime at 50, bells that last seconds at 100.",
+        "Key": "Root note the bells are tuned to. With Scale on Free it moves the whole bank up instead.",
+        "Scale": "Which notes the bells are tuned to. Free spaces them evenly; Fifth and Oct leave only a few.",
+        "Slope": "Which notes pass: those below Cutoff at 0, those around it at 50, those above it at 100.",
+        "Waves": "A slow ripple that fades the notes in and out: deeper up to 50, then faster. 0 is off.",
+        "Noise": "Strikes random bells by itself, more often as you turn up. Above 50 it adds a whistling hiss. 0 is off.",
+        "Mix": "Dry guitar at 0, only the filtered sound at 100."
+      }
+    },
+    "Cave": {
+      "is": "The dark echo of a cave."
+    },
+    "CE-Cho5": {
+      "is": "Clear, wide chorus.",
+      "like": "BOSS CE-5",
+      "knobs": {
+        "LOW": "Level of the lows in the chorus.",
+        "HIGH": "Level of the highs in the chorus.",
+        "MODE": ["Output", "MONO, or STR: chorus on the left, your dry sound on the right."]
+      }
+    },
+    "CentaGold": {
+      "is": "Transparent overdrive, famous and golden.",
+      "like": "Klon Centaur"
+    },
+    "Chamber": {
+      "is": "The dense reverb of a medium-sized chamber."
+    },
+    "Chimera": {
+      "is": "Makes your guitar talk or sing, like a talkbox, through a simulated throat and mouth.",
+      "knobs": {
+        "Vowel": "The vowel the mouth forms: u at 0, o at 25, a at 50, e at 75, i at 100, and blends in between.",
+        "Open": "How wide the mouth opens: a muffled mumble at 0, loud and bright at 100.",
+        "Body": "Size of the singer: a big, deep throat at 0, an adult man at 30, a small, high voice at 100.",
+        "Nasal": "Lets the sound out through the nose as well, for a stuffy tone, like saying ng. 0 is off.",
+        "Talk": "How far Move moves the mouth. At 0 it holds still where Vowel and Open are set.",
+        "Move": "Pick: each note opens the mouth. Slow, Fast: the vowel sways. Chat: babbled syllables. Needs Talk up.",
+        "Buzz": "Distorts the guitar before it reaches the mouth, which makes the vowels clearer. 0 is clean.",
+        "Breath": "Whispered air noise that follows your playing. 0 is off.",
+        "Mix": "Dry guitar at 0, only the voice at 100."
+      }
+    },
+    "Chopdly": {
+      "is": "Delay that cuts what you just played into pieces and replays them shuffled, reversed or pitched.",
+      "knobs": {
+        "Time": "Length of the stretch that gets chopped, which is also the delay: 30 ms at 0, 2.5 seconds at 100.",
+        "Chops": "How many equal pieces each repeat is cut into. Trans cuts where your notes start. Very short Times fit fewer.",
+        "Order": "Which piece plays when. Mix is a fixed shuffle, Rpt repeats or drops some, Rand and Chaos are new every time.",
+        "Pitch": "Shifts every piece by that many semitones. Oct+ to Some shift only part of them, Wild gives each its own.",
+        "Reverse": "How many pieces play backwards. Ping and Scatr turn none around, they throw pieces left and right.",
+        "Stretch": "How fast each piece runs, at the same pitch. 1/4 to 3/4 drag it out, 1.5x and 2x rush it. Off is normal.",
+        "Glide": "How pieces join. 0 cuts hard, higher fades longer, until each piece melts into the next.",
+        "Feedbk": ["Feedback", "How many repeats follow. Each one is chopped again. 0 is one, at 100 they take very long to fade."],
+        "Mix": "Balance of guitar and effect: 0 is only your guitar, 100 only the chopped repeats."
+      }
+    },
+    "Choral": {
+      "is": "A choir that sings the single notes you play.",
+      "knobs": {
+        "Choir": "Who sings: men on your note, women an octave up, kids two up, giants one down, or a mix.",
+        "Size": "How many singers, from one to six. More sound looser.",
+        "Chord": "What they sing together: one note (UNIS), an interval, a chord, or a held DRONE.",
+        "Sing": "The vowel or syllable. OOAH, VOWL, SWELL and CANON move in time with Pace.",
+        "Pace": "How long one round of the movement lasts.",
+        "Feel": "0 is soft and flowing, 100 short and punchy.",
+        "Glide": "How slowly the voices slide from note to note. 0 starts every note fresh.",
+        "Tempo": "Its own tempo in BPM. FOLLW takes it from an effect in an earlier slot.",
+        "Mix": "At 0 only your sound, at 100 only the choir. At 50 both are at full level."
+      }
+    },
+    "Chorus": {
+      "is": "Doubles your sound with a gently wavering copy."
+    },
+    "Church": {
+      "is": "The long, full reverb of a church."
+    },
+    "CloneCho": {
+      "is": "Watery analog chorus.",
+      "like": "Electro-Harmonix Small Clone",
+      "knobs": {
+        "DEPTH": "Two positions, like the switch on the real pedal."
+      }
+    },
+    "Cloud": {
+      "is": "A thick, foggy reverb: notes lose their attack and bloom into a soft cloud instead of echoes.",
+      "knobs": {
+        "Size": "How big the space is, from close and tight to vast. Turning it bends the pitch of the tail.",
+        "Decay": "How long the tail rings, 1 to 90 seconds. 100 holds it: nothing new gets in, Tone and Lo do nothing.",
+        "Pre": ["Pre-delay", "The gap before the reverb starts, 0 to 370 ms. More keeps your pick attack clear of it."],
+        "Diff": ["Diffusion", "How blurred the reverb is. At 0 you still hear separate echoes, at 100 no attack is left."],
+        "Mod": ["Modulation", "Slow movement in the tail. 0 is still, the middle a gentle chorus, the top slightly out of tune."],
+        "Tone": "How long the highs ring. Low darkens the tail as it fades, high keeps it bright; its length stays the same.",
+        "Lo": ["Low cut", "How soon the lows fade from the tail. At 0 they ring longest, for a warm wash; higher clears out the boom."],
+        "Swell": "Fades the reverb in after each note instead of starting at once, over up to 2 seconds. 0 is off.",
+        "Mix": "Balance of guitar and reverb: 0 is only your guitar, 100 only the reverb."
+      }
+    },
+    "CombFLTR": {
+      "is": "A flanger standing still: a hollow, metallic color.",
+      "knobs": {
+        "Freq": ["Frequency", "Where the hollow peaks sit. It changes the color, from boxy to ringing."],
+        "Reso": ["Resonance", "How strongly it rings. Below zero it sounds hollower."],
+        "HiDMP": ["High damp", "Brightness of the ringing. Higher keeps more of the highs, lower is duller."]
+      }
+    },
+    "Comp": {
+      "is": "Pedal compressor that evens out your playing and adds sustain.",
+      "like": "MXR Dyna Comp",
+      "knobs": {
+        "Sense": ["Sensitivity", "How much it squeezes. More is more even, with longer sustain."],
+        "ATTCK": ["Attack", "How it reacts to the start of each note: Slow or Fast."]
+      }
+    },
+    "CoronaCho": {
+      "is": "Clear, silky chorus.",
+      "like": "TC Electronic Corona Chorus"
+    },
+    "CoronaTri": {
+      "is": "Three choruses at once, thick and wide.",
+      "like": "TC Electronic Corona (TriChorus)"
+    },
+    "Corrupt": {
+      "is": "Turns single notes, not chords, into a buzzing square-wave synth that follows how hard you pick.",
+      "knobs": {
+        "Sub": ["Sub octave", "Adds the same buzz an octave below your note. 0 is none, 100 is as loud as the main voice."],
+        "Tone": "How sharp the buzz is; your guitar stays as it is. Low is round and dark, high is raw and harsh.",
+        "Wave": "Adds the same buzz an octave above your note, for a thinner, reedier sound. 0 is none.",
+        "Mix": "Balance of guitar and synth: 0 is only your guitar, 100 only the synth."
+      }
+    },
+    "Cry": {
+      "is": "Talking filter that shapes notes like vowels.",
+      "knobs": {
+        "Range": "How far the filter moves."
+      }
+    },
+    "D Comp": {
+      "is": "Pedal compressor that evens out your playing and adds sustain.",
+      "like": "MXR Dyna Comp",
+      "knobs": {
+        "Sense": ["Sensitivity", "How much it squeezes. More is more even, with longer sustain."],
+        "ATTCK": ["Attack", "How it reacts to the start of each note: Slow or Fast."]
+      }
+    },
+    "D.I Plus": {
+      "is": "Bass preamp with a clean and a dirty channel.",
+      "like": "MXR Bass D.I.+",
+      "knobs": {
+        "Blend": "Balance of your clean sound and the driven one.",
+        "Color": "ON scoops the mids and lifts lows and highs in one go.",
+        "CHAN": ["Channel", "CLN is clean, DIST is distorted."]
+      }
+    },
+    "Deform": {
+      "is": "Drive, digital crush and a compressor in one, with noise that follows your playing.",
+      "knobs": {
+        "Drive": "How hard your sound is pushed into soft distortion. 0 is almost clean; more adds grit, not much volume.",
+        "Crush": "How far the sound breaks up into digital grit, in the way Mode picks. 0 is off.",
+        "Comp": ["Compressor", "Evens out loud and soft: the higher, the less pick attack and the more sustain. 0 is off."],
+        "Tilt": "Where the drive bites: the lows below 50, the highs above it, both alike at 50. Split picks the border.",
+        "Split": "Where Tilt divides lows from highs: Low 80 Hz, Mid 650 Hz, High 2.5 kHz. No effect with Tilt at 50.",
+        "Mode": "The kind of crush: Bit is grainy, Redux dull like an old sampler, Both is the two at once.",
+        "Noise": "Adds a hiss that rises and falls with your playing and gets distorted along with it. 0 is none.",
+        "Decay": "How long the added hiss hangs on after a note, from an instant to a few seconds. Needs Noise above 0.",
+        "Mix": "Balance of guitar and effect: 0 is only your guitar, 100 only the mangled sound."
+      }
+    },
+    "Defret": {
+      "is": "Makes a fretted bass sound fretless.",
+      "knobs": {
+        "Sense": ["Sensitivity", "How strongly it reacts to your playing."],
+        "Color": "How much of the fretless growl is added."
+      }
+    },
+    "Delay": {
+      "is": "Clean digital delay, up to 4 seconds long."
+    },
+    "DELUXE-R": {
+      "is": "Sweet American combo that breaks up early.",
+      "like": "'65 Fender Deluxe Reverb"
+    },
+    "Detune": {
+      "is": "Adds a slightly detuned copy: thickness without wobble."
+    },
+    "DI5": {
+      "is": "Clean, hi-fi bass preamp.",
+      "like": "Avalon U5",
+      "knobs": {
+        "Tone": "Six ready-made tone curves. OFF is flat.",
+        "HiCut": ["High cut", "ON takes the harsh highs away."]
+      }
+    },
+    "DirtBox": {
+      "is": "Seven famous dirt pedals in one, with an equalizer and a noise reducer.",
+      "knobs": {
+        "Model": "Which pedal is imitated, from the mildest (TS9) to the heaviest (MT-2).",
+        "Drive": "The gain knob of that pedal.",
+        "Tone": "The tone knob of that pedal. 100 is brightest.",
+        "Low": "Lows after the pedal. 0 leaves them alone.",
+        "Mid": "Mids after the pedal. 0 leaves them alone.",
+        "High": "Highs after the pedal: the fizz. 0 leaves them alone.",
+        "ZNR": ["Noise reducer", "Silences the noise between notes. Higher cuts more, 0 is off."],
+        "Level": "How loud the dirt is. 50 is about as loud as your dry sound.",
+        "Mix": "At 0 only your sound, at 100 only the effect. At 50 both are at full level."
+      }
+    },
+    "DirtyGate": {
+      "is": "Old-style noise gate that chops the ends of notes.",
+      "knobs": {
+        "THRSH": ["Threshold", "Sound quieter than this is cut. Higher cuts more."]
+      }
+    },
+    "Dissolve": {
+      "is": "Broken 0.4 second echo: bits of it go missing, drop an octave or smear into a wash.",
+      "knobs": {
+        "Chance": "How often a short bit of your playing is left out of the echo. 0 is never, 100 nearly always.",
+        "Smear": "More repeats and more blur: a few clear echoes when low, a long, reverb-like wash when high.",
+        "Glitch": "How often a bit of the echo drops an octave or chirps past at triple speed. 0 is never, 100 most of it.",
+        "Mix": "Balance of guitar and echo: 0 is only your guitar, 100 only the echo."
+      }
+    },
+    "Dist 1": {
+      "is": "Hard, bright distortion.",
+      "like": "BOSS DS-1"
+    },
+    "Dist+": {
+      "is": "Raw, simple distortion.",
+      "like": "MXR Distortion+"
+    },
+    "DJFilter": {
+      "is": "One knob from dark through open to thin, like on a DJ mixer.",
+      "knobs": {
+        "DJ": ["Filter", "Below 0 it takes the highs away, above 0 the lows. Around 0 nothing changes."],
+        "Reso": ["Resonance", "How much it rings when the filter is nearly closed."],
+        "Mix": "At 0 only your sound, at 100 only the effect. At 50 both are at full level."
+      }
+    },
+    "DriveEcho": {
+      "is": "Echo with a driven, slightly broken tape sound.",
+      "like": "Line 6 M9 (Tube Echo)",
+      "knobs": {
+        "DRIVE": "How much the echoes distort.",
+        "F.B": ["Feedback", "How many repeats you get. Near the top they build up by themselves."],
+        "WOW": ["Wow and flutter", "Uneven tape speed. More makes the echoes waver in pitch."],
+        "DRY": ["Dry sound", "DRIV: your dry sound is driven too. THRU: it stays clean."],
+        "Mode": ["Output", "MONO, or STR for stereo echoes."]
+      }
+    },
+    "Droplets": {
+      "is": "Breaks your last 2.5 seconds into tiny grains and sprays them back, from single drops to a cloud.",
+      "knobs": {
+        "Pitch": "Shifts every grain by that many semitones. Unity is no shift.",
+        "Rate": "How often a new grain starts: 2 a second at 0, 60 at 100. More makes a denser cloud.",
+        "Size": "How long each grain lasts: 10 ms blips at 0, 250 ms pieces that blur into held notes at 100.",
+        "Contour": "Shape of each grain: a sharp hit that dies away at 0, smooth at 50, a slow swell that stops short at 100.",
+        "Scan": "Up to 49: how far back grains come from, 30 ms to 2.5 s. From 50 they travel through it, faster near 100.",
+        "Pattern": "Little tune the grains step through, on top of Pitch. Oct to Sus play in order, Pent and Wide at random.",
+        "Random": "Up to 33 scatters grains in time and stereo. Up to 66 also pitch, length and level. Above: some run backwards.",
+        "Feedbk": ["Feedback", "Sends grains back in, so they repeat and thicken. 100 freezes them: nothing new gets in, play over it."],
+        "Mix": "Balance of guitar and grains: 0 is only your guitar, 100 only the grains."
+      }
+    },
+    "DualComp": {
+      "is": "Compressor that treats lows and highs separately.",
+      "knobs": {
+        "Hi": ["Squeeze highs", "How much the highs are squeezed."],
+        "Lo": ["Squeeze lows", "How much the lows are squeezed."],
+        "Freq": ["Split point", "Where the lows end and the highs begin."]
+      }
+    },
+    "DualDigiD": {
+      "is": "Two delays side by side, each with its own time and repeats.",
+      "like": "Eventide TimeFactor (DigitalDelay)",
+      "knobs": {
+        "FdbkA": ["Feedback A", "How many repeats the first delay gives. Near the top they build up by themselves."],
+        "FdbkB": ["Feedback B", "How many repeats the second delay gives. Near the top they build up by themselves."],
+        "Depth": "How far the repeats waver. M numbers are mono, S numbers stereo.",
+        "Speed": "How fast the repeats waver.",
+        "FLTR": ["Filter", "Tone of the repeats: above 0 darker, below 0 thinner."],
+        "DlyMx": ["Delay A / B", "0 is only the first delay, A, 100 only the second, B."]
+      }
+    },
+    "DualRev": {
+      "is": "Two reverbs at once, A and B, each with its own length and tone.",
+      "like": "Eventide Space (DualVerb)",
+      "knobs": {
+        "PDlyA": ["Pre-delay A", "Pause before the first reverb starts."],
+        "PDlyB": ["Pre-delay B", "Pause before the second reverb starts."],
+        "ABMix": ["Balance A / B", "How loud each reverb is, from A only to B only."],
+        "DCY A": ["Decay A", "How long the first reverb rings out."],
+        "DCY B": ["Decay B", "How long the second reverb rings out."],
+        "Size": ["Size A / B", "Size of the two spaces. Both numbers move as you turn."],
+        "ToneA": ["Tone A", "Tone of the first reverb: below 0 darker, above 0 brighter."],
+        "ToneB": ["Tone B", "Tone of the second reverb: below 0 darker, above 0 brighter."]
+      }
+    },
+    "DualShft": {
+      "is": "Two pitch-shifted voices, each with its own delay.",
+      "knobs": {
+        "Ptch1": ["Pitch 1", "Pitch of the first voice in semitones, with tiny steps around 0."],
+        "Ptch2": ["Pitch 2", "Pitch of the second voice in semitones, with tiny steps around 0."],
+        "Dly1": ["Delay 1", "How late the first voice comes. The notes at the end follow the tempo."],
+        "Dly2": ["Delay 2", "How late the second voice comes. The notes at the end follow the tempo."],
+        "Div": ["Division", "How long one swing of the pitch wobble takes."],
+        "Depth": "How far the wobble bends the voices, one up while the other goes down. 0 is none.",
+        "Shape": "How the pitch moves: Tri and Sine sway, Sqr jumps, Rand and Step wander, Rise and Fall slide.",
+        "Tempo": "Its own tempo in BPM. FOLLW takes it from an effect in an earlier slot.",
+        "Mix": "At 0 only your sound, at 100 only the effect. At 50 both are at full level."
+      }
+    },
+    "DubSiren": {
+      "is": "A dub siren with a tape echo, played with the foot switch. Your sound passes through.",
+      "knobs": {
+        "Trig": ["Trigger", "Hold sounds while the effect is on, Pulse gives one burst. SHold and SPuls wait for the beat."],
+        "Mode": "How the siren moves: Wail, Fast, Slow or Laser.",
+        "Pitch": "How high the siren is.",
+        "Rate": "How fast the siren moves. Man bends it once each time, the notes at the end follow the tempo.",
+        "Depth": "How far the pitch moves.",
+        "Vol": ["Volume", "How loud the siren is."],
+        "Time": "Time between the echoes.",
+        "Tempo": "Used when Rate is a note, and by SHold and SPuls. FOLLW takes it from an earlier slot.",
+        "Fdbk": ["Feedback", "How many echoes. Off is none, above 100 they build up by themselves."]
+      }
+    },
+    "DuoPhase": {
+      "is": "Two phasers at once.",
+      "knobs": {
+        "RateA": ["Speed A", "How fast the first phaser sweeps. The notes at the end follow the tempo."],
+        "RateB": ["Speed B", "How fast the second one sweeps. SyncA follows the first, RvrsA mirrors it."],
+        "ResoA": ["Resonance A", "How sharp the first phaser sounds."],
+        "ResoB": ["Resonance B", "How sharp the second phaser sounds."],
+        "DPT_A": ["Depth A", "How far the first phaser sweeps."],
+        "DPT_B": ["Depth B", "How far the second phaser sweeps."],
+        "Link": ["Connection", "Seri: one after the other. Para: side by side. STR: one on each side."]
+      }
+    },
+    "DuoTrem": {
+      "is": "Two tremolos at once.",
+      "knobs": {
+        "RateA": ["Speed A", "How fast the first tremolo pulses. The notes at the end follow the tempo."],
+        "RateB": ["Speed B", "How fast the second tremolo pulses. The notes at the end follow the tempo."],
+        "DPT_A": ["Depth A", "How deep the first tremolo is."],
+        "DPT_B": ["Depth B", "How deep the second tremolo is."],
+        "WaveA": ["Shape A", "UP rises, DWN falls, TRI does both. Higher numbers chop harder."],
+        "WaveB": ["Shape B", "UP rises, DWN falls, TRI does both. Higher numbers chop harder."],
+        "Link": ["Connection", "Seri: one after the other. Para: side by side. STR: one on each side."]
+      }
+    },
+    "Dustbox": {
+      "is": "Buzz Box-style fuzz: harsh distortion mixed with a rough tone about two octaves lower.",
+      "knobs": {
+        "Dust": "From plain distortion at 0 to only the rough low octave at 100. On low strings that octave wanders.",
+        "Motor": "How hard the fuzz is driven. It is never clean, even at 0; higher sustains longer and buzzes more.",
+        "Filter": "Treble of the distortion: dark at 0, neutral at 50, bright at 100. The low octave is not touched.",
+        "Power": "Output volume, and this fuzz is loud. 0 is silence, because no dry guitar passes through."
+      }
+    },
+    "Dustfall": {
+      "is": "Dirty reverb in two layers: a clean one and one that breaks up.",
+      "knobs": {
+        "Mode": "0 to 33 is a dark hall, 34 to 67 a spring, 68 and up a dark analog echo.",
+        "Decay": "How long the reverb or echo rings out.",
+        "Level": "How loud the clean layer is next to your dry sound.",
+        "Drive": "How much the second layer distorts.",
+        "Sag": "The second layer sputters like a dying battery.",
+        "Mix": "Balance of the clean and the dirty layer.",
+        "Amp": "Color at the end: neutral to 33, dark and heavy to 67, bright and biting above.",
+        "Volume": "How loud it all comes out."
+      }
+    },
+    "DynaDelay": {
+      "is": "Delay that answers only your loud notes, or only your soft ones.",
+      "knobs": {
+        "F.B": ["Feedback", "How many repeats you get, as long as Sense lets them through."],
+        "Sense": ["Sensitivity", "Above 0 only loud notes get repeats, higher lets softer ones in. Below 0 only soft notes get them."]
+      }
+    },
+    "DynaFLNGR": {
+      "is": "Flanger that gets stronger or weaker with your playing.",
+      "knobs": {
+        "Sense": ["Sensitivity", "Above 0 only loud notes bring in the flanger, higher lets softer ones do it. Below 0 only soft notes."],
+        "Reso": ["Feedback", "How metallic the sweep rings. Below zero it sounds hollow."]
+      }
+    },
+    "DynaRev": {
+      "is": "Reverb that can step back while you play and bloom when you stop.",
+      "like": "TC Electronic Nova Reverb",
+      "knobs": {
+        "Color": "Brightness of the reverb. Lower is darker.",
+        "Sense": ["Sensitivity", "Above 0 the reverb steps back while you play and blooms in the gaps. Below 0 soft notes get less."]
+      }
+    },
+    "DynmcDrv": {
+      "is": "Warm drive like a tube amp.",
+      "knobs": {
+        "MODE": ["Amp type", "0 is COMBO, 1 is STACK."]
+      }
+    },
+    "DZ DRIVE": {
+      "is": "Huge, tight German high gain.",
+      "like": "Diezel Herbert"
+    },
+    "EarlyRef": {
+      "is": "Only the first reflections of a room, without the tail.",
+      "knobs": {
+        "Decay": "How long the reflections last.",
+        "Shape": "How the reflections come and go. Below zero they swell in, as if played backwards."
+      }
+    },
+    "Echo": {
+      "is": "Rich reverb with audible echoes in it.",
+      "knobs": {
+        "TIME": ["Pre-delay", "Pause before the echoes start."],
+        "Mode": ["Output", "MONO, or STR for stereo."]
+      }
+    },
+    "Ensemble": {
+      "is": "Rich, three-dimensional chorus."
+    },
+    "EuGate": {
+      "is": "Chops your sound into a repeating rhythm of 16th notes.",
+      "knobs": {
+        "Notes": "How many notes of the pattern sound. They are spread as evenly as possible.",
+        "Steps": "Length of the pattern in 16th notes. 16 is one bar.",
+        "Shift": "Starts the pattern this many steps later.",
+        "Swing": "Delays every second 16th, for a shuffle.",
+        "Reset": "What restarts the pattern: nothing, a NOTE after silence, or switching the effect on (PEDAL).",
+        "Gap": "Small silence between two notes in a row.",
+        "Soft": ["Softness", "How soft the edges of the notes are. 0 chops hard."],
+        "Tempo": "Its own tempo in BPM. FOLLW takes it from an effect in an earlier slot.",
+        "Mix": "At 0 only your sound, at 100 only the effect. At 50 both are at full level."
+      }
+    },
+    "Exciter": {
+      "is": "Makes the lows firmer and the highs clearer.",
+      "like": "BBE Sonic Maximizer",
+      "knobs": {
+        "Bass": "How firm the lows get.",
+        "Trebl": ["Treble", "How clear the highs get."]
+      }
+    },
+    "ExtremeDS": {
+      "is": "Zoom's distortion with the most gain of all."
+    },
+    "fCycle": {
+      "is": "Filter that opens and closes by itself.",
+      "knobs": {
+        "Wave": ["Movement", "Sine and Tri glide up and down. SawUp and SawDn move one way and jump back."],
+        "Rate": "How fast the filter moves. The notes at the end follow the tempo.",
+        "Depth": "How far the filter opens and closes."
+      }
+    },
+    "FD COMBO": {
+      "is": "Big, clean American combo.",
+      "like": "'65 Fender Twin Reverb"
+    },
+    "FD VIBRO": {
+      "is": "Warm early 60s American combo.",
+      "like": "'63 Fender Vibroverb"
+    },
+    "FilterDly": {
+      "is": "Delay whose repeats run through a moving filter.",
+      "knobs": {
+        "Rate": "How fast the filter moves over the repeats.",
+        "Depth": "How far the filter moves.",
+        "Reso": ["Resonance", "Emphasis of the filter. More makes the repeats sing."]
+      }
+    },
+    "Flanger": {
+      "is": "Jet-plane sweep.",
+      "like": "A/DA Flanger",
+      "knobs": {
+        "Reso": ["Feedback", "How metallic the sweep rings. Below zero it sounds hollow."]
+      }
+    },
+    "Flip Top": {
+      "is": "Warm studio bass amp of 60s soul.",
+      "like": "Ampeg B-15",
+      "knobs": {
+        "Ultra": ["Ultra switches", "Low lifts the lows, Hi the highs, Both does both."]
+      }
+    },
+    "Flower": {
+      "is": "A resonant filter that keeps jumping to random settings: the stepped sound of \"Digital Bath\".",
+      "knobs": {
+        "Rate": "How often the filter jumps to a new spot: every two seconds at 0, 14 times a second at 100.",
+        "Mix": "Dry guitar at 0, only the filtered sound at 100."
+      }
+    },
+    "FLTR PPD": {
+      "is": "Ping-pong delay through a moving filter.",
+      "like": "Eventide TimeFactor (FilterPong)",
+      "knobs": {
+        "Fdbk": ["Feedback", "How many repeats you get. Near the top they build up by themselves."],
+        "DlyMx": ["Delay A / B", "0 is only the first delay, A, 100 only the second, B."],
+        "Slur": "Softens the attack of the repeats, so they swell instead of click.",
+        "FLTR": ["Filter", "How strongly the filter works on the repeats."],
+        "Depth": "How far the filter moves. M numbers are mono, S numbers stereo.",
+        "Wave": ["Wave and speed", "How the filter moves: Sn smooth, Tr in straight lines, Sq jumping. Higher numbers are faster."]
+      }
+    },
+    "FuzzSmile": {
+      "is": "Round, woolly fuzz.",
+      "like": "Fuzz Face"
+    },
+    "G-Krueger": {
+      "is": "Punchy 80s metal bass amp.",
+      "like": "Gallien-Krueger 800RB",
+      "knobs": {
+        "Color": ["Preset tone", "Off, or a lift of the Low, Mid or Hi range."]
+      }
+    },
+    "Galactic": {
+      "is": "A big, soft wash of reverb that wavers in pitch and can be frozen in place.",
+      "knobs": {
+        "Replace": "How fast new notes push out the old wash. Low rings far longer, high is short and loud, 0 freezes it.",
+        "Bright": "How bright the reverb is. Under 20 it sinks to a faint rumble, and at 0 it is silent.",
+        "Detune": "Pitch wobble in the reverb: 0 is still, the middle a slow drift, the top a fast, seasick waver.",
+        "Bigness": "The size of the space, and the tail grows with it: from a small, ringing box to a vast hall.",
+        "Mix": "Balance of guitar and reverb. It tips early: at 50 your dry guitar is already faint, at 100 it is gone."
+      }
+    },
+    "GateRev": {
+      "is": "Reverb that is cut off suddenly, as on 80s drums.",
+      "like": "DigiTech RV-7 (Gated)",
+      "knobs": {
+        "Level": ["Effect level", "How loud the reverb is next to your dry sound."],
+        "Decay": "How long the reverb lasts before it is cut."
+      }
+    },
+    "Gatsby": {
+      "is": "Two tape machines: one adds warmth, the other lags behind for doubling and flanging.",
+      "knobs": {
+        "Sat": ["Saturation", "How hard the tape is driven, from clean to dirty."],
+        "Voice": ["Tape type", "Below 50 a studio reel, from 50 a cassette."],
+        "Tone": "Tone of the tape. 50 is neutral.",
+        "Level": "How loud the tape is. 50 is unchanged.",
+        "Lag": "How far the second machine is behind: a flanger at the bottom, then doubling, then an echo.",
+        "Blend": "Balance of the two machines. 50 is even, best for flanging.",
+        "Wobble": "Uneven tape speed, so the pitch wavers."
+      }
+    },
+    "GenLoss": {
+      "is": "A worn-out tape: wobbling pitch, dull highs, soft overdrive and hiss, like a copy of a copy.",
+      "knobs": {
+        "Wow": "Tape wobble: a slow sway in pitch with a fast flutter on top. 0 is steady, 100 badly warped.",
+        "Tone": "How muffled the tape is. Low sounds buried under a blanket, high is clearer but still soft on top.",
+        "Hiss": "Tape noise that is always there, even when you are not playing. 0 is none.",
+        "Mix": "Balance of guitar and tape: 0 is clean, 100 only tape. In between, the wobbling copy adds a chorus."
+      }
+    },
+    "Gooey": {
+      "is": "Glue compressor for the whole sound.",
+      "knobs": {
+        "Thrsh": ["Threshold", "Sound above this level gets squeezed. 0 is off."],
+        "Zoom": "Size of the meter on the pedal. The sound does not change.",
+        "Attck": ["Attack", "How quickly it grabs. Longer lets more of the pick through."],
+        "Rels": ["Release", "How soon it lets go. AUTO decides by itself."],
+        "MkUp": ["Make-up gain", "Brings the volume back up after the squeezing. AUTO decides by itself."],
+        "SC HP": ["Ignore lows", "Lows below this point do not set off the squeezing."],
+        "Mix": "At 0 only your sound, at 100 only the squeezed one."
+      }
+    },
+    "Governor": {
+      "is": "Amp-like British distortion.",
+      "like": "Marshall Guv'nor"
+    },
+    "GraphicEQ": {
+      "is": "Six-band equalizer."
+    },
+    "GrayComp": {
+      "is": "Smooth pedal compressor.",
+      "like": "Ross Compressor",
+      "knobs": {
+        "SUSTN": ["Sustain", "How much it squeezes. More is more even, with longer notes."]
+      }
+    },
+    "GRDELAY": {
+      "is": "One delay with six characters, set in milliseconds or in notes.",
+      "knobs": {
+        "Type": "DIGI is clean, TAPE wobbly, DUB dirty, REVRS backwards, TAPS three echoes, LOFI crumbling.",
+        "Time": "Time between repeats. After one second come notes that follow the tempo.",
+        "Fdbk": ["Feedback", "How many repeats. Above 100 they grow into a drone."],
+        "Tone": "Brightness of the repeats. Lower is darker.",
+        "Char": ["Character", "More of what Type does: wobble on TAPE, dirt on DUB, crush on LOFI, the rhythm on TAPS."],
+        "Duck": "The repeats step back while you play and return in the gaps. 0 is off.",
+        "Mix": "At 0 only your sound, at 100 only the effect. At 50 both are at full level.",
+        "Tempo": "Its own tempo in BPM. FOLLW takes it from an effect in an earlier slot.",
+        "Tail": "ON: the repeats fade out after you switch the effect off. OFF: they stop at once.",
+        "Stereo": "MONO, ST for a delay on each side, or PING to bounce between them."
+      }
+    },
+    "GRDLOOP": {
+      "is": "Looper that stays on the bars of the song.",
+      "knobs": {
+        "Mix": "At 0 only your sound, at 100 only the loop. At 50 both are at full level.",
+        "Roll": "Repeats a small slice of the loop, down to 32nd notes. OFF plays on.",
+        "Sync": "OWN: you end the recording yourself. SLAVE: it records one Cycle and plays.",
+        "Next": "What a press waits for: nothing, the next beat, bar or cycle.",
+        "Cycle": "Length of the loop in bars.",
+        "Stop": "What a stopped clock does: KEEP plays on, HALT stops the loop."
+      }
+    },
+    "GreatMuff": {
+      "is": "Fat, singing fuzz with long sustain.",
+      "like": "Electro-Harmonix Big Muff"
+    },
+    "GridDly": {
+      "is": "One delay with six characters, set in milliseconds or in notes.",
+      "knobs": {
+        "Type": "DIGI is clean, TAPE wobbly, DUB dirty, REVRS backwards, TAPS three echoes, LOFI crumbling.",
+        "Time": "Time between repeats. After one second come notes that follow the tempo.",
+        "Fdbk": ["Feedback", "How many repeats. Above 100 they grow into a drone."],
+        "Tone": "Brightness of the repeats. Lower is darker.",
+        "Char": ["Character", "More of what Type does: wobble on TAPE, dirt on DUB, crush on LOFI, the rhythm on TAPS."],
+        "Duck": "The repeats step back while you play and return in the gaps. 0 is off.",
+        "Mix": "At 0 only your sound, at 100 only the effect. At 50 both are at full level.",
+        "Tempo": "Its own tempo in BPM. FOLLW takes it from an effect in an earlier slot.",
+        "Tail": "ON: the repeats fade out after you switch the effect off. OFF: they stop at once."
+      }
+    },
+    "Gyre": {
+      "is": "A loop that keeps going round under your playing and can climb or sink in pitch on every pass.",
+      "knobs": {
+        "Size": "Length of the loop, from a 40 ms stutter at 0 to a phrase of 2.9 seconds at 100.",
+        "Feed": "How much of your playing goes into the loop. 0 seals it: it only plays what it already holds.",
+        "Decay": "How fast the loop fades: higher is sooner. 0 holds it longest, about a minute with Rise at 50.",
+        "Rise": "Pitch change on each pass of the loop. 50 is none, above climbs, below sinks, by an octave at 0 and 100.",
+        "Glide": "Extra bend that starts from zero at each new note and grows over Span. Down if Rise is under 50. 0 is off.",
+        "Span": "How long the Glide bend takes to build: 0.2 s at 0, about 8 s at 100. Does nothing with Glide at 0.",
+        "Tone": "Brightness of the loop. Lower is darker with every pass, so it also fades sooner.",
+        "Mix": "Balance of guitar and loop: 0 is only your guitar, 100 only the loop."
+      }
+    },
+    "Hall": {
+      "is": "The reverb of a concert hall."
+    },
+    "HD Hall": {
+      "is": "Thick, smooth hall reverb."
+    },
+    "HD Reverb": {
+      "is": "Clear, detailed reverb for long tails.",
+      "knobs": {
+        "HPF": ["Low cut", "Takes the lows out of the reverb. Higher leaves less bass."]
+      }
+    },
+    "Heaven": {
+      "is": "Versatile, polished bass amp.",
+      "like": "Eden WT-800",
+      "knobs": {
+        "ENHNC": ["Enhance", "One knob that reshapes lows, mids and highs together."]
+      }
+    },
+    "HolyFLERB": {
+      "is": "Reverb with a flanger in its tail.",
+      "like": "Electro-Harmonix Holy Grail (Flerb)",
+      "knobs": {
+        "RVRB": ["Reverb", "How loud the reverb is next to your dry sound."]
+      }
+    },
+    "Horizon": {
+      "is": "A huge, spacey reverb, from a room to a cathedral, with a long tail that you can hold.",
+      "knobs": {
+        "Size": "How big the space is, from a room to a cathedral. Turning it bends the pitch of the tail.",
+        "Decay": "How long the tail rings, up to a minute. 100 holds it: nothing new gets in, Lo and Hi do nothing.",
+        "Pre": ["Pre-delay", "The gap before the reverb starts, 0 to 370 ms. More keeps your pick attack clear of it."],
+        "Mod": ["Modulation", "Slow movement in the tail. 0 is still, the middle a gentle chorus, the top slightly out of tune."],
+        "Lo": ["Low cut", "Takes lows out of the tail. High settings leave it thin and make the whole reverb much shorter."],
+        "Hi": ["Highs", "How bright the tail is. Low is dark and fades sooner, high is open and airy."],
+        "Swell": "Fades the reverb in after each note instead of starting at once, over up to 2 seconds. 0 is off.",
+        "Width": "How far the tail spreads in stereo. 0 is mono, about 77 is natural, 100 is extra wide.",
+        "Mix": "Balance of guitar and reverb: 0 is only your guitar, 100 only the reverb."
+      }
+    },
+    "HorizonL": {
+      "is": "A lighter Horizon for busy chains: the same huge, spacey reverb, a little darker and easier on the pedal.",
+      "knobs": {
+        "Size": "How big the space is, from a room to a cathedral. Turning it bends the pitch of the tail.",
+        "Decay": "How long the tail rings, up to a minute. 100 holds it: nothing new gets in, Lo and Hi do nothing.",
+        "Pre": ["Pre-delay", "The gap before the reverb starts, 0 to 370 ms. More keeps your pick attack clear of it."],
+        "Mod": ["Modulation", "Slow movement in the tail. 0 is still, the middle a gentle chorus, the top slightly out of tune."],
+        "Lo": ["Low cut", "Takes lows out of the tail. High settings leave it thin and make the whole reverb much shorter."],
+        "Hi": ["Highs", "How bright the tail is: low is dark and fades sooner. Above 80 nothing more changes."],
+        "Swell": "Fades the reverb in after each note instead of starting at once, over up to 2 seconds. 0 is off.",
+        "Width": "How far the tail spreads in stereo. 0 is mono, about 77 is natural, 100 is extra wide.",
+        "Mix": "Balance of guitar and reverb: 0 is only your guitar, 100 only the reverb."
+      }
+    },
+    "HotBox": {
+      "is": "Tube preamp in a pedal.",
+      "like": "Matchless Hotbox"
+    },
+    "Howl": {
+      "is": "Feedback on demand: each note sets off one ringing howl at a fixed pitch, which then fades.",
+      "knobs": {
+        "Tune": "Pitch of the howl, from 80 Hz at 0 (about the low E string) to almost 2000 Hz at 100.",
+        "Annihil": ["Annihilation", "How long the howl rings after a note: a short blip at 0, several seconds at 100. It always fades."],
+        "Mix": "Dry guitar at 0, only the howl at 100."
+      }
+    },
+    "HPS": {
+      "is": "Adds a harmony that stays in your key.",
+      "knobs": {
+        "Scale": ["Harmony", "3 is a third above, 5 a fifth, 6 a sixth; minus is below. m is a minor third."],
+        "Key": "The key you play in.",
+        "Mix": "How loud the harmony is next to your note."
+      }
+    },
+    "HRT3500": {
+      "is": "Bright bass amp known for its metal cones.",
+      "like": "Hartke HA3500",
+      "knobs": {
+        "Tube": ["Tube blend", "Balance of the tube and the transistor sound."],
+        "Comp": ["Compressor", "How much it evens out your playing."]
+      }
+    },
+    "HW STACK": {
+      "is": "Loud, clear British stack.",
+      "like": "Hiwatt Custom 100"
+    },
+    "Hydra": {
+      "is": "Adds a double-speed copy an octave up and a half-speed copy an octave down, in time with the tempo.",
+      "knobs": {
+        "Div": ["Division", "Note length of the slice both copies replay. Grain is so short you hear plain octaves. Unused with Time in ms."],
+        "Time": "Speed of the slices. SYNC follows MIDISTOMP's tempo (120 BPM without it). BPM works with Div, ms ignores it.",
+        "Fast": "Loudness of the double-speed copy: a quick ghost an octave up. 0 is off.",
+        "Slow": "Loudness of the half-speed copy: a slow drag an octave down. 0 is off.",
+        "Tone": "Brightness of the two copies. Lower is darker. Your own sound is not touched.",
+        "Mix": "How much of both copies is added. Your guitar stays in even at 100, a bit louder. 0 is only your guitar."
+      }
+    },
+    "ICE Delay": {
+      "is": "Delay that feeds pitch-shifted slices of your sound into the repeats.",
+      "like": "Strymon TimeLine (Ice)",
+      "knobs": {
+        "F.B": ["Feedback", "How many repeats you get."],
+        "INTVL": ["Interval", "Pitch of the slices, from an octave down to two octaves up. Uni is unchanged."],
+        "SLICE": "Length of the slices. SHORT is grainy, LONG keeps whole notes.",
+        "BLEND": "0 is the plain repeats, 20 only the pitched slices.",
+        "SMEAR": "Softens the attack of the repeats, so they blur into each other."
+      }
+    },
+    "KickKill": {
+      "is": "Takes the deepest lows out, to make room for a kick drum.",
+      "knobs": {
+        "Kill": ["Cut below", "Everything below this point goes. OFF is no cut."],
+        "Mix": "At 0 only your sound, at 100 only the effect. At 50 both are at full level."
+      }
+    },
+    "Klang": {
+      "is": "Ring modulator: metallic, clanging tones that can sweep like sirens and dive bombs.",
+      "knobs": {
+        "Freq": ["Frequency", "Pitch of the metallic tone: a slow pulse at 0, a robot growl below 10, clanging bells higher up."],
+        "Sweep": "Slides the metallic tone up and down like a siren, wider and faster together. 0 holds it still.",
+        "Mix": "Dry guitar at 0, only the metallic sound at 100."
+      }
+    },
+    "Lead": {
+      "is": "Bright, smooth distortion for solos."
+    },
+    "LFO": {
+      "is": "Keeps moving one knob of another effect in the chain by itself. Your own sound passes unchanged.",
+      "knobs": {
+        "Slot": "Which slot holds the effect to move, 1 to 6. Off moves nothing. Zoom's own effects cannot be moved.",
+        "Knob": "Which knob of the effect in that slot it moves, counted from the first one.",
+        "Depth": "How wide the movement is. 100 covers the knob's whole range, 0 holds it still.",
+        "Rate": "Speed: 20 seconds a swing at 0, one second at 50, 20 swings a second at 100. Sync replaces it.",
+        "Shape": "How it moves: Sine and Tri sway, saws ramp one way, Sqr flips, Rand jumps and Drift wanders at random.",
+        "Sync": "Ties one swing to the tempo, from 4 bars down to a 16th note. Off uses Rate. Needs MIDISTOMP.",
+        "Mode": "Mid swings to both sides of where you set the knob, Up only above it, Down only below it.",
+        "Quant": ["Quantize", "Moves in steps of a scale, counted from where you set the knob. Meant for Osc's Note. Off is smooth."]
+      }
+    },
+    "Limiter": {
+      "is": "Holds back the loudest peaks and leaves the rest alone.",
+      "knobs": {
+        "THRSH": ["Threshold", "Where the limiting starts. Higher numbers hold back more."],
+        "REL": ["Release", "How long it takes to let go after a peak. Higher is slower."]
+      }
+    },
+    "LineSel": {
+      "is": "Switch: ON sends your sound to the next effect, OFF straight to the output.",
+      "knobs": {
+        "EFX_L": ["Level when on", "Volume into the next effect while LineSel is ON."],
+        "OUT_L": ["Level when off", "Volume straight to the output while LineSel is OFF."]
+      }
+    },
+    "LO-FI Dly": {
+      "is": "Delay that ruins its repeats: fewer bits, lower sample rate, noise.",
+      "like": "Strymon TimeLine (Lo-Fi)",
+      "knobs": {
+        "SMPL": ["Sample rate", "Lower fractions sound more like a toy sampler. 1/1 is clean."],
+        "BITS": ["Bit depth", "Fewer bits sound rougher. 32 is clean."],
+        "BLEND": "0 is the clean repeats. Higher brings in the ruined ones.",
+        "FLT": ["Filter", "Eight narrow sounds, like small radios and speakers. OFF is full range."],
+        "VINYL": "Crackle. D numbers put it into the repeats, S numbers let it run all the time."
+      }
+    },
+    "LOFI Rev": {
+      "is": "Rough, cheap-sounding reverb that pushes forward.",
+      "like": "TC Electronic Hall of Fame (Lo-Fi)",
+      "knobs": {
+        "PreD": ["Pre-delay", "SHORT or LONG pause before the reverb starts."]
+      }
+    },
+    "Loop": {
+      "is": "Footswitch looper: record a phrase, play over it, stack layers. About 5 seconds, or 23 with Long.",
+      "knobs": {
+        "Loop": "Loudness of the recorded loop. At 0 it runs on silently.",
+        "Dry": "Loudness of your live guitar. At 0 you hear only the loop, but recording still gets your full sound.",
+        "Fade": "How much of the older layers stays under an overdub. 100 keeps all of it, at 0 the new take replaces it.",
+        "Undo": "Turn it either way to drop the last overdub, turn it again to bring it back.",
+        "Long": "1 gives up to about 23 seconds of loop instead of 5. Switches only while it is empty. Not with MIDISTOMP.",
+        "Tempo": "BPM of the click and of the bars the loop snaps to. Set it before recording. Does nothing with Beats Off.",
+        "Beats": "Beats in a bar. The loop's length snaps to whole bars, with 1 to single beats. Off is any length and no click.",
+        "Click": "Loudness of the metronome, which is never recorded. Only when Beats is above 0. 0 is silent."
+      }
+    },
+    "LOUDER": {
+      "is": "Limiter for the end of the chain: louder without clipping.",
+      "knobs": {
+        "Gain": "How hard your sound is pushed into the limiter, in dB.",
+        "Ceil": ["Ceiling", "Nothing comes out louder than this."],
+        "Zoom": "Size of the meter on the pedal. The sound does not change.",
+        "Rels": ["Release", "How soon it lets go after a peak. AUTO decides by itself."],
+        "Style": "CLEAN adds nothing, PUNCH lets more attack through, LOUD is the densest.",
+        "Mix": "At 0 only your sound, at 100 only the effect. At 50 both are at full level."
+      }
+    },
+    "M Comp": {
+      "is": "Compressor with a natural sound.",
+      "knobs": {
+        "ATTCK": ["Attack", "How quickly it grabs each note."]
+      }
+    },
+    "M-Filter": {
+      "is": "Synth-style filter that opens with your picking.",
+      "like": "Moog MF-101",
+      "knobs": {
+        "Freq": ["Lowest point", "Where the filter rests when you do not play."],
+        "Sense": ["Sensitivity", "How far your picking opens the filter."],
+        "VLCTY": ["Reaction", "How quickly the filter follows your pick: Fast or Slow."]
+      }
+    },
+    "Mangle": {
+      "is": "Delay whose repeats turn gritty, pulse or drop in pitch. With Crush, Tremolo and Pitch at 0 it is clean.",
+      "knobs": {
+        "Time": "Gap between repeats: 23 ms at 0, about half a second at 40, 1.3 seconds at 100.",
+        "Feedbk": ["Feedback", "How many repeats follow. 0 is one. Even at 100 they fade, but with high Crush they may never stop."],
+        "Crush": "Makes the repeats gritty and dark, like a cheap old sampler, worse with each one. 0 is clean.",
+        "Tremolo": "Makes the repeats pulse about 4.5 times a second, deeper with each one. 0 is steady.",
+        "Pitch": "Blends in a lower copy of the repeats: a fourth down at 50, only an octave down at 100. 0 is off.",
+        "Mix": "Balance of guitar and repeats: 0 is only your guitar, 100 only the repeats."
+      }
+    },
+    "MangledSp": {
+      "is": "Distorted, wild reverb.",
+      "like": "Eventide Space (MangledVerb)",
+      "knobs": {
+        "Clip": "How much the reverb distorts.",
+        "Mod": ["Modulation", "How much the reverb wavers in pitch."]
+      }
+    },
+    "Mark B": {
+      "is": "Modern, light bass amp.",
+      "like": "Markbass Little Mark III",
+      "knobs": {
+        "Color": "Changes the lows and highs together."
+      }
+    },
+    "MATCH 30": {
+      "is": "Chiming boutique combo.",
+      "like": "Matchless DC-30"
+    },
+    "MetalWRLD": {
+      "is": "Tight metal distortion with strong mids.",
+      "like": "BOSS Metal Zone"
+    },
+    "Microlm": {
+      "is": "A shimmering cloud of pitch-shifted echoes that feeds itself and builds up behind your notes.",
+      "knobs": {
+        "Pitch": "Shifts the cloud, again on every pass: 0 an octave down, 33 no shift, 67 a fifth up, 100 an octave up.",
+        "Regen": ["Regeneration", "How long the cloud lasts. At 0 it is only the shifted voice; near 100 your own pitch takes over."],
+        "Tone": "How bright the cloud is; your guitar stays as it is. Low is dark and distant, high is clear.",
+        "Mix": "Balance of guitar and cloud: 0 is only your guitar, 100 only the cloud."
+      }
+    },
+    "MirageCho": {
+      "is": "Airy, shimmering chorus."
+    },
+    "ModDelay": {
+      "is": "Delay with gently wavering repeats, like a chorus on the echoes."
+    },
+    "ModDelay2": {
+      "is": "ModDelay with a knob for how deep the wavering is."
+    },
+    "ModReverb": {
+      "is": "Reverb with a wavering tail.",
+      "knobs": {
+        "Depth": "How far the reverb wavers in pitch.",
+        "Rate": "How fast the reverb wavers."
+      }
+    },
+    "MojoRolle": {
+      "is": "Vibrato that comes in after each picked note.",
+      "knobs": {
+        "Rise": ["Rise time", "How long it takes before the vibrato comes in."],
+        "Speed": "How fast the vibrato is. The notes at the end follow the tempo.",
+        "Mode": ["Direction", "Up-Dn bends both ways, Up only sharp, Down only flat."]
+      }
+    },
+    "MonoPitch": {
+      "is": "Clean pitch shifter for single notes."
+    },
+    "MonoSynth": {
+      "is": "Guitar synth that follows single notes.",
+      "knobs": {
+        "Wave": ["Waveform", "Sine is soft, Tri a little brighter, SawUp and SawDn buzz."],
+        "Speed": ["Glide", "How the pitch slides from note to note."]
+      }
+    },
+    "Monotone": {
+      "is": "Jazz combo with a distinct middle.",
+      "like": "Polytone Mini-Brute III",
+      "knobs": {
+        "Char": ["Preset tone", "Dark, bright or flat."]
+      }
+    },
+    "MS 1959": {
+      "is": "Early British stack.",
+      "like": "'69 Marshall 1959 Plexi"
+    },
+    "MS CRUNCH": {
+      "is": "Crunch of a classic British stack.",
+      "like": "Marshall 1959"
+    },
+    "MS DRIVE": {
+      "is": "Modern British high gain.",
+      "like": "Marshall JCM2000"
+    },
+    "MultiTapD": {
+      "is": "Several echoes at once, each at its own time.",
+      "knobs": {
+        "PTTRN": ["Pattern", "Eight layouts of the echoes, from steady rhythms to random ones."],
+        "Time": "Length of the whole pattern. The notes at the end follow the tempo."
+      }
+    },
+    "NAMLite": {
+      "is": "Your amp or pedal capture.",
+      "knobs": {
+        "Input": "How hard your sound hits the capture. More drives it harder.",
+        "Output": "How loud the capture comes out.",
+        "Mix": "At 0 only your dry sound, at 100 only the capture.",
+        "Bass": "The lows. 50 leaves them alone.",
+        "Mid": "The mids. 50 leaves them alone.",
+        "Treb": ["Treble", "The highs. 50 leaves them alone."],
+        "Gate": "Silences the hiss between notes. 0 is off, higher cuts more."
+      }
+    },
+    "Nimbus": {
+      "is": "Chops the last three seconds into grains and builds a cloud from them.",
+      "knobs": {
+        "Size": "Length of the grains: a stutter at 0, a smooth wash at 100.",
+        "Pitch": "Pitch of the cloud: an octave down at 0, unchanged at 50, an octave up at 100.",
+        "Dens": ["Density", "How many grains sound at once, one to six."],
+        "Freeze": "50 and above hold the sound forever, so you can play over it.",
+        "Tone": "Brightness of the cloud. Lower is darker.",
+        "Speed": "How it moves through the recording: 75 normal, 50 standing still, below 50 backwards.",
+        "Wah": "Makes the grains ring and follow your pick, like an auto-wah."
+      }
+    },
+    "NoiseGate": {
+      "is": "Silences the noise when you stop playing.",
+      "knobs": {
+        "THRSH": ["Threshold", "Sound quieter than this is cut. Higher cuts more."]
+      }
+    },
+    "NYC Muff": {
+      "is": "Fat fuzz with long sustain.",
+      "like": "Electro-Harmonix Big Muff Pi",
+      "knobs": {
+        "SUSTN": ["Sustain", "How much fuzz: more is thicker and holds notes longer."]
+      }
+    },
+    "Octave": {
+      "is": "Adds notes one and two octaves below.",
+      "knobs": {
+        "Oct1": ["1 octave down", "How loud the note one octave below is."],
+        "Oct2": ["2 octaves down", "How loud the note two octaves below is."],
+        "Chara": ["Character", "Changes the sound of the lower notes. Higher is a little louder."]
+      }
+    },
+    "OctFuzz": {
+      "is": "Fuzz with an extra octave above.",
+      "knobs": {
+        "COLOR": "Two versions of the sound.",
+        "BOOST": ["Fuzz", "=Gain"]
+      }
+    },
+    "OptComp": {
+      "is": "Smooth optical compressor.",
+      "like": "Aphex Punch Factory",
+      "knobs": {
+        "Drive": ["Squeeze", "How much it squeezes."]
+      }
+    },
+    "OrangeLim": {
+      "is": "Simple squashy limiter.",
+      "like": "Orange Squeezer"
+    },
+    "Osc": {
+      "is": "A synth note in the chain: added to your guitar, following it, ring modulating it or playing alone.",
+      "knobs": {
+        "Note": "The note it plays, C to B. Octave picks how high.",
+        "Octave": "How high the note is: 1 is deep bass, 3 the middle strings of a guitar, 6 very high.",
+        "Wave": "Raw sound of the note: Sine pure, Tri soft, Saw bright, Sqr hollow, Pulse thin and nasal.",
+        "Level": "Volume of the synth note. With Mode on Ring, how metallic your guitar gets instead. 0 is none.",
+        "Mode": "Add: the note with your guitar. Gate: only while you play. Ring: metallic guitar. Solo: the note alone.",
+        "Tone": "Treble of the synth note: muffled at 0, fully open at 100.",
+        "Fine": ["Fine tuning", "Small tuning change: half a semitone down at 0, in tune at 50, half a semitone up at 100."],
+        "Glide": "How long it slides to a new note: a straight jump at 0, a few seconds at 100.",
+        "Sub": ["Sub octave", "Adds a hollow tone one octave below the note. 0 is off."]
+      }
+    },
+    "OverDrive": {
+      "is": "Mild, warm overdrive.",
+      "like": "BOSS OD-1"
+    },
+    "Oxide": {
+      "is": "Tape machine sound: gentle saturation, a bass bump and, if you want it, pitch wobble.",
+      "knobs": {
+        "Input": "How hard the signal hits the tape: neutral at 50, more saturated above, only quieter below.",
+        "Tilt": "Crispness of the top end: duller below 50, brighter above it. 50 is balanced.",
+        "Shape": "Muffled when low, bright and forward when high. Avoid exactly 0 or 100, where the volume can jump.",
+        "Flutter": "How deep the pitch wobbles, like worn tape. Hardly heard below 50, strong near 100.",
+        "FlutSpd": ["Flutter speed", "How fast Flutter wobbles: once a second at 25, 9 times at 50, a rough buzz near 100. 0 stops it."],
+        "Bias": "Clean around 50. Lower makes quiet notes gritty and broken, higher dulls the attack, 100 mutes the tape.",
+        "HeadBmp": ["Head bump", "Lifts the deepest bass, around 60 Hz, and thins the notes just above it. 0 is off."],
+        "Output": "Volume of the tape sound before Mix: unchanged at 50, doubled at 100, silent at 0.",
+        "Mix": "Dry guitar at 0, only the tape sound at 100."
+      }
+    },
+    "ParaEQ": {
+      "is": "Two free equalizer bands."
+    },
+    "ParticleR": {
+      "is": "Grainy, moving reverb that turns into a pad.",
+      "like": "Line 6 M9 (Particle Verb)",
+      "knobs": {
+        "DWELL": ["Decay", "How long the reverb rings out."],
+        "GAIN": "How loud the reverb is.",
+        "MODE": "STBL is calm, CRTCL slowly changes, HZD goes wild.",
+        "MONO": "ON: the reverb comes out in mono. OFF: stereo."
+      }
+    },
+    "PDL MnPit": {
+      "is": "Pitch bends of single notes for an expression pedal."
+    },
+    "PDL Pitch": {
+      "is": "Pitch bends for an expression pedal."
+    },
+    "PDL Reso": {
+      "is": "Ringing filter for an expression pedal.",
+      "knobs": {
+        "Freq": ["Pedal position", "Where the filter stands, from heel to toe."]
+      }
+    },
+    "PedalCry": {
+      "is": "Wah for an expression pedal.",
+      "knobs": {
+        "Freq": ["Wah position", "Where the wah stands, from heel to toe."]
+      }
+    },
+    "PedalVx": {
+      "is": "Vintage British wah for an expression pedal.",
+      "knobs": {
+        "Freq": ["Wah position", "Where the wah stands, from heel to toe."]
+      }
+    },
+    "PedalWah": {
+      "is": "Wah for an expression pedal.",
+      "knobs": {
+        "Freq": ["Wah position", "Where the wah stands, from heel to toe."]
+      }
+    },
+    "PhaseDly": {
+      "is": "Delay whose repeats run through a phaser.",
+      "knobs": {
+        "Rate": "How fast the phaser sweeps over the repeats.",
+        "Color": ["Phaser type", "4 STG is gentle, 8 STG deeper. The inv ones sound hollower."]
+      }
+    },
+    "Phaser": {
+      "is": "Swirling sweep, softer than a flanger.",
+      "knobs": {
+        "Rate": "How fast it sweeps. The notes at the end follow the tempo.",
+        "Color": ["Phaser type", "4 STG is gentle, 8 STG deeper. The inv ones sound hollower."]
+      }
+    },
+    "PitchDly": {
+      "is": "Delay whose repeats change pitch.",
+      "knobs": {
+        "F.B": ["Feedback", "How many repeats you get."],
+        "Pitch": "How far the repeats are shifted, in semitones. The steps around 0 only detune them."
+      }
+    },
+    "PitchSHFT": {
+      "is": "Shifts everything you play up or down."
+    },
+    "Plate": {
+      "is": "The dense, bright reverb of a studio plate.",
+      "knobs": {
+        "Color": "How long the lows of the reverb last."
+      }
+    },
+    "RackComp": {
+      "is": "Compressor with more to set than Comp.",
+      "knobs": {
+        "ATTCK": ["Attack", "How quickly it grabs each note."]
+      }
+    },
+    "RC Boost": {
+      "is": "Boost, from perfectly clean to a light drive."
+    },
+    "RedCrunch": {
+      "is": "The famous brown sound of a hot British amp.",
+      "knobs": {
+        "LO/HI": ["Gain range", "0 is LO, less gain. 1 is HI, more gain."],
+        "COMP": ["Clipping", "Three ways of distorting, from open to squashed."]
+      }
+    },
+    "Resonance": {
+      "is": "Ringing filter that opens with your picking."
+    },
+    "ReverseDL": {
+      "is": "Delay that plays your notes back in reverse.",
+      "knobs": {
+        "Time": "Length of the piece played backwards. The notes at the end follow the tempo."
+      }
+    },
+    "ReverseRv": {
+      "is": "Reverb that swells up instead of fading out.",
+      "like": "DigiTech RV-7 (Reverse)",
+      "knobs": {
+        "Level": ["Effect level", "How loud the reverb is next to your dry sound."],
+        "Decay": "How long the swell lasts."
+      }
+    },
+    "REVO-1": {
+      "is": "Aggressive metal high gain.",
+      "like": "Krank Revolution 1 Plus"
+    },
+    "Rewire": {
+      "is": "Five lo-fi blocks (bit crush, drive, ring modulator, comb, frequency shift) in an order you choose.",
+      "knobs": {
+        "Route": "Order of the blocks, first letter first: B Bits, D Drive, R Ring, C Comb, S Shift.",
+        "Bits": "Digital crunch: coarser steps and a lower sample rate. Higher is rougher and cuts note tails short.",
+        "Drive": "Distortion: a light warmth at 0, a thick fuzz at 100. It never switches off completely.",
+        "Ring": ["Ring modulator", "Metallic, clanging extra tones, both louder and higher as you turn up. 0 is off."],
+        "Comb": ["Comb filter", "A very short echo fed back into itself: hollow, like a pipe. 0 is off, above 80 it can drone on."],
+        "Shift": ["Frequency shift", "Moves every frequency up (above 50) or down (below): bell-like and out of tune. 50 is off."],
+        "Tone": "Treble of the effect sound: dark at 0, open at 100. The dry guitar keeps its treble.",
+        "Mix": "Dry guitar at 0, only the effect at 100."
+      }
+    },
+    "Ring": {
+      "is": "A spinning ring on the pedal's screen that moves with your signal. The sound passes unchanged.",
+      "knobs": {
+        "Time": "How much sound goes once around the ring: 3 ms at 0, almost 0.2 s at 100. More looks busier.",
+        "Size": "How far your playing bends the ring in and out. Turn it up for a quiet signal.",
+        "Spin": "Speed and direction of the spin. 50 stands still, below turns clockwise, above the other way."
+      }
+    },
+    "RingMod": {
+      "is": "Turns notes into metallic, bell-like clangs.",
+      "knobs": {
+        "Freq": ["Frequency", "The clang itself. Every position sounds quite different."]
+      }
+    },
+    "RndmFLTR": {
+      "is": "Filter that jumps to random places.",
+      "knobs": {
+        "Speed": "How often the filter jumps. The notes at the end follow the tempo.",
+        "Range": "How far apart the jumps are."
+      }
+    },
+    "Room": {
+      "is": "The reverb of an ordinary room."
+    },
+    "Rooms": {
+      "is": "A reverb with six characters, from a plain room to crunchy, gated, wobbling and gong-like ones.",
+      "knobs": {
+        "Mode": "Room is plain, Digit crunchy, Peak filtered, Gate cut short, Wave wobbly, Gong a long metallic ring.",
+        "Time": "How long the reverb rings. In Gate, Depth cuts it off sooner; in Gong, Depth stretches it.",
+        "Freq": ["Frequency", "Turned up: Room darker, Digit and Gate rougher, Peak and Gong higher in pitch, Wave wobbles faster."],
+        "Depth": "Turned up: Room bigger, Digit coarser, Peak and Gong ring louder, Gate cuts sooner, Wave wobbles more.",
+        "Mix": "Balance of guitar and reverb: 0 is only your guitar, 100 only the reverb."
+      }
+    },
+    "Rt Closet": {
+      "is": "Rotating organ speaker.",
+      "knobs": {
+        "Bal": ["Drum / horn", "0 is only the low drum of the speaker, 100 only the high horn."],
+        "Mode": ["Rotor speed", "Slow or Fast."],
+        "Drive": "How hard the speaker's preamp is driven."
+      }
+    },
+    "S.GN_L": {
+      "is": "A bad phone line: pieces of your sound go missing, stutter or turn into noise.",
+      "knobs": {
+        "Loss": "How many pieces get lost. 0 is a clean line.",
+        "Size": "Length of the pieces. Short ones buzz, long ones drop whole notes.",
+        "Codec": "How bad the sound of the call gets.",
+        "Fill": "What fills the holes: silence, the last piece again, noise, the piece backwards and more.",
+        "Burst": "0 scatters the losses, 100 packs them into long gaps.",
+        "Jump": "How often the quality suddenly drops for a moment.",
+        "Line": "How wide the line is: HIFI is full, VOIP and PHONE are narrower, WALKY is a dirty radio.",
+        "Edge": "0 cuts the pieces with hard clicks, 100 fades them in and out.",
+        "Mix": "At 0 only your sound, at 100 only the effect. At 50 both are at full level."
+      }
+    },
+    "Scope": {
+      "is": "Shows the wave of your sound live on the pedal's screen. The sound passes unchanged.",
+      "knobs": {
+        "Time": "How much time fits across the screen: 3 ms at 0, almost 0.2 s at 100. Low shows a wave up close.",
+        "Gain": "Height of the drawn wave: half size at 0, 32 times at 100. The sound itself does not change.",
+        "Mode": "Wave draws the wave, XY draws left against right: a mono sound is one slanted line."
+      }
+    },
+    "Scorch": {
+      "is": "Aggressive high-gain amp with the filtering of a speaker cabinet.",
+      "knobs": {
+        "Gain": "Amp distortion: almost clean at 0, crunchy by 10, thick and sustaining from about 50.",
+        "Mix": "Dry guitar at 0, only the amp at 100."
+      }
+    },
+    "Scrub": {
+      "is": "Records what you play and lets you move back through the last seconds or freeze them.",
+      "knobs": {
+        "Pos": ["Position", "How far back you listen, up to 6 seconds. 0 ms is now."],
+        "Grain": "Length of the loop when you stop moving. Short ones buzz, long ones repeat a whole note.",
+        "Rec": ["Recording", "LIVE keeps recording, HOLD stops so you can move through it, STOMP freezes at the switch."],
+        "Glide": "How slowly it moves to a new position. 0 jumps.",
+        "Dir": ["Direction", "FWD plays forwards, REV backwards, PING both in turn, RAND either one."],
+        "Spray": "Scatters where each loop starts, for a moving cloud. OFF is steady.",
+        "Mix": "At 0 only your sound, at 100 only the effect. At 50 both are at full level.",
+        "Tempo": "Only for the notes on Grain. FOLLW takes it from an effect in an earlier slot."
+      }
+    },
+    "SeqFLTR": {
+      "is": "Filter that steps through a pattern, over and over.",
+      "like": "Z.Vex Seek-Wah",
+      "knobs": {
+        "Step": "How many steps the pattern has.",
+        "PTTRN": ["Pattern", "Eight ready-made patterns."],
+        "Speed": "How fast it steps. The notes at the end follow the tempo.",
+        "Shape": "How each step begins: low fades in softly, high starts at once."
+      }
+    },
+    "Shatter": {
+      "is": "Cuts your playing into short slices and makes some of them stutter or play backwards.",
+      "knobs": {
+        "Chance": "How often a slice glitches: most stutter, about a third play backwards. 0 is never, 100 is every slice.",
+        "Mix": "Balance of guitar and glitches. At 100 a glitch replaces your sound; lower, your playing goes on under it."
+      }
+    },
+    "Shields": {
+      "is": "Swelling, backwards-like reverb for glide guitar. Put it before the fuzz.",
+      "knobs": {
+        "Size": "How far the reflections are spread, from tight to a long swell.",
+        "Live": "How dense and heavy the reflections are.",
+        "PreDly": ["Pre-delay", "Pause before the swell starts."],
+        "Tone": "Brightness of the swell. Lower is darker."
+      }
+    },
+    "ShimmerRv": {
+      "is": "Reverb with a high, glittering octave in the tail.",
+      "like": "Strymon blueSky (Shimmer)"
+    },
+    "SilkyCho": {
+      "is": "Chorus with a detuned low and high part, for a silky sound.",
+      "knobs": {
+        "LoMix": ["Lows level", "How loud the detuned low part is."],
+        "HiMix": ["Highs level", "How loud the detuned high part is."],
+        "ChMix": ["Chorus level", "How loud the chorus itself is."],
+        "LoPit": ["Lows detune", "How far the low part is out of tune, in cents."],
+        "HiPit": ["Highs detune", "How far the high part is out of tune, in cents."]
+      }
+    },
+    "SilverSt": {
+      "is": "Clean American tube amp with its open speaker cabinet.",
+      "knobs": {
+        "Gain": "Clean at the bottom, a smooth breakup at the top.",
+        "Width": "How far apart the two microphones are heard, left and right.",
+        "Reson": ["Resonance", "The low thump of the speaker."],
+        "Prese": ["Presence", "Bite in the upper mids, before the cabinet."],
+        "Mic": ["Microphone", "0 is in front of the cone, bright. 100 is at its edge, warm."]
+      }
+    },
+    "Skull": {
+      "is": "A 3D skull on the pedal's screen that reacts to your playing. The sound passes unchanged.",
+      "knobs": {
+        "Sense": ["Sensitivity", "How easily the skull reacts. Turned up, even quiet notes open the jaw and light the eyes."],
+        "Decay": "How long the jaw stays open after a note: almost no time below 90, two or three seconds at 100.",
+        "Shake": "How long the skull shakes after a hard pick: not at all below 13, over a second at 100.",
+        "Boom": "How easily loud playing blows the skull up. 0 is never, at 100 almost any note does it."
+      }
+    },
+    "SlapBack": {
+      "is": "A quick repeating echo with a reverb around it.",
+      "knobs": {
+        "Time": "Time between the echoes. The notes at the end follow the tempo.",
+        "F.B": ["Feedback", "How many echoes you get."],
+        "DRBal": ["Echo / reverb", "0 is the echo alone. Higher brings in the reverb."]
+      }
+    },
+    "SlapBackD": {
+      "is": "One short, quick echo for rockabilly and muted rhythm.",
+      "like": "TC Electronic Flashback (Slap)",
+      "knobs": {
+        "F.B": ["Feedback", "How many repeats you get."],
+        "TIME": "Time to the echo. Sync, at the very end, follows the tempo; SubDv then sets the note.",
+        "SubDv": ["Note", "Used when TIME is on Sync: a quarter, a dotted eighth, or both as ping-pong (P-P)."],
+        "Mode": ["Output", "MONO, or STR for stereo."]
+      }
+    },
+    "Slicer": {
+      "is": "Chops your sound into rhythms.",
+      "knobs": {
+        "PTTRN": ["Pattern", "Twenty ready-made rhythms."],
+        "Speed": "How fast the rhythm runs. The notes at the end follow the tempo.",
+        "Bal": ["Balance", "0 is your dry sound only, 100 is the chopped one only."],
+        "THRSH": ["Restart", "0 lets the rhythm run on by itself. Higher restarts it with each picked note, even soft ones."]
+      }
+    },
+    "SlowATTCK": {
+      "is": "Fades every note in, like a violin.",
+      "knobs": {
+        "Time": ["Attack time", "How slowly each note fades in."],
+        "Curve": ["Fade shape", "How the volume rises. Low starts early, high stays quiet longer and comes in late."]
+      }
+    },
+    "SlowFLTR": {
+      "is": "Every note starts a slow filter sweep.",
+      "knobs": {
+        "Time": ["Sweep time", "How long the sweep takes."],
+        "Curve": ["Sweep shape", "Low waits and then sweeps quickly at the end. High sweeps evenly from the start."],
+        "DRCTN": ["Direction", "Open gets brighter during the note, Close gets darker."]
+      }
+    },
+    "SlwAtkDly": {
+      "is": "Fades your notes in, like a volume swell, then repeats them.",
+      "like": "Line 6 M9 (Auto-Volume Echo)",
+      "knobs": {
+        "DEPTH": "How far the repeats waver in pitch.",
+        "SWELL": "How slowly each note fades in.",
+        "Mode": ["Wavering", "MONO sounds like a chorus. STR is a stereo vibrato."]
+      }
+    },
+    "SmoothDly": {
+      "is": "Wide, soft delay that stays behind your playing.",
+      "like": "BOSS DD-20 (Smooth)",
+      "knobs": {
+        "F.B": ["Feedback", "How many repeats you get. At 100 they hardly fade at all."]
+      }
+    },
+    "SMR": {
+      "is": "Hi-fi bass amp.",
+      "like": "SWR SM-900",
+      "knobs": {
+        "ENHNC": ["Enhance", "One knob that reshapes lows, mids and highs together."]
+      }
+    },
+    "SpaceHole": {
+      "is": "Huge, otherworldly reverb for pads and drones.",
+      "like": "Eventide Space (BlackHole)",
+      "knobs": {
+        "Decay": "Above 0 the reverb starts at once and rings longer. At 0 and below it swells in, as if played backwards.",
+        "PDLY": ["Pre-delay", "Pause before the reverb, long enough to work as an echo."],
+        "F.B": ["Feedback", "Feeds the reverb into itself. Near the top it hardly ever ends."],
+        "Depth": "How far the reverb wavers in pitch.",
+        "Speed": "How fast the reverb wavers."
+      }
+    },
+    "Spectrum": {
+      "is": "Live bars of your sound from bass to treble on the pedal's screen. The sound passes unchanged.",
+      "knobs": {
+        "Range": "How quiet a sound still shows: only the loudest 30 dB at 0, the full 90 dB at 100.",
+        "Fall": "How fast the bars sink after a sound: about half a minute at 0, two seconds at 100.",
+        "Tilt": "Raises the treble bars and lowers the bass ones. 0 shows the levels as they are, 50 suits most music."
+      }
+    },
+    "Spiral": {
+      "is": "Tempo-locked delay whose repeats climb or sink in pitch, more with every repeat.",
+      "knobs": {
+        "Div": ["Division", "Gap between repeats as a note length. T is a triplet, a dot is dotted. Does nothing when Time is in ms."],
+        "Time": "Speed of the repeats. SYNC follows MIDISTOMP's tempo (120 BPM without it). BPM works with Div, ms ignores it.",
+        "Feedbk": ["Feedback", "How many repeats follow. 0 is one. Even at 100 they usually fade out after about eight."],
+        "Rise": "Pitch step from one repeat to the next. 50 is none, above climbs, below sinks, by an octave at 0 and 100.",
+        "Glide": "Extra bend that starts from zero with each new phrase and grows over Span. Down if Rise is under 50. 0 is off.",
+        "Span": "How long the Glide bend takes to build: 0.2 s at 0, about 8 s at 100. Does nothing with Glide at 0.",
+        "Tone": "Brightness of the repeats. Lower is darker, and each repeat is darker than the one before.",
+        "Mix": "How loud the repeats are. Your guitar stays in even at 100, a bit louder. 0 is only your guitar."
+      }
+    },
+    "Splitter": {
+      "is": "Splits the sound into lows and highs, so you can balance them.",
+      "knobs": {
+        "Hi": ["Highs", "How loud the part above the split is."],
+        "Lo": ["Lows", "How loud the part below the split is."],
+        "Freq": ["Split point", "Where the lows end and the highs begin."]
+      }
+    },
+    "Spool": {
+      "is": "Tape echo in time with the tempo: repeats wobble, lose their highs and break up, plus a spring reverb.",
+      "knobs": {
+        "Time": "Speed of the repeats. SYNC follows MIDISTOMP's tempo (120 BPM without it). BPM works with Div, ms ignores it.",
+        "Div": ["Division", "Gap between repeats as a note length. T is a triplet, a dot is dotted. Does nothing when Time is in ms."],
+        "Feed": ["Feedback", "How many repeats follow. 0 is one. From about 85 up they never stop and build into a loud drone."],
+        "Flutter": "Fast shiver in the repeats' pitch, about 7 times a second. Very faint, even at 100.",
+        "Wow": "Slow wobble in the repeats' pitch, like a tired tape motor. Stronger with longer delays. 0 is none.",
+        "Wear": "Age of the tape: each repeat loses a little more treble and bass. 0 is fresh tape.",
+        "Drive": "Pushes the tape harder: repeats get grittier and more squashed. Your own sound stays clean.",
+        "Spring": "Adds a metallic spring reverb to your playing, next to the echo. 0 is none. Follows Mix.",
+        "Mix": "Balance of guitar and effect: 0 is only your guitar, 100 only the echo and spring."
+      }
+    },
+    "Spring": {
+      "is": "The boing of a spring reverb in an amp."
+    },
+    "Spring63": {
+      "is": "Dripping spring reverb of a separate tank, good for surf.",
+      "like": "'63 Fender Reverb",
+      "knobs": {
+        "DWELL": ["Dwell", "How hard your sound hits the springs. More is wetter and drips more."],
+        "MIXER": ["Mix", "How loud the springs are next to your dry sound."]
+      }
+    },
+    "Squeak": {
+      "is": "Edgy distortion, close to a fuzz when turned up.",
+      "like": "ProCo RAT"
+    },
+    "St Bs GEQ": {
+      "is": "Seven-band stereo equalizer for bass."
+    },
+    "St Gt GEQ": {
+      "is": "Six-band stereo equalizer for guitar."
+    },
+    "Stasis": {
+      "is": "Footswitch freeze: the note you just played hangs on while you play over it.",
+      "knobs": {
+        "Length": "How much of the moment before the hold keeps looping: 60 ms at 0, 1.4 s at 100. Works during the hold too.",
+        "Blur": "How softly the loop's end melts into its start. Low lets you hear it restart, high is smoother. In 5 steps.",
+        "Decay": "How long the held sound lasts: gone in a second or two at 0, at 100 it never fades.",
+        "Tone": "Brightness of the held sound. Lower is darker. What you play over it is not touched.",
+        "Mix": "Balance during a hold: only your live guitar at 0, only the held sound at 100. Without a hold it does nothing.",
+        "Capture": "Stomp: the footswitch holds and lets go. Hold grabs the sound now, Release drops it: both ignore the switch."
+      }
+    },
+    "StdSyn": {
+      "is": "Bass synth with four ready-made sounds.",
+      "knobs": {
+        "Sense": ["Sensitivity", "How easily your notes set off the synth."],
+        "Sound": "Four synth sounds."
+      }
+    },
+    "Step": {
+      "is": "Chops the tone into stairs.",
+      "knobs": {
+        "Depth": "How big the steps are.",
+        "Rate": "How fast it steps. The notes at the end follow the tempo.",
+        "Shape": "How each step begins: low fades in softly, high starts at once."
+      }
+    },
+    "StereoCho": {
+      "is": "Clear stereo chorus."
+    },
+    "StereoDly": {
+      "is": "Two delays, one for the left and one for the right side.",
+      "knobs": {
+        "TimeL": ["Time left", "Time between repeats on the left. The notes at the end follow the tempo."],
+        "TimeR": ["Time right", "Time between repeats on the right. The notes at the end follow the tempo."],
+        "LchFB": ["Feedback left", "How many repeats the left side gives."],
+        "RchFB": ["Feedback right", "How many repeats the right side gives."],
+        "LchLv": ["Level left", "How loud the repeats on the left are."],
+        "RchLv": ["Level right", "How loud the repeats on the right are."]
+      }
+    },
+    "StompDly": {
+      "is": "Simple pedal delay that howls when you turn the feedback up.",
+      "knobs": {
+        "F.B": ["Feedback", "How many repeats you get. Near the top the delay starts to howl by itself."],
+        "Mode": ["Output", "MONO, or STR: repeats on the left, your dry sound on the right."]
+      }
+    },
+    "StonePha": {
+      "is": "Warm, chewy phaser.",
+      "like": "Electro-Harmonix Small Stone",
+      "knobs": {
+        "COLOR": "Like the switch on the real pedal: 1 is gentle, 2 deeper and darker."
+      }
+    },
+    "SuperB": {
+      "is": "British rock bass amp.",
+      "like": "Marshall Super Bass"
+    },
+    "SuperCho": {
+      "is": "Bright, clean chorus.",
+      "like": "BOSS CH-1 Super Chorus",
+      "knobs": {
+        "EQ": "Tone of the chorus.",
+        "Mode": ["Output", "MONO, or STR: chorus on the left, your dry sound on the right."]
+      }
+    },
+    "SVT": {
+      "is": "The big rock bass amp.",
+      "like": "Ampeg SVT",
+      "knobs": {
+        "Ultra": ["Ultra switches", "Low lifts the lows, Hi the highs, Both does both. Cut takes lows away."]
+      }
+    },
+    "Sweep": {
+      "is": "Phaser, flanger and moving filter in one.",
+      "knobs": {
+        "Type": "PH is a phaser, FL a flanger, hollower with the minus. LP, BP, HP and NTCH are filters.",
+        "Rate": "How fast it sweeps. After 8 Hz come bars and notes that follow the tempo.",
+        "Depth": "How far it sweeps to each side. 0 stands still.",
+        "Cntr": ["Center", "Where it sweeps around. Higher is brighter."],
+        "Reso": ["Resonance", "How sharp and singing the sweep is."],
+        "Shape": "How it moves: TRI and SINE sway, RISE and FALL run one way, SQR jumps, RAND wanders.",
+        "Tone": "How bright the ringing is on phaser and flanger. On the filters it adds dirt.",
+        "Tempo": "Its own tempo in BPM. FOLLW takes it from an effect in an earlier slot.",
+        "Mix": "At 0 only your sound, at 100 the whole effect."
+      }
+    },
+    "SweetDrv": {
+      "is": "Sweet, soft overdrive.",
+      "knobs": {
+        "FOCUS": "Tone and tightness of the drive."
+      }
+    },
+    "SyncEQ": {
+      "is": "Equalizer that also passes its tempo on to the effects after it.",
+      "knobs": {
+        "LoCut": ["Low cut", "Takes out everything below this point."],
+        "Low": "The bass around 100 Hz. 0 leaves it alone.",
+        "Mid": "The mids where MidF points. 0 leaves them alone.",
+        "MidF": ["Mid frequency", "Where the Mid knob works, in Hz."],
+        "High": "The treble around 8 kHz. 0 leaves it alone.",
+        "HiCut": ["High cut", "Takes out everything above this point."],
+        "Drive": "Soft dirt after the equalizer. 0 is clean.",
+        "Tempo": "The tempo it passes on to the effects after it."
+      }
+    },
+    "SynTlk": {
+      "is": "Bass synth that talks in vowels.",
+      "knobs": {
+        "Decay": "How fast the vowel changes after each note.",
+        "Type": ["Vowels", "Which vowels it moves between."]
+      }
+    },
+    "T Scream": {
+      "is": "Mid-heavy overdrive, good for pushing an amp.",
+      "like": "Ibanez TS808"
+    },
+    "Taffy": {
+      "is": "Treats your playing like tape: it can run backwards, stop, play at double speed or slip at random.",
+      "knobs": {
+        "Speed": "How fast the tape runs: 0 backwards, 25 stopped, 50 normal, 75 a fifth up, 100 double, an octave up.",
+        "Chance": "How often the tape slips to a random speed or runs backwards; 0 is never. Needs Depth above 0.",
+        "Depth": "How far each random slip strays from Speed, up to octave jumps and rewinds. Needs Chance above 0.",
+        "Glide": "How the tape changes speed. Low jumps at once, high bends the pitch smoothly like a slowing reel.",
+        "Mix": "Balance of guitar and tape: 0 is only your guitar, 100 only the tape, which runs a little behind."
+      }
+    },
+    "Takeoff": {
+      "is": "Noise that rises or falls, to lead into a part.",
+      "knobs": {
+        "Dir": ["Direction", "UP rises and cuts off at the end, DOWN falls and fades."],
+        "Length": "How long one sweep takes, in bars or seconds.",
+        "Color": "Low is a narrow whistle, high a wide, airy hiss.",
+        "Wind": "Slow, random gusts. 0 is steady.",
+        "Grain": "0 is a smooth hiss, higher is coarse and crackly.",
+        "Range": "How far the sweep travels.",
+        "Var": ["Variation", "How much each sweep differs from the last. 0 is always the same."],
+        "Tail": "After an UP sweep the noise fades out over this time instead of cutting off.",
+        "Vol": ["Volume", "How loud the noise is."]
+      }
+    },
+    "TANGERINE": {
+      "is": "Thick, fuzzy British amp.",
+      "like": "Orange Graphic 120"
+    },
+    "TapeEcho": {
+      "is": "Tape echo. Turning Time bends the pitch of the echoes, as on a real machine."
+    },
+    "TapeEcho3": {
+      "is": "Tape echo with the sound of its preamp.",
+      "like": "Maestro Echoplex EP-3",
+      "knobs": {
+        "F.B": ["Feedback", "How many repeats you get. Near the top they build up by themselves."],
+        "RecLv": ["Record level", "How hard your sound hits the tape. More is louder and dirtier."],
+        "P-Amp": ["Preamp", "ON: the preamp colors your sound even with the echo off. OFF: no color."]
+      }
+    },
+    "TB MK1.5": {
+      "is": "Classic British 60s fuzz.",
+      "knobs": {
+        "COLOR": "Two versions of the sound.",
+        "ATTCK": ["Fuzz", "=Gain"]
+      }
+    },
+    "TheVibe": {
+      "is": "Throbbing Uni-Vibe-style swirl.",
+      "knobs": {
+        "Bias": "Shifts the throb, so one half of it lasts longer.",
+        "Wave": "Shape of the throb.",
+        "Mode": "VIBRT is the moving sound alone. CHORS mixes in your dry sound."
+      }
+    },
+    "TiledRoom": {
+      "is": "The hard, bright reverb of a tiled room."
+    },
+    "TONE CITY": {
+      "is": "Clear old British amp.",
+      "like": "Sound City 50 Plus Mark 2"
+    },
+    "Tonic": {
+      "is": "Drive, a phaser and your pick of lower sample rate, bit crush, vibrato or ring modulator.",
+      "knobs": {
+        "Mode": "What Amount adds. Decim: lower sample rate. Crush: fewer bits. FM: vibrato. Ring: metallic tones.",
+        "Amount": "How strong Mode is: rougher in Decim and Crush, faster and deeper in FM, higher in Ring. 0 is off.",
+        "Drive": "Distortion, from a light push to a thick fuzz. 0 is off.",
+        "Phase": ["Phaser speed", "How fast the phaser sweeps: a slow swirl when low, a fast warble near 100. 0 is off."],
+        "Order": "Fwd: Drive, then Phase, then Mode. Rev is the reverse, so Drive distorts the other two.",
+        "Mix": "Dry guitar at 0, only the effect at 100."
+      }
+    },
+    "TremDelay": {
+      "is": "Delay whose repeats pulse in volume.",
+      "like": "Strymon TimeLine (Trem)",
+      "knobs": {
+        "LFO": ["Pulse shape", "TRI and SIN are smooth, SQR chops on and off, RAMP and SAW rise or fall and jump."],
+        "DEPTH": "How deep the pulse is.",
+        "SPEED": "Pulses per repeat. 1/1 is one for every repeat, 4/1 four of them.",
+        "GRIT": "Dirt on the repeats."
+      }
+    },
+    "Tremolo": {
+      "is": "Volume that pulses up and down.",
+      "knobs": {
+        "Rate": "How fast it pulses. The notes at the end follow the tempo.",
+        "Depth": "How deep the pulse is.",
+        "Wave": ["Pulse shape", "UP rises, DWN falls, TRI does both. Higher numbers chop harder."]
+      }
+    },
+    "TremoloRv": {
+      "is": "Reverb that pulses in volume.",
+      "like": "Eventide Space (TremoloVerb)",
+      "knobs": {
+        "Speed": "How fast the reverb pulses. The notes at the end follow the tempo.",
+        "Shape": ["Pulse shape", "SINE and TRI are smooth, PEAK is sharp, RAMP rises, SQR chops, RNDM is random."],
+        "Depth": "How deep the pulse is. MN numbers are mono, ST numbers stereo."
+      }
+    },
+    "TrgHldDly": {
+      "is": "Grabs a bit of each picked note and holds it as a stutter.",
+      "knobs": {
+        "Time": "Length of one stutter.",
+        "Duty": "How much of each stutter is sound and how much is silence. 100 leaves no gap.",
+        "THRSH": ["Threshold", "How easily it grabs a new note. Higher reacts to softer picking."]
+      }
+    },
+    "TS Drive": {
+      "is": "Mid-heavy overdrive, good for pushing an amp.",
+      "like": "Ibanez TS808",
+      "knobs": {
+        "O.DRV": ["Overdrive", "=Gain"]
+      }
+    },
+    "TS+DRY": {
+      "is": "Mid-heavy overdrive that can keep your clean sound.",
+      "like": "Ibanez TS808"
+    },
+    "TW ROCK": {
+      "is": "Refined boutique drive.",
+      "like": "Two-Rock Emerald 50"
+    },
+    "Uroboros": {
+      "is": "Tape echo with three playback heads and a spring reverb, like a Space Echo.",
+      "knobs": {
+        "Mode": "Which of the three heads play, and whether the spring reverb is on.",
+        "Repeat": ["Repeat rate", "Speed of the tape. Faster is a shorter echo, and turning it bends the pitch."],
+        "Intens": ["Intensity", "How many echoes. Near the top they build up by themselves."],
+        "Echo": ["Echo volume", "How loud the echoes are."],
+        "Reverb": ["Reverb volume", "How loud the spring is, in the modes that have it."],
+        "Drive": "How hard the tape is driven.",
+        "Bass": "Lows of the echoes. 50 is neutral.",
+        "Treble": "Highs of the echoes. 50 is neutral."
+      }
+    },
+    "US BLUES": {
+      "is": "Crunch of a 50s American combo.",
+      "like": "Fender Tweed Bassman"
+    },
+    "V-Syn": {
+      "is": "Vintage bass synth.",
+      "knobs": {
+        "Decay": "How fast the tone closes after each note.",
+        "Sense": ["Sensitivity", "How easily your notes set off the synth."],
+        "Range": "How far the filter moves. Below zero it moves the other way."
+      }
+    },
+    "Vibrato": {
+      "is": "Pitch that wavers up and down by itself.",
+      "knobs": {
+        "Bal": ["Balance", "100 is pure vibrato. Lower lets your dry sound in, closer to a chorus."]
+      }
+    },
+    "VinFLNGR": {
+      "is": "Soft, vintage flanger.",
+      "like": "MXR M-117R",
+      "knobs": {
+        "Reso": ["Feedback", "How metallic the sweep rings. Below zero it sounds hollow."]
+      }
+    },
+    "VintageCE": {
+      "is": "The first chorus pedal, with its preamp.",
+      "like": "BOSS CE-1",
+      "knobs": {
+        "Comp": ["Compressor", "How much the preamp evens out your playing."]
+      }
+    },
+    "VX COMBO": {
+      "is": "Chiming British combo of the 60s."
+    },
+    "VX JMI": {
+      "is": "Early version of the chiming British combo."
+    },
+    "WAH100": {
+      "is": "Wah for an expression pedal.",
+      "knobs": {
+        "Freq": ["Wah position", "Where the wah stands, from heel to toe."]
+      }
+    },
+    "WarpPhase": {
+      "is": "Phaser that keeps moving in one direction, like an endless spiral.",
+      "knobs": {
+        "Speed": "How fast it moves. The notes at the end follow the tempo.",
+        "DRCTN": ["Direction", "Go or Back."]
+      }
+    },
+    "Washout": {
+      "is": "One knob that washes your sound away into reverb.",
+      "knobs": {
+        "Wash": "0 is your sound only, 100 only an almost endless wash.",
+        "Tone": "How bright the wash is. Lower is darker.",
+        "Size": "Small is tight and grainy, big a wide cloud.",
+        "Tail": "How long the wash rings on when you turn Wash down or switch the effect off."
+      }
+    },
+    "WaveFold": {
+      "is": "Folds the wave back on itself: from extra overtones to a wild metallic buzz.",
+      "knobs": {
+        "Drive": "How often the wave is folded. More is brighter and wilder.",
+        "Symm": ["Symmetry", "0 is balanced. To either side the sound gets fuller."],
+        "Tone": "Brightness after the folding. Lower is darker.",
+        "Level": "How loud the effect is. 50 is about as loud as your dry sound.",
+        "Mix": "At 0 only your sound, at 100 only the effect. At 50 both are at full level."
+      }
+    },
+    "Z Bottom": {
+      "is": "High gain with strong lows and low mids."
+    },
+    "Z Clean": {
+      "is": "Zoom's own plain clean sound."
+    },
+    "Z Dream": {
+      "is": "Singing high gain for solos.",
+      "like": "Mesa Boogie Road King II (Lead)"
+    },
+    "Z MP1": {
+      "is": "A cross of two classic high-gain preamps.",
+      "like": "ADA MP-1 and Marshall JCM800"
+    },
+    "Z Neos": {
+      "is": "Crunch of a modified British combo."
+    },
+    "Z Scream": {
+      "is": "High gain, even from lows to highs."
+    },
+    "Z Tron": {
+      "is": "Round, funky filter that opens with your picking.",
+      "like": "Electro-Harmonix Q-Tron (low-pass)"
+    },
+    "Z Wild": {
+      "is": "High gain with an extra push."
+    },
+    "Z-Organ": {
+      "is": "Turns your guitar into an organ.",
+      "knobs": {
+        "Upper": ["High pipes", "How loud the high organ voices are."],
+        "Lower": ["Low pipes", "How loud the low organ voices are."],
+        "HPF": ["Low cut", "Takes the lows out. Higher leaves less bass."],
+        "LPF": ["High cut", "Where the highs are cut off."]
+      }
+    },
+    "Z-Syn": {
+      "is": "Fat analog-style bass synth.",
+      "knobs": {
+        "Wave": ["Waveform", "Saw is buzzy, Sqr hollow."],
+        "Decay": "How fast the tone closes after each note.",
+        "Freq": ["Cutoff", "How bright the synth is before the filter moves."],
+        "Range": "How far the filter moves on each note."
+      }
+    },
+    "ZNR": {
+      "is": "Zoom's noise reduction: cuts the noise between notes, not the tone.",
+      "knobs": {
+        "THRSH": ["Threshold", "Sound quieter than this counts as noise. Higher cuts more."],
+        "DETCT": ["Listens to", "GtrIn: the guitar at the pedal's input. EfxIn: the sound where this effect stands."]
+      }
+    }
+  }
+}

@@ -28,7 +28,7 @@
       '<button type="button" id="listenOn" title="The effect\'s foot switch"></button>' +
       `<select id="listenSound" aria-label="What to play">${SOUNDS.map(([v, t]) => `<option value="${v}">${t}</option>`).join("")}</select>` +
       '<button type="button" id="listenPick">Your recording…</button><input type="file" id="listenFile" accept="audio/*" hidden></div>' +
-      '<div class="listen-knobs" id="listenKnobs"></div>' +
+      '<div class="listen-knobs" id="listenKnobs"></div><div id="listenHelp" hidden></div>' +
       '<p class="listen-note" id="listenNote" role="status"></p>' +
       '<p class="hint">The effect\'s own code, running in this browser. Close to the pedal, but the pedal may sound different.</p>';
     document.body.appendChild(dlg);
@@ -41,6 +41,8 @@
       recording = null, // the chosen File
       playing = null; // {ctx, node, source}
     const say = text => ($("listenNote").textContent = text || "");
+    const rowParam = node => (node.closest && node.closest(".listen-row") ? node.closest(".listen-row")._param : null);
+    const drawHelp = S.helpLine ? S.helpLine($("listenHelp"), $("listenKnobs"), rowParam, () => effect) : () => {};
     const send = (index, value) => playing && playing.node && playing.node.port.postMessage({ index, value });
 
     function stop() {
@@ -109,6 +111,7 @@
       const row = document.createElement("label"),
         name = document.createElement("span");
       row.className = "listen-row";
+      row._param = p;
       name.textContent = p.name;
       row.appendChild(name);
       const set = v => {
@@ -150,6 +153,7 @@
       say("");
       $("listenTitle").textContent = "Try " + card.name;
       $("listenKnobs").replaceChildren(...effect.params.map(knobRow));
+      drawHelp();
       dlg.showModal();
       $("listenPlay").focus();
     }

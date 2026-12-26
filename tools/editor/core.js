@@ -112,6 +112,69 @@
       : String(value);
   }
 
+  /* ---------- What the knobs do (tools/help.json) ---------- */
+
+  // The pedal writes one knob many ways (F.B, Fdbk, "DCY A"): case, spaces and punctuation don't count.
+  // "Dry:2" is Dry where it has two positions, a switch and not a level.
+  const helpKey = name =>
+    String(name)
+      .toUpperCase()
+      .replace(/[^A-Z0-9:]/g, "");
+  // "Spool (old 409)" and "NAMLite — capture 3" are Spool and NAMLite
+  const effectHelpKey = name => String(name).split(/ [(—]/)[0].trim().toUpperCase();
+
+  // The file as maps by those keys. An entry is "text" or ["Full name", "text"]; "=Level" is Level's text.
+  function readHelp(file) {
+    const table = (rows, general) => {
+      const map = new Map(
+        Object.entries(rows || {}).map(([k, v]) => [
+          helpKey(k),
+          Array.isArray(v) ? { name: v[0], text: v[1] } : { text: v }
+        ])
+      );
+      for (const entry of map.values())
+        if (entry.text.startsWith("=")) {
+          const from = map.get(helpKey(entry.text.slice(1))) || (general && general.get(helpKey(entry.text.slice(1))));
+          entry.text = from ? from.text : "";
+          if (!entry.name && from && from.name) entry.name = from.name;
+        }
+      return map;
+    };
+    const knobs = table(file.knobs);
+    return {
+      knobs,
+      kinds: new Map(Object.entries(file.kinds || {}).map(([k, rows]) => [k, table(rows, knobs)])),
+      effects: new Map(
+        Object.entries(file.effects || {}).map(([k, e]) => [
+          effectHelpKey(k),
+          { is: e.is || "", like: e.like || "", knobs: table(e.knobs, knobs) }
+        ])
+      )
+    };
+  }
+
+  // What this knob does: { name, text }, or null where nobody has written it. The effect's own words come first,
+  // then the usual meaning in its kind of effect (Zoom's only: the others all sit in the Delay group), then the
+  // usual meaning of the name.
+  function knobHelp(help, effect, param, zoom) {
+    const own = help.effects.get(effectHelpKey(effect.name)),
+      key = helpKey(param.name),
+      keys = [key + ":" + ((param.max | 0) + 1), key];
+    for (const group of [own && own.knobs, zoom && help.kinds.get(effect.category), help.knobs])
+      for (const k of keys) {
+        const entry = group && group.get(k);
+        if (entry && entry.text) return { name: entry.name || String(param.name).trim(), text: entry.text };
+      }
+    return null;
+  }
+
+  // "Dark, warm analog delay. Modeled on the MXR Carbon Copy."
+  function effectHelp(help, effect) {
+    const own = help.effects.get(effectHelpKey(effect.name));
+    if (!own || !own.is) return "";
+    return own.is + (own.like ? ` Modeled on ${/^(an?|the) /.test(own.like) ? "" : "the "}${own.like}.` : "");
+  }
+
   /* ---------- The compatibility report ---------- */
 
   // "Chrome 143, macOS": enough to tell browsers apart, and no more of the user agent than that
@@ -1285,6 +1348,9 @@
     clockBpm,
     noteChoices,
     noteToFree,
+    readHelp,
+    knobHelp,
+    effectHelp,
     browserName,
     compatText,
     clockInterval,

@@ -156,8 +156,9 @@
         const kept = noteSet.get(key),
           at = kept ? notes.find(n => n.label === kept.label) : notes.find(n => n.raw === now);
         const text = n => (p.fmt.set ? `${n.label} · ${n.raw + (p.disp | 0)} ms` : n.label);
+        const first = (p.fmt.names && p.fmt.names[0]) || ""; // OFF on a Sync knob, a number on TremoloRv's Speed
         sel.replaceChildren(
-          new Option(p.fmt.names && p.fmt.names[0] ? p.fmt.names[0] : "No note", ""),
+          new Option(/[a-z]/i.test(first) ? first : "No note", ""),
           ...notes.map(n => new Option(text(n), n.label))
         );
         sel.value = at ? at.label : "";
@@ -303,6 +304,7 @@
             sc.addEventListener("scroll", () => syncScrollFade(sc), { passive: true });
           }
           syncScrollFade(kn.querySelector(":scope>.knob-scroll"));
+          if (S.mountKnobHelp) S.mountKnobHelp(card, idx);
         }
       });
       // The view switch sits in the selected slot's header, in either view (not among the block tools:
