@@ -45,7 +45,8 @@ dated. Effects in [dist/](dist/) carry their own version in the file
   - With nothing switched and no crusher at its coarsest, Spool, Hydra, Spiral, Carillon,
     Osc and Chopdly are bit for bit as before, and the others all but the same. New versions: Spool
     1.04, Hydra 1.02, Spiral 1.02, Rewire 1.01, Tonic 0.02, Mangle 9.01, Carillon 0.09,
-    Chopdly 1.07, Chimera 0.06, Deform 0.07, Osc 0.02. Not tried on a pedal yet.
+    Chopdly 1.07, Chimera 0.06, Deform 0.07, Osc 0.02. Measured, not judged by ear
+    yet.
 - **Rooms: a description of each mode.** The line under its faders says what the chosen mode
   sounds like, and what Freq and Depth do in that one: damping and size in Room, the cut and
   the threshold in Gate. It changes with the mode, in *Try it* and on a phone too.

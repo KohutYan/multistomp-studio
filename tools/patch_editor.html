@@ -2841,6 +2841,7 @@ async function backupBank(){
 // near: Input R and Master R may be one off, since MIDI does not reach every value of 0-150 (mstReplay).
 function restoresSame(raw,there,near=0){
   if(!raw||!there||raw.length!==146||there.length!==146)return false;
+  raw=stepRaw(raw);                              // as it is written: a knob that became steps since the backup
   if(raw.every((b,k)=>k===3||b===there[k]))return true;
   const a=decodePatch(raw), b=decodePatch(there);
   if(!patchLoadsAs(a,b))return false;
