@@ -1216,6 +1216,17 @@
     }
     return null;
   }
+  // The empty patch nearest to `at` (the later one of two as near), or null. One not read yet is not empty.
+  function nearestEmpty(library, at, count = library.length) {
+    let best = null;
+    const from = at == null ? 0 : at;
+    for (let i = 0; i < count; i++) {
+      const p = library[i];
+      if (i === at || !p || p.unmapped || !patchGlance(p).empty) continue;
+      if (best == null || Math.abs(i - from) <= Math.abs(best - from)) best = i;
+    }
+    return best;
+  }
   // One more tap: the taps that still count, and the tempo they make (null until there are two)
   function tapTempo(taps, now) {
     const kept = [...taps.filter(t => now - t < 8000), now].slice(-5);
@@ -1452,6 +1463,7 @@
     stereoCollapse,
     patchGlance,
     stageStep,
+    nearestEmpty,
     tapTempo,
     startPlan,
     chromeSilentMidi,

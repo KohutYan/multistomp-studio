@@ -232,6 +232,11 @@
     const allOff = $("allSlotsOff");
     stripActs.append(stageBtn, shareBtn, diffBtn);
     for (const id of ["store", "storebtn"]) if ($(id)) stripActs.appendChild($(id));
+    const saveAsBtn = document.createElement("button"); // saveas.js opens it; the engine disables it with the other two
+    saveAsBtn.id = "saveasbtn";
+    saveAsBtn.type = "button";
+    saveAsBtn.disabled = true;
+    stripActs.appendChild(saveAsBtn);
     if (allOff) {
       allOff.classList.add("chain-alloff");
       stripActs.appendChild(allOff);
@@ -250,7 +255,9 @@
         '<circle cx="6" cy="12" r="2.5"/><circle cx="17.5" cy="5.500" r="2.5"/><circle cx="17.5" cy="18.500" r="2.5"/><path d="M8.200 10.800l7-4M8.200 13.200l7 4"/>',
       power: '<path d="M12 3v9"/><path d="M6.6 6.8a8 8 0 1 0 10.8 0"/>',
       apply: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
-      save: '<path d="M5 3h11l4 4v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M7.5 3v5.5h7V3M7 21v-7h10v7"/>'
+      save: '<path d="M5 3h11l4 4v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M7.5 3v5.5h7V3M7 21v-7h10v7"/>',
+      saveAs:
+        '<path d="M12 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l4 4v5"/><path d="M7.5 3v5.5h7V3M7 21v-7h5M18 15v6M15 18h6"/>'
     };
     const setIcon = (btn, icon, name, about) => {
       if (!btn) return;
@@ -271,6 +278,7 @@
       const btn = stripActs.querySelector("#" + id); // the row is not in the page yet
       if (btn) setIcon(btn, icon, name, lower(btn.title));
     }
+    setIcon(saveAsBtn, "saveAs", "Save as…", "store this patch in another place on the pedal, under any name");
     // The view button shows the view it switches to
     const setViewIcon = mode =>
       mode === "inspector"

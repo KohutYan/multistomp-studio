@@ -393,6 +393,42 @@ test("loading a stored patch drops routing that was not stored", () => {
   }
 });
 
+test("Save as writes the chosen place, under the new name, and only when it holds what the list showed", async () => {
+  const { ctx } = bootEditorVm();
+  const sent = midistompOn5(ctx);
+  ctx.setTimeout = fn => setTimeout(fn, 0);
+  const said = [];
+  ctx.__said = said;
+  run(ctx, `banner=m=>__said.push(m);library[9]=emptyPatch();libraryRaw[9]=Array.from(encodePatch(emptyPatch()));
+    readStored=async i=>libraryRaw[i].slice();
+    readCurrent=async()=>{const p=decodePatch(__last);const d=Array.from(encodePatch(p));return d;}`);
+  const was = run(ctx, "JSON.stringify([library[4],Array.from(libraryRaw[4])])"), old = run(ctx, "patch.name");
+  // The place was filled on the pedal itself since the list was read: nothing is written, the list learns it
+  run(ctx, `const other=decodePatch(libraryRaw[4]);other.name="On pedal";const theirs=Array.from(encodePatch(other));const readBefore=readStored;readStored=async()=>theirs.slice();`);
+  let from = sent.length;
+  assert.equal(await run(ctx, 'storePatchAs(9,"Copy")'), false);
+  assert.ok(!sent.slice(from).some(m => m[4] === 0x28 || m[4] === 0x32 || m[0] === 0xc0), "nothing went to the pedal");
+  assert.equal(run(ctx, "library[9].name.trim()"), "On pedal");
+  assert.match(said.at(-1), /Nothing saved.*On pedal/);
+  // A pedal that does not answer is not written to
+  run(ctx, "readStored=async()=>null");
+  assert.equal(await run(ctx, 'storePatchAs(9,"Copy")'), false);
+  assert.match(said.at(-1), /Nothing saved/);
+  assert.equal(run(ctx, "patch.name"), old);
+  // Shown and unchanged: replaced
+  run(ctx, "readStored=readBefore;const snd=send;send=m=>{if(m[4]===0x28)globalThis.__last=Array.from(m);return snd(m);}");
+  from = sent.length;
+  assert.equal(await run(ctx, 'storePatchAs(9,"Copy")'), true);
+  const wrote = sent.slice(from);
+  ctx.__d = wrote.find(m => m[4] === 0x28);
+  assert.equal(run(ctx, "decodePatch(__d).name.trim()"), "Copy");
+  assert.deepEqual(wrote.filter(m => m[4] === 0x32).map(m => m[8]), [9], "one store, in that place");
+  assert.ok(wrote.some(m => m[0] === 0xc0), "and the pedal goes there");
+  assert.equal(run(ctx, "curProg"), 9);
+  assert.equal(run(ctx, "library[9].name.trim()"), "Copy");
+  assert.equal(run(ctx, "JSON.stringify([library[4],Array.from(libraryRaw[4])])"), was, "the original is as it was");
+});
+
 test("Save to pedal stores the routing that plays", async () => {
   const { ctx, els } = bootEditorVm();
   const sent = midistompOn5(ctx);

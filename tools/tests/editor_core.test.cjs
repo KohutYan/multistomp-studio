@@ -1616,3 +1616,16 @@ test("a typed value finds the knob's position as the pedal shows it", () => {
         assert.equal(got == null ? null : reads(p, got), reads(p, raw), `${e.name} ${p.name} ${raw}`);
       }
 });
+
+test("Save as offers the nearest empty place, and calls nothing empty that has not been read", () => {
+  const full = { fx: [[1, 5]] },
+    empty = { fx: [[0, 0]] },
+    lib = [empty, full, full, full, null, empty, { unmapped: true, fx: [] }, empty];
+  assert.equal(core.nearestEmpty(lib, 3), 5);
+  assert.equal(core.nearestEmpty(lib, 1), 0);
+  assert.equal(core.nearestEmpty(lib, 6), 7, "of two as near, the later one");
+  assert.equal(core.nearestEmpty(lib, 5), 7, "not the one being edited");
+  assert.equal(core.nearestEmpty(lib, null), 0, "the pedal has not said where it is");
+  assert.equal(core.nearestEmpty(lib, 3, 5), 0, "within the places the pedal has");
+  assert.equal(core.nearestEmpty([full, null], 0), null);
+});
