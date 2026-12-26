@@ -6,7 +6,7 @@
   "gid_comment": "0x08 = Delay category -> SONAME prefix ZDL_DLY_. Grouped under DLY with the rest of the pack.",
   "fxid": 461,
   "fxid_comment": "0x01CD. Reverted from 481 to the last known-working id + safe default. (The 481 bump collided with stock effect fxids and broke on hardware; the audible-on-load Mix hack is obsolete now the editor materialises patches via a full-patch send.)",
-  "fxid_version": "2.00",
+  "fxid_version": "2.01",
   "flags_byte": 1,
   "params": [
     {

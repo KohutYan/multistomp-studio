@@ -715,11 +715,11 @@
       }
     },
     "Dissolve": {
-      "is": "Broken 0.4 second echo: bits of it go missing, drop an octave or smear into a wash.",
+      "is": "Broken 0.4 second echo: bits go missing, play backwards, drop an octave or smear into a wash.",
       "knobs": {
         "Chance": "How often a short bit of your playing is left out of the echo. 0 is never, 100 nearly always.",
         "Smear": "More repeats and more blur: a few clear echoes when low, a long, reverb-like wash when high.",
-        "Glitch": "How often a bit of the echo drops an octave or chirps past at triple speed. 0 is never, 100 most of it.",
+        "Glitch": "How often a bit of the echo plays backwards or drops an octave. 0 is never, 100 most of it.",
         "Mix": "Balance of guitar and echo: 0 is only your guitar, 100 only the echo."
       }
     },

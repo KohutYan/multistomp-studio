@@ -59,9 +59,9 @@
    "name": "Dissolve",
    "pack": "themanro",
    "group": "Delays and loopers",
-   "text": "A glitch delay after the OBNE Parting: chunks of what you play go missing, smear into a wash, race past or drop an octave.",
+   "text": "A glitch delay after the OBNE Parting: chunks of what you play go missing, smear into a wash, flip backwards or drop an octave.",
    "file": "Dissolve.ZDL",
-   "version": "2.00",
+   "version": "2.01",
    "id": 1075446544,
    "cost": 20.0,
    "knobs": [
