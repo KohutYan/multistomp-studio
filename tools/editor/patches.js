@@ -383,7 +383,11 @@
       }
       // What replaces or empties the whole pedal is kept out of the row of everyday buttons
       menuItems("ppPedalMenu", [
-        ["Restore a backup…", "Write a backup file to the pedal. This replaces its patches", "restoreBtn"],
+        [
+          "Restore a backup…",
+          "See what a backup file holds against the pedal, and write back only the patches you choose",
+          "restoreBtn"
+        ],
         ["Clear all patches…", "Write an empty patch into every slot of the pedal", "clearBank", true]
       ]);
 

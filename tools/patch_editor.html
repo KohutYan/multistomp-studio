@@ -2769,42 +2769,130 @@ async function writeRaw(i,raw,mix=null){     // write raw 146-byte dump, store t
   if(mix){ mstReplay(await levelLive(),mix,mix); await sleep(60); }
   storeTo(i); await sleep(320);              // commit to flash before anything else touches MIDI
 }
+/* A bank file is the patch dumps one after another, from patch 1 on. One that lacks some says which it has, in a
+   message ahead of them: F0 7D "MSB" <their numbers, from 0> F7. 7D is the ID left for private use, so a pedal and
+   other programs pass it by. Without it every patch after a missing one would come back a place too early. */
+const BANK_MARK=[0xf0,0x7d,0x4d,0x53,0x42];
+const bankPlaces=raws=>[...Array(50).keys()].filter(i=>raws[i]);
+function bankFileBytes(raws){
+  const has=bankPlaces(raws);
+  return [...(has.length<50?[...BANK_MARK,...has,0xf7]:[]),...has.flatMap(i=>Array.from(wireDump(raws[i])))];
+}
+// The patches of a bank file: {items:[{at,raw}], sure}. sure: their numbers are known, not only their order.
+function bankFromFile(buf){
+  const raws=[]; let i=0, places=null;
+  while(i<buf.length){                         // split concatenated F0..F7 messages
+    if(buf[i]!==0xF0){i++;continue;}
+    let j=i+1; while(j<buf.length&&buf[j]!==0xF7)j++;
+    const msg=Array.from(buf.slice(i,j+1));
+    if(msg.length===146&&msg[1]===0x52&&msg[4]===0x28) raws.push(msg);
+    else if(BANK_MARK.every((b,k)=>msg[k]===b)) places=msg.slice(BANK_MARK.length,-1);
+    i=j+1;
+  }
+  const fits=!!places&&places.length===raws.length&&places.every((at,k)=>at<50&&(!k||at>places[k-1]));
+  return {items:raws.slice(0,50).map((raw,k)=>({at:fits?places[k]:k,raw})),sure:fits||raws.length>=50};
+}
 async function backupBank(){
   if(!midiOut){banner("Connect MIDI first.");return;}
   if(!await mayReadBank("The backup plays through every patch, which"))return;
   await readAll();                           // populates libraryRaw + library
-  const bytes=[];
-  let n=0;
-  for(let i=0;i<50;i++) if(libraryRaw[i]){ bytes.push(...wireDump(libraryRaw[i])); n++; }
+  const bytes=bankFileBytes(libraryRaw), n=bankPlaces(libraryRaw).length;
   if(!n){banner("nothing read — is the pedal responding?");return;}
   const stamp=new Date().toISOString().slice(0,16).replace(/[:T]/g,"-");
   const blob=new Blob([new Uint8Array(bytes)],{type:"application/octet-stream"});
   const a=document.createElement("a");
   a.download=`${PEDAL_ID?PEDAL_ID.model.replace("-",""):"MS70CDR"}_bank_${stamp}.syx`; a.href=URL.createObjectURL(blob); a.click();
   log(`bank backed up: ${n} patches -> ${a.download}`);
+  if(n<50){
+    const away=[...Array(50).keys()].filter(i=>!libraryRaw[i]).map(i=>i+1);
+    banner(`The backup holds ${n} of the 50 patches. Not read, so not in it: ${away.join(", ")}. Read the patches again and back up once more.`);
+  }
 }
+// Whether writing `raw` over `there` would change nothing: the same patch as the pedal loads it, its lanes, mutes and
+// Output included. Bytes without a meaning here (the slot on the pedal's screen, leftovers of an empty slot) don't count.
+// near: Input R and Master R may be one off, since MIDI does not reach every value of 0-150 (mstReplay).
+function restoresSame(raw,there,near=0){
+  if(!raw||!there||raw.length!==146||there.length!==146)return false;
+  if(raw.every((b,k)=>k===3||b===there[k]))return true;
+  const a=decodePatch(raw), b=decodePatch(there);
+  if(!patchLoadsAs(a,b))return false;
+  if(!mstOn())return true;                       // those bytes mean nothing to Zoom's own firmware
+  const ma=mstFromDump(raw), mb=mstFromDump(there);
+  return MST_DUMP.every(k=>Math.abs(ma[k]-mb[k])<=(k==="inR"||k==="mR"?near:0))&&ma.zones.every((z,s)=>!a.fx[s][1]||z===mb.zones[s]);
+}
+// Restore: what the file holds against what the pedal holds, and only what is chosen is written. The page around the
+// editor shows the list (pe:restore, restore.js); alone, a question offers everything that differs.
 async function restoreBank(file){
   if(!midiOut){banner("Connect MIDI first.");return;}
   if(g1fam()){banner(`Restore isn't available on the ${G1_MODELS[DEVID]} yet: its writes are still being tried out.`);return;}
-  const buf=new Uint8Array(await file.arrayBuffer());
-  const patches=[]; let i=0;                 // split concatenated F0..F7 messages
-  while(i<buf.length){
-    if(buf[i]!==0xF0){i++;continue;}
-    let j=i+1; while(j<buf.length&&buf[j]!==0xF7)j++;
-    const msg=Array.from(buf.slice(i,j+1));
-    if(msg.length===146&&msg[4]===0x28) patches.push(msg);
-    i=j+1;
+  if(READ_ONLY){banner("This pedal is connected read-only, so nothing can be restored to it.");return;}
+  const {items,sure}=bankFromFile(new Uint8Array(await file.arrayBuffer()));
+  if(!items.length){banner("no MS-70CDR patches found in that .syx");return;}
+  // What the pedal holds now, asked again where that is silent
+  if(await canReadSilently())await readAllSilently();
+  else if(!libraryRaw.some(Boolean)){
+    if(!mayLeavePatch("Reading the patches plays through every one, which"))return;
+    await readAll();
   }
-  if(!patches.length){banner("no MS-70CDR patches found in that .syx");return;}
-  if(!confirm(`Restore ${patches.length} patches — OVERWRITES slots 1..${Math.min(patches.length,50)} on the pedal. Continue?`+unsavedNote()))return;
+  const e=new Event("pe:restore",{cancelable:true});
+  Object.assign(e,{fileName:file.name||"",items,sure});
+  if(!window.dispatchEvent||window.dispatchEvent(e)!==false){
+    const list=items.filter(x=>!restoresSame(x.raw,libraryRaw[x.at]));
+    if(!list.length){banner("The pedal already holds every patch of this file.");return;}
+    if(!confirm(`${list.length} of the ${items.length} patches in this file differ from the pedal's: ${list.map(x=>x.at+1).join(", ")}.`
+      +(sure?"":"\n\nThe file does not say which numbers its patches had, so they are counted from 1. If some were missing, the rest are off.")
+      +`\n\nWrite ${list.length>1?"them":"it"} over the pedal's?`+unsavedNote()))return;
+    await restorePatches(list);
+  }
+}
+// Writes the chosen patches [{at,raw}], reads each back, and writes one that did not take once more.
+// step(done,total) follows it. Gives {ok:[places],bad:[places]}.
+// A file does not hold MIDISTOMP's mixer. Where the pedal has the same effects in the same order at that place, its
+// mixer is kept, as in a rename; any other patch starts with MIDISTOMP's own.
+async function restorePatches(list,step=()=>{}){
+  if(!midiOut||g1fam()||READ_ONLY)return {ok:[],bad:list.map(x=>x.at)};
+  await waitIdle(3000);
   busy=true; busySince=performance.now();
-  for(let k=0;k<patches.length&&k<50;k++){
-    await writeRaw(k,patches[k]);
-    libraryRaw[k]=patches[k].slice(); library[k]=decodePatch(patches[k]);
-    if(k%10===9){log(`restored ${k+1}`);renderLibrary();}
-  }
-  busy=false; renderLibrary(); await refreshCurrent();
-  log(`bank restored: ${Math.min(patches.length,50)} patches`);
+  const silent=await canReadSilently(), mixes=new Map(), chain=raw=>decodePatch(raw).fx.map(f=>f[1]>>>0).join();
+  let left=list.slice();
+  try{
+    for(let pass=0;pass<2&&left.length;pass++){
+      const sent=[];
+      for(const x of left){
+        busySince=performance.now();
+        step(pass?list.length-left.length+sent.length:sent.length,list.length);
+        const there=libraryRaw[x.at];
+        if(!mixes.has(x.at)&&levelRam()&&there&&chain(there)===chain(x.raw)){
+          const mix=await readOnce(x.at,80,1600)?await mstMix():null;
+          if(!mix)continue;                    // no answer: written on the second pass, or not at all
+          const {inR,mR}=mstFromDump(x.raw);     // these two are in the file
+          mixes.set(x.at,{...mix,inR,mR});
+        }
+        await writeRaw(x.at,x.raw,mixes.get(x.at)||null);
+        sent.push(x);
+      }
+      if(sent.length)await storeSettled();
+      const took=new Set();
+      for(const x of sent){
+        let d=null;
+        // The pedal is quiet for a while after its stores
+        for(let k=0;k<6&&!d;k++){ d=silent?await readStored(x.at):await readOnce(x.at,80,1600); if(!d)await sleep(400); }
+        if(!d)continue;
+        libraryRaw[x.at]=d; library[x.at]=decodePatch(d); noteSeenIds(d);
+        if(restoresSame(x.raw,d,1))took.add(x.at);
+      }
+      left=left.filter(x=>!took.has(x.at));
+      if(left.length&&!pass)log(`not as in the file yet: ${left.map(x=>"#"+(x.at+1)).join(", ")}; writing again`,"warn");
+    }
+  }finally{ busy=false; }
+  if(curProg==null&&list.length)curProg=list[list.length-1].at;   // the pedal is on the last one written
+  renderLibrary(); await refreshCurrent();
+  const bad=left.map(x=>x.at), ok=list.map(x=>x.at).filter(at=>!bad.includes(at)), many=ok.length>1;
+  log(`restored from the file: ${ok.map(at=>"#"+(at+1)).join(", ")||"nothing"}${bad.length?`; not confirmed: ${bad.map(at=>"#"+(at+1)).join(", ")}`:""}`,bad.length?"warn":undefined);
+  banner(bad.length
+    ?`Not confirmed after two writes: ${bad.map(at=>at+1).join(", ")}.${ok.length?` The other ${ok.length} ${many?"are":"is"} restored.`:""} Read the patches again to see what the pedal holds.`
+    :`Restored ${ok.length} patch${many?"es":""}, ${many?"each":"and it was"} read back to check.`);
+  return {ok,bad};
 }
 // All 50 patches erased at once: an Empty patch in each, as ✕ erase writes one (libDelete), through Restore's
 // writeRaw, whose timing is proven over a whole bank. For a pedal being set up from scratch.

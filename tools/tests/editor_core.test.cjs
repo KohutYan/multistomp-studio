@@ -1742,3 +1742,36 @@ test("Master brings the patches to the loudest level all of them reach, or to on
     "a silenced patch says nothing of its level"
   );
 });
+
+test("a line of Restore says what would come back", () => {
+  const fxs = {
+      5: {
+        name: "Delay",
+        params: [
+          { name: "Time", max: 100 },
+          { name: "Mix", max: 100 }
+        ]
+      },
+      6: { name: "Hall", params: [{ name: "Mix", max: 100 }] }
+    },
+    effectOf = id => fxs[id] || null,
+    slot = (id, ...v) => [1, id, ...v, ...Array(9 - v.length).fill(0)],
+    make = (name, ...fx) => ({ name, tempo: 120, fx: [...fx, ...Array(6 - fx.length).fill(slot(0))] }),
+    row = (there, mine) => core.restoreRow(there, mine, there && core.diffPatches(there, mine, { effectOf }), effectOf);
+  const mine = make("Night", slot(5, 40, 30), slot(6, 20));
+  let r = row(make("Night", slot(5, 60, 30), slot(6, 20)), mine);
+  assert.equal(r.renamed, false);
+  assert.equal(r.text, "Same effects, other settings: 1 knob");
+  assert.deepEqual(r.lines, ["Slot 1, Delay, Time: 60 → 40"]);
+  r = row(make("Junk", slot(6, 20)), mine);
+  assert.deepEqual([r.renamed, r.was, r.name, r.text], [true, "Junk", "Night", "Hall → Delay, Hall"]);
+  assert.deepEqual(r.lines, ["Name: Junk → Night", "Slot 1: Hall → Delay", "Slot 2: Empty → Hall"]);
+  assert.equal(row(make("Day", slot(5, 40, 30), slot(6, 20)), mine).text, "Only the name");
+  assert.match(row(mine, mine).text, /MIDISTOMP/, "alike in effects and knobs: what differs is where the slots sit");
+  const alike = core.diffPatches(make("Night", slot(6, 2)), make("Night", slot(6, 4)), {
+    effectOf,
+    formatKnobVal: () => "2 R"
+  });
+  assert.deepEqual([alike.rows[0].changes[0].a, alike.rows[0].changes[0].b], ["2 R (2)", "2 R (4)"]);
+  assert.equal(row(null, mine).text, "Not read on the pedal. In the file: Delay, Hall");
+});

@@ -41,6 +41,7 @@
       "patches",
       "patchcard",
       "saveas",
+      "restore",
       "keep",
       "level",
       "stage",

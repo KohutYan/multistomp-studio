@@ -7529,11 +7529,13 @@ html:not(.phone) .mw-nav svg {
 
 /* Save as… (saveas.js) */
 #saveAsDialog,
+#restoreDialog,
 #keepDialog {
   width: min(560px, 94vw);
   box-sizing: border-box;
 }
 #saveAsDialog .bank-head,
+#restoreDialog .bank-head,
 #keepDialog .bank-head {
   display: flex;
   align-items: center;
@@ -7541,6 +7543,7 @@ html:not(.phone) .mw-nav svg {
   margin-bottom: 12px;
 }
 #saveAsDialog .bank-head h2,
+#restoreDialog .bank-head h2,
 #keepDialog .bank-head h2 {
   margin: 0;
   font-size: var(--fs-name);
@@ -7617,6 +7620,100 @@ html:not(.phone) .mw-nav svg {
 }
 .fav-item.piece .fav-fx {
   white-space: normal;
+}
+
+/* Restore a backup (restore.js) */
+#restoreDialog {
+  width: min(680px, 94vw);
+}
+.restore-sum {
+  margin: 0;
+  line-height: 18px;
+  overflow-wrap: anywhere;
+}
+.restore-sum.warn,
+#restoreNote.warn,
+.restore-absent {
+  color: var(--warn);
+}
+.restore-all {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr);
+  align-items: center;
+  gap: var(--sp-2);
+  margin-top: var(--sp-3);
+  padding: 0 calc(var(--sp-3) + 1px);
+}
+.restore-all[hidden] {
+  display: none;
+}
+.restore-all input,
+.restore-head input {
+  margin: 0;
+  justify-self: center;
+  accent-color: var(--text);
+}
+.restore-list {
+  max-height: 46vh;
+  margin-top: var(--sp-2);
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--r-1);
+}
+.restore-row {
+  padding: var(--sp-2) var(--sp-3);
+}
+.restore-row + .restore-row {
+  border-top: 1px solid var(--line);
+}
+.restore-row:has(input:checked) {
+  background: var(--surface-raised);
+}
+.restore-head {
+  display: grid;
+  grid-template-columns: 18px 24px minmax(0, 1fr);
+  align-items: center;
+  gap: var(--sp-1) var(--sp-2);
+  cursor: pointer;
+}
+.restore-no,
+.restore-name {
+  font: 500 var(--fs-body) var(--mono);
+}
+.restore-no,
+.restore-name s,
+.restore-head small,
+.restore-row summary {
+  color: var(--muted);
+}
+.restore-name b {
+  font-weight: 600;
+}
+.restore-head small,
+.restore-row details,
+.restore-absent {
+  font-size: var(--fs-small);
+}
+.restore-head small {
+  grid-column: 3;
+}
+.restore-row details,
+.restore-absent {
+  margin: var(--sp-1) 0 0 calc(42px + 2 * var(--sp-2));
+}
+.restore-row summary {
+  width: fit-content;
+  cursor: pointer;
+}
+.restore-row ul {
+  margin: var(--sp-1) 0 0;
+  padding-left: var(--sp-4);
+  line-height: 18px;
+}
+#restoreNote {
+  min-height: 36px;
+  margin: var(--sp-3) 0 0;
+  line-height: 18px;
 }
 
 /* Even loudness (level.js) */

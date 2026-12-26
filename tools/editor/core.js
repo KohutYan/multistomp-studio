@@ -392,11 +392,14 @@
           const va = fa[k + 2] | 0,
             vb = fb[k + 2] | 0;
           if (va === vb) return;
-          const max = pd.max || 100;
+          const max = pd.max || 100,
+            ta = valueText(pd, va, formatKnobVal),
+            tb = valueText(pd, vb, formatKnobVal);
+          // Two stored numbers may read the same (a list's last word stands for all beyond it): show them then
           row.changes.push({
             name: pd.name,
-            a: valueText(pd, va, formatKnobVal),
-            b: valueText(pd, vb, formatKnobVal),
+            a: ta === tb ? `${ta} (${va})` : ta,
+            b: ta === tb ? `${tb} (${vb})` : tb,
             pa: clamp01(va / max),
             pb: clamp01(vb / max)
           });
@@ -419,6 +422,35 @@
     ]
       .filter(Boolean)
       .join(" · ");
+  }
+
+  /* One line of Restore: the patch on the pedal (null: not read) against the file's. d is diffPatches(there, mine).
+     Gives { was, name, renamed, text, lines }: what comes back in a few words, and each difference in full. */
+  function restoreRow(there, mine, d, effectOf = () => null) {
+    const title = p => ((p && p.name) || "").trim() || "Untitled",
+      fxOf = p =>
+        p.fx
+          .filter(f => f[1])
+          .map(f => (effectOf(f[1] >>> 0) || {}).name || "0x" + (f[1] >>> 0).toString(16))
+          .join(", ") || "Empty",
+      name = title(mine),
+      was = title(there);
+    if (!d)
+      return { was: "", name, renamed: false, text: "Not read on the pedal. In the file: " + fxOf(mine), lines: [] };
+    const lines = d.meta.map(m => `${m.name}: ${m.a || "none"} → ${m.b || "none"}`),
+      swapped = d.rows.some(r => r.a !== r.b);
+    for (const r of d.rows) {
+      if (r.a !== r.b) lines.push(`Slot ${r.slot + 1}: ${r.a} → ${r.b}`);
+      for (const c of r.changes) lines.push(`Slot ${r.slot + 1}, ${r.b}, ${c.name}: ${c.a} → ${c.b}`);
+    }
+    let text = "";
+    if (swapped) text = `${fxOf(there)} → ${fxOf(mine)}`;
+    else if (lines.length)
+      text =
+        (d.knobs || d.slots ? "Same effects, other settings: " : "Only the ") +
+        diffSummary(d).replace(/^\d+ slots? differs? · /, "");
+    else text = "Where the slots sit, or a mute, solo or Output of MIDISTOMP";
+    return { was, name, renamed: was !== name, text, lines };
   }
 
   // The look to wear: the one asked for, else the connected pedal's, else the MS-70CDR's.
@@ -1517,6 +1549,7 @@
     valueText,
     diffPatches,
     diffSummary,
+    restoreRow,
     resolvePedalTheme,
     ZONE_NAMES,
     slotsInZone,

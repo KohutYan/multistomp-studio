@@ -62,7 +62,8 @@ the other pedals and [What has been tested](#what-has-been-tested) for the limit
 ### Patches: the pedal and your library
 
 The pedal's 50 patches on one side, your own library on the other, with dragging between them. Rename,
-reorder, erase, back up and restore the bank. Drop a `.syx`, `.70cdr`, `.50g` or `.60b` file anywhere on the
+reorder, erase and back up the bank. **Restore** compares a backup with the pedal, lists the patches that differ and
+writes back only the ones you tick. Drop a `.syx`, `.70cdr`, `.50g` or `.60b` file anywhere on the
 window to open it.
 
 ### Share: a patch as a picture
