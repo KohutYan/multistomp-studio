@@ -4508,8 +4508,8 @@ $("sendall").onclick=midiAction(sendFullPatch);
      block (raw MS_ROUTE), bits 0-1 the zone, bits 2-6 a 5-bit chunk of a 22-bit word
      (Input R ^ 100, Master R ^ 100, Output, Mute A, Mute B, Solo). Those are read
      from every dump. Mode, Send, the levels, Crossfade, Curve and Phase B live in
-     the pedal's record 50, which USB can't read yet (MIDISTOMP PR #64): they show
-     as not read until set here.
+     the pedal's record 50, which no USB message reads (MIDISTOMP PR #64): they show
+     as not read until set here. (Memory reads do reach them: levelLive, below.)
    - CC 85-101 set the mixer, 0-127 scaled as (value x max + 63) / 127; CC 82 taps
      the tempo. A zone moves by writing the dump back with only its two bits changed:
      the effect IDs and the name stay, so the patch keeps its record 50 entry. */
@@ -4657,6 +4657,84 @@ function mstSet(k,t,{soon=false}={}){
 // A patch write makes the pedal load record 50 again: settings set here since the last Store go back,
 // so they are sent once more.
 function mstReplay(){for(const k of MST_R50)if(mstKnown[k])mstSend(MST[k].cc,mstValue(mstVal[k],mstMax(k)));}
+
+/* ---- loudness, read from the pedal's memory ----
+   MIDISTOMP's MASTER pages measure what comes out of the pedal (LUFS), and the editor can read that and the
+   mixer settings from memory. The addresses are those of 2.0.5 (asm/master/master.h, asm/mixer/chain.h), tried on
+   an MS-70CDR 2026-12-26; another version is not asked. */
+const MST_RAM={"2.0.5":{open:0xc010a020,hist:0xc0114c80,live:0xc00f60e0,table:0xc0116000}};
+const LEVEL_BINS=704;
+const levelRam=()=>mstOn()&&DEVID===0x61?MST_RAM[PEDAL_ID.midistomp]||null:null;
+async function readRam(addr,len){
+  const out=[];
+  while(out.length<len){
+    let part=null;
+    for(let k=0;k<3&&!part;k++)part=await readMemory(addr+out.length,Math.min(256,len-out.length));
+    if(!part)return null;
+    out.push(...part);
+  }
+  return out;
+}
+// The 24 settings of the patch that plays, or null when what is there is not them (byte 11 is their mark, "M")
+async function levelLive(){
+  const at=levelRam(), b=at&&await readRam(at.live,24);
+  return b&&b[11]===77&&b[6]<=150?b:null;
+}
+// {open, hist}: whether a MASTER page is on the pedal's screen, and what it has counted for this patch
+async function levelRead(){
+  const at=levelRam(), flag=at&&await readRam(at.open,4);
+  if(!flag)return null;
+  if(!flag[0])return {open:false,hist:null};
+  const b=await readRam(at.hist,2*LEVEL_BINS);
+  return b&&{open:true,hist:Array.from({length:LEVEL_BINS},(_,k)=>b[2*k]|b[2*k+1]<<8)};
+}
+// CC 87 has 128 steps for 0-150: the Master that `want` really gives
+const levelReach=want=>mstSetting(mstValue(want,150),150);
+// What a store would change in patch `kept` besides Master, in words, or "". An empty slot may hold old numbers,
+// which mean nothing and which the pedal clears.
+function levelDamage(kept,played){
+  for(let s=0;s<6;s++){
+    const a=kept.fx[s], b=played.fx[s];
+    if(!(a[1]>>>0)&&!(b[1]>>>0))continue;
+    if((a[1]>>>0)!==(b[1]>>>0))return `the effect in slot ${s+1} is not on the pedal`;
+    if(!a[0]!==!b[0]||a.slice(2).some((v,k)=>(v|0)!==(b[k+2]|0)))
+      return `the pedal plays slot ${s+1} otherwise than it is stored. Set its knobs in Grid and save the patch, then measure again`;
+  }
+  return "";
+}
+// Sets the Master of stored patch i and stores it. Everything is looked at first and read back after; a patch the
+// pedal does not play as it is stored (an effect it lacks comes back empty) would be stored damaged, so it is left.
+async function levelStore(i,want){
+  const at=levelRam(), no=why=>({ok:false,why});
+  if(!at)return no("not this pedal or firmware");
+  const before=await readStored(i);
+  if(!before)return no("the pedal did not answer");
+  const kept=decodePatch(before);
+  await loadStoredPatch(i,{ask:false});
+  const harm=patch?levelDamage(kept,patch):"it did not load";
+  if(harm)return no(harm);
+  let live=await levelLive();
+  if(!live)return no("its mixer settings could not be read");
+  if(live[20]===2)return no("its output is Split, with two Masters");
+  const master=levelReach(want);
+  mstSend(MST.master.cc,mstValue(want,150)); await sleep(300);
+  live=await levelLive();
+  if(!live||live[6]!==master)return no("the pedal did not take the new Master");
+  busy=true; busySince=performance.now();
+  // The pedal writes its table of mixer settings as well, so it is quiet for longer than after a plain store
+  try{ storeTo(i); await storeSettled(); }finally{ busy=false; }
+  let after=null;
+  for(let k=0;k<8&&!after;k++){ after=await readStored(i); if(!after)await sleep(500); }
+  if(!after)return no("stored, but the pedal did not confirm it");
+  if(levelDamage(kept,decodePatch(after))){
+    busy=true; busySince=performance.now();
+    try{ await writeRaw(i,before); await storeSettled(); }finally{ busy=false; }
+    return no("it did not come back as it was, so the old one was written again");
+  }
+  libraryRaw[i]=after.slice(); library[i]=decodePatch(after); renderLibrary();
+  const entry=await readRam(at.table+24+16*i,16);
+  return entry&&entry[10]===master?{ok:true,master}:no("the pedal did not keep the new Master");
+}
 
 /* ---- the drawing ---- */
 const SVGNS="http://www.w3.org/2000/svg";

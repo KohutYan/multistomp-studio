@@ -31,6 +31,7 @@ const CORE = [
   "./editor/values.js",
   "./editor/search.js",
   "./editor/saveas.js",
+  "./editor/level.js",
   "./editor/stage.js",
   "./editor/start.js",
   "./editor/painter.js",

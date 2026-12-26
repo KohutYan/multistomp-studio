@@ -7572,6 +7572,118 @@ html:not(.phone) .mw-nav svg {
   color: var(--warn);
 }
 
+/* Even loudness (level.js) */
+#levelDialog {
+  width: min(680px, 94vw);
+  box-sizing: border-box;
+}
+#levelDialog .bank-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+#levelDialog .bank-head h2 {
+  margin: 0;
+  font-size: var(--fs-name);
+}
+.level-now[hidden],
+.level-goal[hidden],
+#levelDialog button[hidden] {
+  display: none;
+}
+.level-now {
+  display: grid;
+  gap: var(--sp-2);
+  margin-bottom: var(--sp-3);
+}
+.level-now p {
+  min-height: 36px;
+  margin: 0;
+  line-height: 18px;
+}
+.level-now b {
+  font: 600 var(--fs-title) var(--mono);
+}
+.level-bar {
+  display: block;
+  height: 6px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: var(--field);
+}
+.level-bar i {
+  display: block;
+  width: 0;
+  height: 100%;
+  background: var(--ok);
+}
+.level-list {
+  max-height: 40vh;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--r-1);
+}
+.level-row {
+  display: grid;
+  grid-template-columns: 18px 24px 100px 92px minmax(0, 1fr) minmax(0, 1fr);
+  align-items: center;
+  gap: var(--sp-2);
+  padding: var(--sp-2) var(--sp-3);
+  font-size: var(--fs-small);
+}
+.level-row.now {
+  background: var(--surface-raised);
+}
+.level-now input,
+.level-row input {
+  accent-color: var(--text);
+}
+.level-no,
+.level-name,
+.level-lufs {
+  font-family: var(--mono);
+}
+.level-no,
+.level-more {
+  color: var(--muted);
+}
+.level-lufs {
+  text-align: right;
+}
+.level-result {
+  grid-column: span 2;
+}
+.level-result.ok {
+  color: var(--ok);
+}
+.level-result.warn,
+.level-to.warn {
+  color: var(--warn);
+}
+.level-goal {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  margin-top: var(--sp-3);
+}
+.level-goal select {
+  flex: 1;
+  min-width: 0;
+}
+#levelNote {
+  min-height: 36px;
+  margin: var(--sp-3) 0 0;
+  line-height: 18px;
+}
+.phone .level-row {
+  grid-template-columns: 18px 24px minmax(0, 1fr) auto;
+}
+.phone .level-more,
+.phone .level-to {
+  grid-column: 3 / -1;
+}
+
 /* The compatibility report (report.js) */
 #compatDialog {
   width: min(620px, 94vw);

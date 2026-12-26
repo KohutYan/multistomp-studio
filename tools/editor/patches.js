@@ -372,6 +372,15 @@
         engineButton("backup", "Back up", "Save all the pedal's patches to a file")
       );
       for (const b of tools.children) b.disabled = !!($(b.dataset.engine) && $(b.dataset.engine).disabled);
+      if (S.openLevel && E.levelRam && E.levelRam()) {
+        const b = button(
+          "Even loudness",
+          "Measure the patches with the pedal's own meter and bring them to one level",
+          () => S.openLevel()
+        );
+        b.disabled = !read;
+        tools.appendChild(b);
+      }
       // What replaces or empties the whole pedal is kept out of the row of everyday buttons
       menuItems("ppPedalMenu", [
         ["Restore a backup…", "Write a backup file to the pedal. This replaces its patches", "restoreBtn"],
