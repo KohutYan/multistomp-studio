@@ -202,6 +202,12 @@
     "text": "Its screen redraws less often on Zoom's own firmware too, so the pedal's buttons keep answering. Same sound."
    }
   ],
+  "Rooms": [
+   {
+    "version": "2.01",
+    "text": "Freq at 100 with Depth at 0 or 1 no longer breaks the sound. In Peak, Freq 100 now sounds like 99; the rest is as before."
+   }
+  ],
   "Scope": [
    {
     "version": "0.04",

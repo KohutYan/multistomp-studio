@@ -433,7 +433,7 @@
    "group": "Reverbs",
    "text": "A multi-mode reverb after the DBA Rooms: Room, Digit, Peak, Gate, Wave and Gong, with Freq and Depth reused per mode.",
    "file": "Rooms.ZDL",
-   "version": "2.00",
+   "version": "2.01",
    "id": 1076888336,
    "cost": 20.0,
    "knobs": [

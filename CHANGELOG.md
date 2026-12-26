@@ -7,6 +7,12 @@ dated. Effects in [dist/](dist/) carry their own version in the file
 ## Unreleased
 
 ### Effects
+- **Rooms 2.01: Freq at 100 with Depth at 0 or 1 no longer breaks the sound.** The
+  filter behind Peak and Gong was unstable at just those settings and ran away to
+  not-a-number, which spoiled every mode but Gong and lasted after Freq was turned back.
+  In Peak, Freq 100 now sounds like 99; all the rest is bit for bit the same (both
+  versions compared on the pedal's own machine code in an emulator, not on a pedal yet).
+  A new test turns every two knobs of every effect to their ends.
 - **Droplets 0.07 and Carillon 0.08: their live screens move again.** When the two got
   new effect IDs (422 and 421), the ID inside their code stayed the old one (492 and
   497). It is what an effect compares with the slot on the pedal's screen, so they took
