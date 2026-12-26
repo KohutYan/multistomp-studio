@@ -535,6 +535,24 @@ export default async function smoke() {
       check("the report asks for a pedal", /Connect/.test(q("#compatNote").textContent) && q("#compatText").hidden);
       q("#compatClose").click();
 
+      // The wheel scrolls the list; it never changes a mode or a knob under the pointer (inspector.js)
+      {
+        const under = qa("#slots .mode-selector select, #slots .knob canvas"),
+          before = JSON.stringify(patch.fx);
+        let held = 0;
+        for (const n of under)
+          for (const deltaY of [120, -120]) {
+            const turn = new WheelEvent("wheel", { deltaY, bubbles: true, cancelable: true });
+            n.dispatchEvent(turn);
+            if (turn.defaultPrevented) held++;
+          }
+        check(
+          "the wheel over a mode list or a knob only scrolls",
+          under.some(n => n.tagName === "SELECT") && !held && JSON.stringify(patch.fx) === before,
+          [under.length, held]
+        );
+      }
+
       // A time knob as a note (inspector.js)
       const was = { fx: patch.fx.map(f => [...f]), tempo: patch.tempo };
       const put = (slot, name) => {
