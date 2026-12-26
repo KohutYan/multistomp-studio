@@ -1348,7 +1348,7 @@ function send(bytes){
   // First of all: what was cut off by the cable must stop here, not run on against nothing
   if(actionCancelled&&midiActionActive) throw new Error(midiOut?"Patch changed on the pedal during this operation. Re-read before retrying.":"the pedal was disconnected.");
   if(!midiOut) return;
-  if(bytes[0]===0xc0){expectedProgram=bytes[1]; patchGeneration++; mstDropEdits(); clearUndoHistory(); cancelDump(); bytes=pcMessage(bytes[1]);}
+  if(bytes[0]===0xc0){expectedProgram=bytes[1]; patchGeneration++; mstDropEdits(); mstStale=false; clearUndoHistory(); cancelDump(); bytes=pcMessage(bytes[1]);}
   if(READ_ONLY && bytes.length>4 && bytes[0]===0xf0 && bytes[1]===0x52 && WRITE_CMDS.has(bytes[4])){
     log(`blocked a write (cmd 0x${bytes[4].toString(16)}) — this pedal reports device `
        +`0x${DEVID.toString(16)}, and the patch layout here is mapped only for the `
@@ -1363,6 +1363,7 @@ function send(bytes){
   catch(e){ if(e&&e.name==="InvalidStateError"){ linkDown("lost"); if(midiActionActive)throw new Error("the pedal was disconnected."); return; } throw e; }
   linkSent(bytes);
   nextSend = t + (bytes.length>=64 ? 22 : 3);   // ms gap after this message
+  if(bytes.length===146&&bytes[4]===0x28) mstStale=true;   // MIDISTOMP's mixer, until mstAfterWrite
   if(bytes.length===146) lastTxPatch=Array.from(bytes);   // keep for byte-level diffing
   midiRec("→",bytes);
   if(TRACE) log("→ "+hex(bytes.slice(0,24))+(bytes.length>24?` …(${bytes.length}B)`:""));
@@ -1387,6 +1388,7 @@ async function materialize(){
     rawPatch=encodePatch(patch, rawFromPedal); rawPatch[3]=DEVID;
     send(rawPatch);
     await sleep(160);
+    await mstAfterWrite();
     log("sent full patch to pedal ("+(patch.name||"")+")");
   }catch(err){
     log("sync error: "+(err&&err.message||err),"warn");
@@ -2752,8 +2754,10 @@ async function writeSlot(i,p){               // write buffer then store to slot 
   send(encodePatch(p)); await sleep(90);
   storeTo(i); await sleep(220);
 }
-async function writeRaw(i,raw){              // write raw 146-byte dump, store to slot i
+// `mix`: MIDISTOMP's mixer for it (mstMix), which it would otherwise start anew: it goes by place, name and effects.
+async function writeRaw(i,raw,mix=null){     // write raw 146-byte dump, store to slot i
   const d=raw.slice(); d[3]=DEVID;
+  if(mix)await storeSettled();                // a pedal still storing would miss it
   if(g1fam()){                          // the G1on stores what it is sent on that patch, and says when
     send([0xc0,i]); await sleep(150);
     const acked=await new Promise(res=>{const t=setTimeout(()=>{g1AckWaiter=null;res(false);},2000);
@@ -2762,6 +2766,7 @@ async function writeRaw(i,raw){              // write raw 146-byte dump, store t
     await sleep(150); return;
   }
   send(d); await sleep(160);                 // let the 146-byte write fully land + digest
+  if(mix){ mstReplay(await levelLive(),mix,mix); await sleep(60); }
   storeTo(i); await sleep(320);              // commit to flash before anything else touches MIDI
 }
 async function backupBank(){
@@ -2856,8 +2861,8 @@ async function libSwap(i,j){
   await waitIdle(3000);
   busy=true; busySince=performance.now();
   // Read both slots fresh (never the cache — stale would overwrite edits).
-  const ra=await readOnce(i,80,1600);
-  const rb=await readOnce(j,80,1600);
+  const ra=await readOnce(i,80,1600), ma=await mstMix();
+  const rb=await readOnce(j,80,1600), mb=await mstMix();
   if(!ra||!rb){
     busy=false;
     log(`swap aborted — couldn't re-read slot #${!ra?i+1:j+1} from the pedal; nothing was written`,"warn");
@@ -2866,7 +2871,7 @@ async function libSwap(i,j){
   const eq=(x,y)=>{ if(!x||!y||x.length!==y.length) return false;
     for(let k=5;k<145;k++) if(x[k]!==y[k]) return false; return true; };
   // ONE clean paced write each (no retry-flood), then verify byte-exact + report.
-  await writeRaw(i,rb); await writeRaw(j,ra);
+  await writeRaw(i,rb,mb); await writeRaw(j,ra,ma);
   const va=await readOnce(i,100,1800), vb=await readOnce(j,100,1800);
   libraryRaw[i]=va||rb; library[i]=decodePatch(libraryRaw[i]);
   libraryRaw[j]=vb||ra; library[j]=decodePatch(libraryRaw[j]);
@@ -2891,14 +2896,16 @@ async function libRename(i){
   // last saved state. For the CURRENT slot, take PE's own model as the base so
   // the edits survive the rename; only re-read when renaming some other slot.
   await sleep(80);                              // let any prior traffic drain
-  let raw;
+  let raw, mix;
   if(i===curProg && patch){
+    mix=await mstMix();
     soloEnd();
     patch.name=want;                            // encodePatch forces 7-bit + clears name collectors
     raw=encodePatch(patch, rawFromPedal);
     raw[3]=DEVID;
   }else{
     const fresh=await readOnce(i,80,1600);
+    mix=await mstMix();
     if(!fresh){ busy=false; log(`rename aborted — slot #${i+1} didn't respond; nothing written`,"warn"); await refreshCurrent(); return; }
     if(fresh.length===134){                   // a G1on: its name isn't where the MS-70CDR keeps it
       const g=g1Decode(fresh); g.name=clean; raw=g1Encode(g,fresh);
@@ -2910,7 +2917,7 @@ async function libRename(i){
     }
     raw[3]=DEVID;
   }
-  await writeRaw(i,raw);
+  await writeRaw(i,raw,mix);
   // Show what we WROTE straight away. The list used to update only if the
   // read-back arrived, so a timed-out confirmation left the OLD (often garbled)
   // name on screen -- renaming it back then looked like it did nothing, even
@@ -3094,6 +3101,7 @@ async function slotSwap(a,b){
   if(rawFromPedal&&rawFromPedal.length===146) rawFromPedal=swapNZBits(rawFromPedal,a,b);
   else if(rawFromPedal&&rawFromPedal.length===134){ if(a>4||b>4)return; rawFromPedal=g1SwapBlocks(rawFromPedal,a,b); }
   sendFullPatch(); render();
+  await mstAfterWrite();
   log(`swapped slot ${a+1} ⇄ ${b+1}`);
   await verifySlots(rawPatch, `swap ${a+1}⇄${b+1}`);
   await replayParams([a,b], "after swap");
@@ -4196,7 +4204,7 @@ async function storePatch(at,name=null){
   send(d); await sleep(60);
   // That write made a MIDISTOMP pedal load the mixer it has stored; the store keeps what plays, so what was
   // set here goes back in between.
-  if(mstOn()&&mstKnown){ mstReplay(); await sleep(60); }
+  if(mstOn()&&mstKnown){ await mstSendBack(); await sleep(60); }
   storeTo(at); curProg=at; sent=true;
   mstEdits.clear();
   log("stored patch "+n+" to flash");
@@ -4402,7 +4410,6 @@ const soloSlot=midiAction(async s=>{
   else{ soloKept={slot:s,on:soloKept?soloKept.on:patch.fx.map(f=>f[0])}; soloMute(patch); }
   render(); updateActionState();
   await waitIdle(2500); await materialize();
-  if(mstOn()&&mstEdits.size)mstReplay();         // a patch write makes MIDISTOMP load the routing it has stored
 });
 /* Stored | Edited: the pedal plays the patch as it is stored while the edits wait here, and back. Nothing is
    stored: both ways are a write of the edit buffer, like Undo. */
@@ -4422,6 +4429,7 @@ async function abGo(){
     const kept={bytes:mstKeep(encodePatch(patch,rawFromPedal)),
       mst:mstOn()&&mstVal?{val:{...mstVal},known:{...mstKnown},edits:new Map(mstEdits)}:null};
     abKept=kept;
+    mstDropEdits();                              // the pedal loads the routing it has stored
     await applyHistoryBytes(stored);
     updateActionState();
     return;
@@ -4432,7 +4440,7 @@ async function abGo(){
   if(mst&&mstOn()){
     updateActionState();                         // takes the dump's part of the routing first
     mstVal=mst.val; mstKnown=mst.known; mstEdits=mst.edits;
-    mstReplay(); mstDraw(); mstInspectorValues();
+    await mstSendBack(); mstDraw(); mstInspectorValues();
   }
   updateActionState();
 }
@@ -4596,8 +4604,9 @@ $("sendall").onclick=midiAction(sendFullPatch);
      block (raw MS_ROUTE), bits 0-1 the zone, bits 2-6 a 5-bit chunk of a 22-bit word
      (Input R ^ 100, Master R ^ 100, Output, Mute A, Mute B, Solo). Those are read
      from every dump. Mode, Send, the levels, Crossfade, Curve and Phase B live in
-     the pedal's record 50, which no USB message reads (MIDISTOMP PR #64): they show
-     as not read until set here. (Memory reads do reach them: levelLive, below.)
+     the pedal's record 50, which no USB message reads (MIDISTOMP PR #64): on
+     MIDISTOMP 2.0.5 they are read from its memory (mstReadLive), else they show as
+     not read until set here.
    - CC 85-101 set the mixer, 0-127 scaled as (value x max + 63) / 127; CC 82 taps
      the tempo. A zone moves by writing the dump back with only its two bits changed:
      the effect IDs and the name stay, so the patch keeps its record 50 entry. */
@@ -4699,6 +4708,7 @@ function mstReset(){mstVal={...MST_DEFAULT};mstKnown={};mstZones=null;mstRaw=nul
 function mstDropEdits(){
   for(const [k,v] of mstEdits){if(v===undefined){mstVal[k]=MST_DEFAULT[k];delete mstKnown[k];}else mstVal[k]=v;}
   mstEdits.clear();
+  if(levelRam()&&mstKnown)for(const k of MST_R50)delete mstKnown[k];   // read again, from memory
 }
 // Is there routing that only the edit buffer holds? `stored` is the dump of the stored patch, when it is known:
 // it carries the lanes, mutes, solo, Output and the R levels. An empty slot's lane means nothing.
@@ -4716,7 +4726,8 @@ const mstStereo=()=>mstPref("input","mono")==="stereo";
 const mstMax=k=>k==="mode"?(mstStereo()?3:1):MST[k].max;
 // The pedal's MIDI CHANNEL: OMNI takes any, so channel 1 is sent then.
 const mstChannel=()=>Math.max(0,(+mstPref("channel","0")||1)-1);
-function mstSend(cc,v){if(mstOn())send([0xb0|mstChannel(),cc,v&0x7f]);}
+var mstSentAt=0, mstSentWhen=-1e9;
+function mstSend(cc,v){if(mstOn()){mstSentAt++;mstSentWhen=performance.now();send([0xb0|mstChannel(),cc,v&0x7f]);}}
 // Sliders send at most every 40 ms while dragged, and always their last value.
 function mstSendSoon(cc,v){
   const t=mstTimers.get(cc);
@@ -4734,6 +4745,9 @@ function mstTap(){if(!mstOn())return;send([0xb0|mstChannel(),82,127]);send([0xb0
 function mstSet(k,t,{soon=false}={}){
   const max=mstMax(k), cc=mstValue(t,max), before=mstKnown[k]?mstVal[k]:undefined;
   mstVal[k]=mstSetting(cc,max);mstKnown[k]=true;
+  // The pedal takes the right side along, unless the two are apart (tried on an MS-70CDR)
+  if(k==="in"&&mstVal.mode!==2)mstVal.inR=mstVal.in;
+  if(k==="master"&&mstVal.out!==2)mstVal.mR=mstVal.master;
   if(MST_R50.includes(k)){
     if(!mstEdits.has(k)){if(mstVal[k]!==before)mstEdits.set(k,before);}
     else if(mstEdits.get(k)===mstVal[k])mstEdits.delete(k);
@@ -4744,13 +4758,35 @@ function mstSet(k,t,{soon=false}={}){
 }
 // A patch write makes the pedal load record 50 again: settings set here since the last Store go back,
 // so they are sent once more.
-function mstReplay(){for(const k of MST_R50)if(mstKnown[k])mstSend(MST[k].cc,mstValue(mstVal[k],mstMax(k)));}
+// `live`: what plays now, when it can be read. Only what differs is sent: not every value can be set by CC (128 steps
+// for 0-150), so one that is right already is left as it is. Input and Master set their right side too, which goes last.
+function mstReplay(live=null,want=mstVal,known=mstKnown){
+  const now=k=>live?live[MST_LIVE[k]]:null, linked=new Set();
+  const put=k=>{if(want[k]<=mstMax(k))mstSend(MST[k].cc,mstValue(want[k],mstMax(k)));};
+  for(const k of MST_R50)if(known[k]!==undefined&&now(k)!==want[k]){put(k);if(k==="in")linked.add("inR");if(k==="master")linked.add("mR");}
+  for(const k of ["inR","mR"])if(known[k]!==undefined&&(linked.has(k)||!live||now(k)!==want[k]))put(k);
+}
+async function mstSendBack(){
+  const generation=patchGeneration, live=levelRam()?await levelLive():null;
+  if(generation!==patchGeneration||!mstKnown)return;   // another patch meanwhile
+  mstReplay(live);
+  mstStale=false;
+}
+// Called after a write of the patch being edited. MIDISTOMP then loads the mixer it has stored for these effects in
+// this order: a switched slot lost a Crossfade set a moment ago, and a Parallel patch turned Serial when an effect
+// was added or two were swapped (seen on an MS-70CDR, 2026-12-26). It takes the settings right after the write.
+var mstStale=false;                              // a patch was written and the settings have not followed it yet
+const mstKey=()=>(curProg==null?"?":curProg)+"|"+(patch?patch.name:"");
+async function mstAfterWrite(){
+  if(mstOn()&&mstKnown&&mstKey()===mstPatchKey)await mstSendBack();   // else what is known is another patch's
+  else mstStale=false;
+}
 
 /* ---- loudness, read from the pedal's memory ----
    MIDISTOMP's MASTER pages measure what comes out of the pedal (LUFS), and the editor can read that and the
    mixer settings from memory. The addresses are those of 2.0.5 (asm/master/master.h, asm/mixer/chain.h), tried on
    an MS-70CDR 2026-12-26; another version is not asked. */
-const MST_RAM={"2.0.5":{open:0xc010a020,hist:0xc0114c80,live:0xc00f60e0,table:0xc0116000}};
+const MST_RAM={"2.0.5":{open:0xc010a020,hist:0xc0114c80,live:0xc00f60e0,table:0xc0116000,input:0xc00f60b0}};
 const LEVEL_BINS=704;
 const levelRam=()=>mstOn()&&DEVID===0x61?MST_RAM[PEDAL_ID.midistomp]||null:null;
 async function readRam(addr,len){
@@ -4767,6 +4803,45 @@ async function readRam(addr,len){
 async function levelLive(){
   const at=levelRam(), b=at&&await readRam(at.live,24);
   return b&&b[11]===77&&b[6]<=150?b:null;
+}
+// The mixer of the patch that plays, to go with it into another place or under another name; null when not readable
+async function mstMix(){
+  const live=levelRam()?await levelLive():null;
+  return live&&Object.fromEntries(Object.entries(MST_LIVE).map(([k,at])=>[k,live[at]]));
+}
+// The mixer of the patch that plays, taken from memory: what the dump does not carry (MST_R50) and PEDAL INPUT.
+// Asked shortly after every new dump, and again when the routing is looked at, since it can be turned on the pedal.
+const MST_LIVE={mode:0,send:1,in:2,ra:3,rb:4,xf:5,master:6,curve:7,ma:8,mb:9,phase:10,inR:18,mR:19};
+var mstReadTimer=0;
+function mstReadSoon(ms=150){
+  if(!levelRam())return;
+  clearTimeout(mstReadTimer);
+  mstReadTimer=setTimeout(mstReadLive,ms);
+}
+async function mstReadLive(){
+  mstReadTimer=0;
+  const at=levelRam();
+  if(!at||!mstVal)return;
+  if(midiActionActive||busy||syncing||memWaiter)return mstReadSoon(300);
+  if(mstStale){await mstAfterWrite();return mstReadSoon(200);}
+  const key=mstPatchKey, generation=patchGeneration, sent=mstSentAt;
+  const live=await levelLive(), input=live&&await readRam(at.input,1);
+  // Something was loaded or set while the answer was on its way: it may be of the time before
+  if(!live||!mstVal||key!==mstPatchKey||generation!==patchGeneration)return;
+  if(midiActionActive||busy||syncing||mstStale||sent!==mstSentAt)return mstReadSoon(300);
+  if(input&&input[0]<2&&(input[0]===1)!==mstStereo())mstSave("input",input[0]?"stereo":"mono");
+  for(const k of MST_R50){
+    const v=live[MST_LIVE[k]];
+    if(mstEdits.has(k)){                         // changed already: what it was before stays noted
+      if(performance.now()-mstSentWhen<300)continue;   // set here a moment ago, the pedal may not have it yet
+      if(mstEdits.get(k)===v)mstEdits.delete(k);
+    }else if(mstKnown[k]&&mstVal[k]!==v)mstEdits.set(k,mstVal[k]);   // turned on the pedal since the last look
+    mstVal[k]=v; mstKnown[k]=true;
+  }
+  for(const k of ["inR","mR"])mstVal[k]=live[MST_LIVE[k]];
+  if(mstBuilt){mstDraw();mstInspector();}
+  updateEditorHeading();
+  try{window.dispatchEvent(new Event("pe:mst"));}catch(_){}
 }
 // {open, hist}: whether a MASTER page is on the pedal's screen, and what it has counted for this patch
 async function levelRead(){
@@ -4804,7 +4879,7 @@ async function levelStore(i,want){
   let live=await levelLive();
   if(!live)return no("its mixer settings could not be read");
   if(live[20]===2)return no("its output is Split, with two Masters");
-  const master=levelReach(want);
+  const master=levelReach(want), mix=await mstMix();
   mstSend(MST.master.cc,mstValue(want,150)); await sleep(300);
   live=await levelLive();
   if(!live||live[6]!==master)return no("the pedal did not take the new Master");
@@ -4816,11 +4891,12 @@ async function levelStore(i,want){
   if(!after)return no("stored, but the pedal did not confirm it");
   if(levelDamage(kept,decodePatch(after))){
     busy=true; busySince=performance.now();
-    try{ await writeRaw(i,before); await storeSettled(); }finally{ busy=false; }
+    try{ await writeRaw(i,before,mix); await storeSettled(); }finally{ busy=false; }
     return no("it did not come back as it was, so the old one was written again");
   }
   libraryRaw[i]=after.slice(); library[i]=decodePatch(after); renderLibrary();
   const entry=await readRam(at.table+24+16*i,16);
+  if(curProg===i&&mstVal){mstVal.master=master;mstKnown.master=true;}
   return entry&&entry[10]===master?{ok:true,master}:no("the pedal did not keep the new Master");
 }
 
@@ -5101,7 +5177,7 @@ async function mstMove(s,z,{focus=false,pos=null}={}){
     dirty.clear();hasLocalEdits=true;editPatchGeneration=patchGeneration;   // the move itself is not stored yet
     await reread();
     await replayParams([0,1,2,3,4,5],"after moving an effect in the routing");
-    mstReplay();
+    await mstSendBack();
     const got=mstFromDump(rawFromPedal);
     if(got&&got.zones[at]===z)log(`routing: ${name(at)} → ${MST_ZONES[z]}${plan?" (effects reordered)":""}`);
     else banner(`The pedal kept that effect in ${got?MST_ZONES[got.zones[at]]:"its lane"}. Move it on the pedal (Effect Chain) instead, and tell us which firmware this is.`);
@@ -5201,14 +5277,15 @@ function mstSync(active){
   if(!on){if(mstPatchKey!==null){mstPatchKey=null;mstReset();}return;}
   if(!mstVal)mstReset();
   mstBuild();
-  const key=(curProg==null?"?":curProg)+"|"+(patch?patch.name:"");
+  const key=mstKey();
   if(key!==mstPatchKey){mstReset();mstPatchKey=key;}
   if(rawFromPedal!==mstRaw){
     mstRaw=rawFromPedal;
     const got=mstFromDump(rawFromPedal);
     if(got){mstZones=got.zones;for(const k of MST_DUMP){mstVal[k]=got[k];mstKnown[k]=true;}}
     mstDraw();mstInspectorValues();
-  }
+    mstReadSoon();
+  }else if(!mstReadTimer&&levelRam()&&MST_R50.some(k=>!mstKnown[k]))mstReadSoon();   // the pedal said what it is only now
   if(box){box.classList.toggle("busy",!!active);for(const el of box.querySelectorAll("select,input"))el.disabled=!!active;}
   try{window.dispatchEvent(new Event("pe:mst"));}catch(_){}
 }
@@ -5609,7 +5686,7 @@ async function turnAllSlotsOff(toggle){
     }else if(typeof slotsRemember==="function")slotsRemember(was);
     live.fx.forEach((f,s)=>{f[0]=next[s];});
     const outgoing=encodePatch(live,fresh);outgoing[3]=DEVID;
-    send(zx([0x50]));send(outgoing);await sleep(90);
+    send(zx([0x50]));send(outgoing);await sleep(90);await mstAfterWrite();
     const back=await readCurrent(80,1600);
     if(!back||generation!==patchGeneration)throw new Error("Could not verify all slots "+(back_on?"back on":"off")+". Re-read the pedal before retrying.");
     const got=decodePatch(back);
@@ -5653,6 +5730,7 @@ async function applyToPedal(){
       const off={...live,fx:live.fx.map((f,i)=>i===bs?[0].concat(f.slice(1)):f)};
       send(encodePatch(off,fresh));await sleep(bounceMs());send(d);await sleep(60);
     }else{ send(d);await sleep(40); }
+    await mstAfterWrite();
     const back=await readCurrent(80,1600);
     if(!back||generation!==patchGeneration)throw new Error("Could not verify Apply; edits retained for retry.");
     const got=decodePatch(back);

@@ -155,6 +155,19 @@ dated. Effects in [dist/](dist/) carry their own version in the file
 - **Uroboros' modes have names** in the editor: which of its three heads play, and
   whether the spring reverb is on, instead of a number from 0 to 100. The value chosen
   is the middle of each mode's stretch: near its edges the effect can play either mode.
+- **The routing a patch really has.** On an MS-70CDR with MIDISTOMP 2.0.5 the editor reads
+  Mode, Send, the levels, Crossfade, Curve and Phase B from the pedal, and Input Mono or
+  Stereo. A patch stored as Parallel is drawn as Parallel; until now the chain said Serial
+  until the mode was set by hand. What is turned on the pedal shows after a click on the
+  routing or a return to the window.
+- **Fix: mixer settings that were not saved yet stayed on the screen but left the sound.**
+  Switching a slot, Undo or another effect writes the patch, and MIDISTOMP then loads the
+  mixer it has stored. The settings are now sent again after it. Seen and checked on a pedal.
+- **Fix: a Parallel patch turned Serial when an effect was added or two were swapped.**
+  MIDISTOMP keeps the mixer for those effects in that order, and forgot it when they changed.
+- **Fix: renaming or moving a patch in Patches lost its mixer on the pedal.** Mode, Send, the
+  levels and Crossfade went back to their defaults, so a Parallel patch was stored as Serial.
+  They now go along, on MIDISTOMP 2.0.5, where the editor can read them.
 - **Solo on a slot.** The headphones in a slot's header, or the S key, play that effect
   alone; once more, and the others are back as they were, the ones that were off included.
   Knobs can be turned and effects tried meanwhile. It is no change to the patch: saving,
