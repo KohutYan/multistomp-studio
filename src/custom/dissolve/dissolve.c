@@ -37,19 +37,20 @@ DISSOLVE_CODE_SECTION(DISSOLVE_AUDIO_FUNC)
 #define ZDL_PTR(type, word) ((type)(uintptr_t)(word))
 
 #define DISSOLVE_MAGIC   0x44495356u   /* 'DISV' */
-#define DISSOLVE_VERSION 1u
+#define DISSOLVE_VERSION 2u
 
 #define DS_BUF        32768u           /* mono delay ring (power of 2) */
 #define DS_MASK       (DS_BUF - 1u)
 #define DS_CLEAR_STEP 4096u
 #define DS_DELAY      17640u           /* ~400 ms tap */
-#define DS_TAP_R      17070u           /* R tap slightly early -> width */
+#define DS_WIDTH      570u             /* R tap this much earlier -> width */
 #define DS_CHUNK      2048u            /* glitch/gate decision chunk (~46 ms) */
 #define DS_AP1        331u             /* diffusion allpass lengths (co-prime) */
 #define DS_AP2        743u
 #define DS_FB_MIN     0.30f
 #define DS_FB_SPAN    0.62f            /* Smear=1 -> fb 0.92 (soft-clipped) */
 #define DS_DAMP       0.30f            /* feedback high damping */
+#define DS_SEAM_K     0.98f            /* a reversed chunk's jump dies out in ~5 ms */
 
 typedef struct DissolveState {
     uint32_t magic;
@@ -66,6 +67,8 @@ typedef struct DissolveState {
     uint32_t ai1;
     uint32_t ai2;
     uint32_t rng;
+    float lastL, lastR;                /* the read head's last sample */
+    float seamL, seamR;                /* what is left of the jump at a reversed chunk's edge */
 
     float ap1[DS_AP1];
     float ap2[DS_AP2];
@@ -91,15 +94,6 @@ static inline uint32_t ds_rng(uint32_t r)
 }
 
 #define DS_RAND01(r) ((float)((r) >> 8) * 5.9604645e-8f)
-
-static inline float ds_read(const float *line, uint32_t wp, float d)
-{
-    int di = (int)d;
-    float fr = d - (float)di;
-    uint32_t idx0 = (wp - (uint32_t)di) & DS_MASK;
-    uint32_t idx1 = (idx0 - 1u) & DS_MASK;
-    return line[idx0] * (1.0f - fr) + line[idx1] * fr;
-}
 
 void DISSOLVE_AUDIO_FUNC(unsigned int *ctx)
 {
@@ -140,14 +134,8 @@ void DISSOLVE_AUDIO_FUNC(unsigned int *ctx)
         for (i = startWord; i < endWord; i++) w[i] = 0u;
         st->clearIndex = endWord << 2;
         if (endWord >= totalWords) {
-            st->writePos = 0u;
-            st->chunkPos = 0u;
+            /* the rest starts at the zero just written */
             st->gateOn = 1u;
-            st->readMode = 0u;
-            st->readOff = 0.0f;
-            st->lpFb = 0.0f;
-            st->ai1 = 0u;
-            st->ai2 = 0u;
             st->rng = 0x89ABCDFu;
             st->initialized = 1u;
         }
@@ -168,6 +156,7 @@ void DISSOLVE_AUDIO_FUNC(unsigned int *ctx)
     uint32_t gate = st->gateOn, mode = st->readMode;
     float roff = st->readOff, lpFb = st->lpFb;
     uint32_t a1 = st->ai1, a2 = st->ai2, rng = st->rng;
+    float lastL = st->lastL, lastR = st->lastR, seamL = st->seamL, seamR = st->seamR;
 
     int f;
     for (f = 0; f < 8; f++) {
@@ -176,7 +165,9 @@ void DISSOLVE_AUDIO_FUNC(unsigned int *ctx)
         float in = 0.5f * (inL + inR);
 
         /* per-chunk decisions: input gate + read mode */
+        uint32_t seam = 0u;
         if (cp == 0u) {
+            seam = mode & 1u;
             rng = ds_rng(rng);
             gate = (DS_RAND01(rng) < chance * 0.9f) ? 0u : 1u;
             rng = ds_rng(rng);
@@ -186,28 +177,33 @@ void DISSOLVE_AUDIO_FUNC(unsigned int *ctx)
             } else {
                 mode = 0u;
             }
-            roff = 0.0f;
+            roff = (mode == 1u) ? -(float)DS_CHUNK : 0.0f;
+            seam |= mode & 1u;         /* into or out of a reversed chunk */
         }
 
-        /* read head: normal tap, reversed chunk, or half-rate chunk */
-        float dL, dR;
-        if (mode == 1u) {              /* reverse inside the chunk window */
-            float back = (float)DS_CHUNK - roff;
-            dL = (float)DS_DELAY + back;
-            dR = (float)DS_TAP_R + back;
-            roff += 2.0f;              /* reverse relative to moving write head */
-            if (roff > (float)DS_CHUNK) roff = (float)DS_CHUNK;
-        } else if (mode == 2u) {       /* half-rate: octave down */
-            dL = (float)DS_DELAY + roff;
-            dR = (float)DS_TAP_R + roff;
-            roff += 0.5f;              /* falls behind the write head at 1/2x */
-        } else {
-            dL = (float)DS_DELAY;
-            dR = (float)DS_TAP_R;
-        }
+        /* read head: how far behind the write head. Standing still plays as recorded,
+         * falling back half a sample a sample plays an octave down, and two samples a
+         * sample (one for the write head moving on, one to go back) plays backwards:
+         * the same stretch, from its end to its start. */
+        float d = (float)DS_DELAY + roff;
+        int di = (int)d;
+        float fr = d - (float)di;
+        roff += (mode == 1u) ? 2.0f : ((mode == 2u) ? 0.5f : 0.0f);
 
-        float outL = ds_read(st->line, wp, dL);
-        float outR = ds_read(st->line, wp, dR);
+        /* the right side reads the same way, DS_WIDTH closer */
+        uint32_t rp = wp - (uint32_t)di;
+        float outL = st->line[rp & DS_MASK] * (1.0f - fr) + st->line[(rp - 1u) & DS_MASK] * fr;
+        rp += DS_WIDTH;
+        float outR = st->line[rp & DS_MASK] * (1.0f - fr) + st->line[(rp - 1u) & DS_MASK] * fr;
+
+        /* a reversed chunk starts and ends away from where the sound was: carry on
+         * from there and let the difference die out, or both edges click */
+        if (cp == 0u) {
+            seamL = seam ? lastL - outL : 0.0f;
+            seamR = seam ? lastR - outR : 0.0f;
+        }
+        lastL = outL = outL + seamL;  seamL *= DS_SEAM_K;
+        lastR = outR = outR + seamR;  seamR *= DS_SEAM_K;
         float mono = 0.5f * (outL + outR);
 
         /* feedback: damp -> diffuse (2 allpasses) -> soft clip -> line */
@@ -241,4 +237,5 @@ void DISSOLVE_AUDIO_FUNC(unsigned int *ctx)
     st->ai1 = a1;
     st->ai2 = a2;
     st->rng = rng;
+    st->lastL = lastL; st->lastR = lastR; st->seamL = seamL; st->seamR = seamR;
 }

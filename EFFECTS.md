@@ -64,7 +64,7 @@ A tempo-locked tape echo with flutter, wow, head wear, drive and a spring tail. 
 
 ### Dissolve
 
-A glitch delay after the OBNE Parting: chunks of what you play go missing, smear into a wash, race past or drop an octave.
+A glitch delay after the OBNE Parting: chunks of what you play go missing, smear into a wash, flip backwards or drop an octave.
 
 <sub>Chance, Smear, Glitch, Mix</sub>
 

@@ -199,9 +199,15 @@
    "name": "Dissolve",
    "gid": 8,
    "fxid": 461,
-   "version": "2.00",
+   "version": "2.01",
    "bytes": 8050,
-   "sha256": "53be6d443b17550761bb3beababf96565270e259475751fb8e715190d889cce9"
+   "sha256": "c3c64aec42511b0642776d95f2e236e3a32efe3b2f1e6106766d4981d764e4ae",
+   "changes": [
+    {
+     "version": "2.01",
+     "text": "Glitch plays chunks backwards, as it was meant to; they used to race past at triple speed. With Glitch at 0 nothing changed."
+    }
+   ]
   },
   {
    "file": "Droplets.ZDL",

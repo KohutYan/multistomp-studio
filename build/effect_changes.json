@@ -87,6 +87,12 @@
     "text": "Its screen redraws less often on Zoom's own firmware too, so the pedal's buttons keep answering. Same sound."
    }
   ],
+  "Dissolve": [
+   {
+    "version": "2.01",
+    "text": "Glitch plays chunks backwards, as it was meant to; they used to race past at triple speed. With Glitch at 0 nothing changed."
+   }
+  ],
   "Droplets": [
    {
     "version": "0.05",

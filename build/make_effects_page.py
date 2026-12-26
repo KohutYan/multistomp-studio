@@ -27,7 +27,7 @@ OURS = {
     "Hydra": ("Two extra playheads on one delay: a double-time ghost an octave up and a half-time drag an octave down, locked to tempo. Built for drums.", None, None),
     "Mangle": ("A delay with three blendable mutations on every repeat: crush, tremolo and an octave-down shimmer. All three at 0 is a clean delay.", None, None),
     "Spool": ("A tempo-locked tape echo with flutter, wow, head wear, drive and a spring tail. Feed self-oscillates above about 90.", None, None),
-    "Dissolve": ("A glitch delay after the OBNE Parting: chunks of what you play go missing, smear into a wash, race past or drop an octave.", None, None),
+    "Dissolve": ("A glitch delay after the OBNE Parting: chunks of what you play go missing, smear into a wash, flip backwards or drop an octave.", None, None),
     "Chopdly": ("A delay that chops what it recorded: every repeat replays the last cycle cut into 1-16 chops (or at your notes), rearranged, reversed, pitched and stretched, and the repeats get re-chopped.", "src/custom/chopdly/README.md", None),
     "Droplets": ("A granular delay: short grains sprayed from the last 2.5 s, with pitch steps and patterns, scan, randomness and feedback. Feedback at 100 freezes the buffer.", "src/custom/droplets/README.md", None),
     "Gyre": ("A loop that keeps spiralling under your playing: Rise climbs or sinks it on each pass, and with Decay at 0 it takes about a minute to fade.", None, None),

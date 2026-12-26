@@ -7,6 +7,11 @@ dated. Effects in [dist/](dist/) carry their own version in the file
 ## Unreleased
 
 ### Effects
+- **Dissolve 2.01: its reversed chunks play backwards.** The read head moved the wrong
+  way, so half of what Glitch touched raced past forward at triple speed. It now plays
+  the same stretch from its end to its start, and the edges of such a chunk no longer
+  click. With Glitch at 0 the sound is bit for bit the same. Compared on the pedal's own
+  machine code in an emulator, not on a pedal yet.
 - **Rooms 2.01: Freq at 100 with Depth at 0 or 1 no longer breaks the sound.** The
   filter behind Peak and Gong was unstable at just those settings and ran away to
   not-a-number, which spoiled every mode but Gong and lasted after Freq was turned back.
@@ -163,10 +168,9 @@ dated. Effects in [dist/](dist/) carry their own version in the file
   the pedal's words (`Seri`, `Para`, `STR`), frequencies are in Hz. Read from the effects'
   own code for the MS-70CDR, this project's effects and the Matujuice pack, 750 of Zoom's
   knobs compared at every position. What is stored and sent has not changed.
-- **Five library cards corrected.** Measuring the effects for the texts above showed that
+- **Four library cards corrected.** Measuring the effects for the texts above showed that
   their cards promised too much: Gyre's loop fades over about a minute even with Decay at
-  0, Howl always fades, Dissolve plays nothing backwards, GenLoss has no head bump, and
-  Corrupt's third voice is an octave up.
+  0, Howl always fades, GenLoss has no head bump, and Corrupt's third voice is an octave up.
 - **The mouse wheel only scrolls the list of knobs.** Over a list of modes it changed the
   mode that happened to be under the pointer, and over a knob in the six-slot view it
   turned the knob.

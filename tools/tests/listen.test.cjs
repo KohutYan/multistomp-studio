@@ -72,3 +72,23 @@ test('no two knobs at their ends break an effect', () => {
   }
   assert.deepEqual(broken, []);
 });
+
+// 2.00 ran them forward at triple speed. A rising ramp goes in, so the slope of the echo is the speed of the read head.
+test("Dissolve's reversed chunks play backwards", () => {
+  const x = new WebAssembly.Instance(new WebAssembly.Module(fs.readFileSync(path.join(TOOLS, 'listen', effects.Dissolve.file)))).exports;
+  x.listen_start();
+  new Float32Array(x.memory.buffer, x.listen_params(), 64).set([0, 0, 1, 1], 5);          // Glitch and Mix at 100
+  const side = new Float32Array(x.memory.buffer, x.listen_memory(), 8), other = new Float32Array(x.memory.buffer, x.listen_memory() + 4096, 8);
+  const speeds = {};
+  let last = 0;
+  for (let i = 0; i < 34000; i += 8) {
+    for (let k = 0; k < 8; k++) side[k] = other[k] = (i + k) * 1e-6;
+    x.listen_run(8);
+    for (let k = 0; k < 8; k++) {
+      const s = Math.round((side[k] - last) / 1e-7) / 10;
+      if (i > 21000) speeds[s] = (speeds[s] || 0) + 1;
+      last = side[k];
+    }
+  }
+  assert.ok(speeds[-1] > 1000 && speeds[0.5] > 1000 && !(speeds[3] > 50), JSON.stringify(speeds).slice(0, 300));
+});
