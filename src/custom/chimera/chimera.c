@@ -73,7 +73,7 @@ extern unsigned int _Fx_DLY_Chimera_Info[];     /* imageInfo: the linker's symbo
 #define ZDL_PTR(type, word) ((type)(uintptr_t)(word))
 
 #define TH_MAGIC   0x54485254u        /* 'THRT' */
-#define TH_VERSION 2u                 /* 2: coefficient scratch in the state */
+#define TH_VERSION 3u                 /* 3: the mouth glides to a new Move, and its gain with it */
 #define TH_FXID    418u
 #define TH_FS      44100.0f
 
@@ -125,6 +125,9 @@ typedef struct ThState {
     float yPrev;                      /* last radiated flow, for its derivative */
     float lna[TH_NT];                 /* the shape now, log area (smoothed) */
     float av;                         /* palate opening now, cm^2 */
+    float outG;                       /* the output gain, on its way */
+    int   mvNow;                      /* the Move that plays; -1: none yet */
+    float mvG, mvV, mvO;              /* after a new one: how much of where the mouth was is left */
     float kN[TH_NT], kB[TH_NT], kD[TH_NT];   /* per-section steps: node; branch u' = kD u + kB dp */
     float kNn[TH_NN], kBn[TH_NN], kDn[TH_NN];
     float kBv, kDv, kR, kL, kRn, kLn, kI, kIn;   /* kI: 1 / (1 + kN (kR + kL)) at the lips / nostrils */
@@ -291,6 +294,9 @@ void CHIMERA_AUDIO_FUNC(th_word *ctx)
         for (k = 0; k < TH_NN; k++) st->pn[k] = st->un[k] = 0.0f;
         st->uv = st->uL = st->uLn = st->yPrev = 0.0f;
         st->av = 0.0f;
+        st->outG = 0.0f;
+        st->mvNow = -1;
+        st->mvG = st->mvV = st->mvO = 0.0f;
         st->updHalf = 0u; st->nasLeft = 0u;
         st->env = 0.0f; st->pk = 0.05f;
         st->nLp = st->dcX = st->dcY = 0.0f;
@@ -345,6 +351,17 @@ void CHIMERA_AUDIO_FUNC(th_word *ctx)
         if (vPos > 3.999f) vPos = 3.999f;
         if (oPos < 0.0f) oPos = 0.0f;
         if (oPos > 1.0f) oPos = 1.0f;
+        /* a new Move starts elsewhere: the mouth goes there in 40 ms, not at once */
+        if (st->mvNow >= 0 && st->mvNow != moveI) st->mvG = 1.0f;
+        st->mvNow = moveI;
+        if (st->mvG > 0.0f) {
+            vPos += (st->mvV - vPos) * st->mvG;
+            oPos += (st->mvO - oPos) * st->mvG;
+            st->mvG = st->mvG > 0.0045f ? st->mvG - 0.0045f : 0.0f;
+        } else {
+            st->mvV = vPos;
+            st->mvO = oPos;
+        }
     }
 
     /* --- the shape: morph the vowels, open or close the front, glide --- */
@@ -434,7 +451,10 @@ void CHIMERA_AUDIO_FUNC(th_word *ctx)
         int vi = (int)vPos;
         float fr2 = vPos - (float)vi;
         outG = (TH_VGAIN[vi] + (TH_VGAIN[vi + 1] - TH_VGAIN[vi]) * fr2) * (TH_GOUT * TH_FS);
+        if (st->outG == 0.0f) st->outG = outG;    /* first callback */
     }
+    /* the mouth glides to a new shape, and so does the gain that goes with it: a new Move clicked */
+    float og = st->outG, ogStep = (outG - og) * 0.01f;
     float g = 1.0f + 24.0f * buzz * buzz;             /* drive into the clipper, x1 .. x25 */
     float gComp;                                       /* g^-0.875: quiet playing comes out near unity */
     {
@@ -511,7 +531,8 @@ void CHIMERA_AUDIO_FUNC(th_word *ctx)
         }
 
         float yr = ur + urn;
-        float y = (yr - yPrev) * outG;
+        og += ogStep;
+        float y = (yr - yPrev) * og;
         yPrev = yr;
         dcY = y - dcX + 0.9993f * dcY;               /* DC out */
         dcX = y;
@@ -524,7 +545,7 @@ void CHIMERA_AUDIO_FUNC(th_word *ctx)
     if (env > pk) pk = env; else pk += (env - pk) * 0.0015f;
     if (pk < 0.02f) pk = 0.02f;
     st->env = env; st->pk = pk;
-    st->uL = uL; st->uLn = uLn; st->yPrev = yPrev; st->dcX = dcX; st->dcY = dcY; st->nLp = nLp;
+    st->uL = uL; st->uLn = uLn; st->yPrev = yPrev; st->dcX = dcX; st->dcY = dcY; st->nLp = nLp; st->outG = og;
     st->rng = rng;
     if (st->nasLeft > 8u) st->nasLeft -= 8u; else st->nasLeft = 0u;
     if (!nose) { for (k = 0; k < TH_NN; k++) st->pn[k] = st->un[k] = 0.0f; uLn = 0.0f; st->uLn = 0.0f; }

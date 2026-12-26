@@ -2159,7 +2159,8 @@
     spool(g, q, v, t, C, dt) {
       const s = v.s, T = tones(C), col = (a, c) => css(lerp3(T.bg, c, clamp(a)));
       if (!s.init) { s.init = 1; s.r = rng(v.e.id || 113); s.marks = []; s.next = 0.2; s.rot = 0; s.spr = 0; }
-      const divi = Math.min(5, Math.floor(q.raw(/^div$/i, 67) / 16.7));
+      const divs = ((v.e.params || []).find(p => /^div$/i.test(p.name)) || {}).choices, dRaw = q.raw(/^div$/i, 4);
+      const divi = divs ? Math.max(0, divs.findIndex(c => dRaw >= c.from && dRaw <= c.to)) : Math.min(5, dRaw | 0);
       const delay = syncTimeSec(q, [0.25, 1 / 3, 0.5, 0.75, 1, 1.5][divi], 10).sec, feed = q(/^feed$/i, 0.35), flut = q(/^flutter$/i, 0.35), wow = q(/^wow$/i, 0.25);
       const wear = q(/^wear$/i, 0.55), drive = q(R.drive, 0.35), spring = q(/^spring$/i, 0), mix = q(R.mix, 0.35);
       const RL = [52, 50], RR = [204, 50], rad = 26, recX = 92, playX = 92 + 40 + 60 * Math.min(1, delay / 0.75), tapeY = 96;

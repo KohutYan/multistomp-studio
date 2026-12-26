@@ -65,7 +65,7 @@ HYDRA_CODE_SECTION(HYDRA_AUDIO_FUNC)
 #define ZDL_PTR(type, word) ((type)(uintptr_t)(word))
 
 #define HY_MAGIC   0x48594452u   /* 'HYDR' */
-#define HY_VERSION 1u
+#define HY_VERSION 2u         /* 2: the window that plays */
 
 /* 131072 frames = 512 KB, ~2.97 s. The 0.5x head lags up to 1.5 windows, so
  * the ring is 4x the largest window -- comfortable margin. */
@@ -99,6 +99,7 @@ typedef struct HydraState {
     float fastPos, slowPos;
     int32_t grainT;
     float lp;
+    int32_t window;              /* the window that plays; a new one starts at a seam */
 } HydraState;
 
 HYDRA_ALWAYS_INLINE(hy_soft)
@@ -160,6 +161,7 @@ void HYDRA_AUDIO_FUNC(unsigned int *ctx)
         st->slowPos = 0.0f;
         st->grainT = 0;
         st->lp = 0.0f;
+        st->window = 0;
         uint32_t i;
         for (i = 0u; i < HY_BUF; i++) buf[i] = 0.0f;
         st->initialized = 1u;
@@ -174,11 +176,16 @@ void HYDRA_AUDIO_FUNC(unsigned int *ctx)
     float tone = zoom_param_norm01(params[HYDRA_TONE_SLOT],  HYDRA_TONE_DEFAULT_NORM);
     float mix  = zoom_param_norm01(params[HYDRA_MIX_SLOT],   HYDRA_MIX_DEFAULT_NORM);
 
+    /* Div: the knob's eight steps, stored as step / 100. Above them a value from
+     * before 1.02, when the eight were spread over 0-100. */
+    int div = (int)(dv * 100.0f + 0.5f);
+    if (div > 7) div = (int)(dv * 8.0f + 0.5f);
+
     int32_t W;
     if (timeRaw >= ZOOM_TIME_RAW_MS_START) {
         int winMs = zoom_time_raw_to_ms(timeRaw, HY_START_MS);
         W = (int32_t)((float)winMs * 44.1f + 0.5f);
-    } else if (dv < 0.0625f) {
+    } else if (div < 1) {
         W = HY_WIN_MIN;                          /* Grain: free-running */
     } else {
         float bpm = (timeRaw == ZOOM_TIME_RAW_SYNC)
@@ -196,18 +203,33 @@ void HYDRA_AUDIO_FUNC(unsigned int *ctx)
 
         /* if/else, never switch: a jump table is unreachable in a ZDL. */
         float divMul;
-        if      (dv < 0.1875f) divMul = 0.125f;              /* 1/32         */
-        else if (dv < 0.3125f) divMul = 0.1666667f;          /* 1/16 triplet */
-        else if (dv < 0.4375f) divMul = 0.25f;               /* 1/16         */
-        else if (dv < 0.5625f) divMul = 0.3333333f;          /* 1/8 triplet  */
-        else if (dv < 0.6875f) divMul = 0.5f;                /* 1/8          */
-        else if (dv < 0.8125f) divMul = 0.75f;               /* dotted 1/8   */
+        if      (div < 2) divMul = 0.125f;              /* 1/32         */
+        else if (div < 3) divMul = 0.1666667f;          /* 1/16 triplet */
+        else if (div < 4) divMul = 0.25f;               /* 1/16         */
+        else if (div < 5) divMul = 0.3333333f;          /* 1/8 triplet  */
+        else if (div < 6) divMul = 0.5f;                /* 1/8          */
+        else if (div < 7) divMul = 0.75f;               /* dotted 1/8   */
         else                   divMul = 1.0f;                /* 1/4          */
 
         W = (int32_t)(quarter * divMul);
     }
     if (W < HY_WIN_MIN) W = HY_WIN_MIN;
     else if (W > HY_WIN_MAX) W = HY_WIN_MAX;
+
+    /* A new window used to cut the playing one wherever it was, with a click. Now the
+     * playing one closes with its usual seam fade, and the next has the new length. A
+     * small change (a clock that breathes) waits for the seam that comes anyway. */
+    int32_t wNext = W;
+    if (st->window == 0) st->window = W;
+    W = st->window;
+    {
+        int32_t d = wNext - W;
+        if (d < 0) d = -d;
+        if (d * 16 > W) {
+            int32_t close = (st->grainT < HY_FADE ? HY_FADE : st->grainT) + HY_FADE;
+            if (W > close) W = close;
+        }
+    }
 
     float lpCoef = 0.02f + tone * 0.55f;
 
@@ -227,6 +249,7 @@ void HYDRA_AUDIO_FUNC(unsigned int *ctx)
 
         if (gt >= W) {                      /* re-trigger both heads one window back */
             gt = 0;
+            W = wNext;
             float start = hy_wrap((float)(int32_t)wp - (float)W);
             fastPos = start;
             slowPos = start;
@@ -266,6 +289,7 @@ void HYDRA_AUDIO_FUNC(unsigned int *ctx)
     st->fastPos = fastPos;
     st->slowPos = slowPos;
     st->grainT = gt;
+    st->window = W;
     st->lp = lp;
 }
 

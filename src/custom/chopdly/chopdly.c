@@ -85,7 +85,7 @@ extern unsigned int _Fx_DLY_Chopdly_Info[];   /* imageInfo: the linker's symbol 
 #define ZDL_PTR(type, word) ((type)(uintptr_t)(word))
 
 #define CD_MAGIC   0x43484F50u        /* 'CHOP' */
-#define CD_VERSION 8u
+#define CD_VERSION 9u
 #define CD_FXID    947u
 
 #define CD_RING       262144u         /* int16 ring, 512 KB, ~5.9 s */
@@ -103,6 +103,8 @@ extern unsigned int _Fx_DLY_Chopdly_Info[];   /* imageInfo: the linker's symbol 
 #define CD_QWIN       1024u           /* look this far before an attack (~23 ms) for the cut */
 #define CD_FB_MAX     0.95f
 #define CD_S2F        (1.0f / 32768.0f)
+#define CD_SWITCH     512u            /* ~12 ms: grains fading on or off */
+#define CD_SWITCH_INV 0.001953125f
 #define CD_GRAIN      2048u           /* stretch grain, ~46 ms (power of 2) */
 #define CD_GHALF      1024u
 #define CD_GHALF_INV  (1.0f / 1024.0f)
@@ -141,6 +143,8 @@ typedef struct ChopState {
     float    gA, gB;                  /* stretch grain start positions */
     uint32_t gph;                     /* stretch grain phase, 0..CD_GRAIN-1 */
     uint32_t fresh;                   /* slot just started: seed the grains */
+    int      strNow;                  /* the Stretch step that plays; -1: none yet */
+    float    swG, cG;                 /* fade-in after grains go on or off; the chop's gain now */
 
     float    envF, envS;              /* attack detector */
     uint32_t hold;
@@ -248,6 +252,14 @@ static inline uint32_t cd_hash(uint32_t h)
     return h;
 }
 
+/* Stretch: source speed S. Step 4 = off (plain read, no grains). */
+CD_INLINE(cd_speed)
+static inline float cd_speed(int step)
+{
+    return step == 0 ? 0.25f : step == 1 ? 0.33333334f : step == 2 ? 0.5f
+         : step == 3 ? 0.75f : step == 5 ? 1.5f : step == 6 ? 2.0f : 1.0f;
+}
+
 /* The chop that just ended keeps playing as the tail: from where it would
  * read next, at its step, fading from its gain at the slot edge to 0 over
  * ovOut samples (Glide 0: none). */
@@ -343,6 +355,9 @@ void CHOPDLY_AUDIO_FUNC(cd_word *ctx)
         st->gB = 0.0f;
         st->gph = 0u;
         st->fresh = 1u;
+        st->strNow = -1;
+        st->swG = 1.0f;
+        st->cG = 0.0f;
         st->envF = 0.0f;
         st->envS = 0.0f;
         st->hold = 0u;
@@ -396,9 +411,24 @@ void CHOPDLY_AUDIO_FUNC(cd_word *ctx)
     st->gl = glide;
 
     /* Stretch: source speed S. Step 4 = off (plain read, no grains). */
-    int stretchOn = strI != 4;
-    float S = strI == 0 ? 0.25f : strI == 1 ? 0.33333334f : strI == 2 ? 0.5f
-            : strI == 3 ? 0.75f : strI == 5 ? 1.5f : strI == 6 ? 2.0f : 1.0f;
+    int strTo = strI;
+    if (st->strNow < 0 || (st->strNow != 4) == (strTo != 4)) st->strNow = strTo;
+    else if (!st->tLeft && st->swG >= 1.0f && st->slotEnd > st->cyc + 2u * CD_SWITCH) {
+        /* grains on or off in the middle of a chop: another place on the tape. What
+         * plays carries on as the tail and fades out while the new read fades in.
+         * Close to the end of a chop it waits for the next one (below). */
+        st->tSeg = st->cSeg;
+        st->tA = st->cA; st->tB = st->cB; st->tWa = st->cWa; st->tWb = st->cWb;
+        st->tStep = st->cStep;
+        st->tGain = st->cG;
+        st->tDec = st->cG * CD_SWITCH_INV;
+        st->tLeft = CD_SWITCH;
+        st->swG = 0.0f;
+        st->fresh = 1u;
+        st->strNow = strTo;
+    }
+    int stretchOn = st->strNow != 4;
+    float S = cd_speed(st->strNow);
 
     uint32_t wp = st->wp, cyc = st->cyc;
     float envF = st->envF, envS = st->envS, lim = st->lim;
@@ -595,7 +625,14 @@ void CHOPDLY_AUDIO_FUNC(cd_word *ctx)
             fprintf(stderr, "\n");
 #endif
         }
-        while (cyc >= st->slotEnd && st->k + 1u < st->n) { cd_tail(st); st->k++; cd_slot(st); }
+        while (cyc >= st->slotEnd && st->k + 1u < st->n) {
+            cd_tail(st); st->k++; cd_slot(st);
+            if (st->strNow != strTo) {       /* a chop starts: it can start with the new Stretch */
+                st->strNow = strTo;
+                stretchOn = strTo != 4;
+                S = cd_speed(strTo);
+            }
+        }
 
         /* --- read the chop that plays in this slot --- */
         float o = (float)(int)(cyc - st->slotStart);
@@ -646,6 +683,8 @@ void CHOPDLY_AUDIO_FUNC(cd_word *ctx)
         float g1 = o * st->rIn, g2 = (L + st->ovOut - o) * st->rOut;
         float g = g1 < g2 ? g1 : g2;
         if (g > 1.0f) g = 1.0f;
+        if (st->swG < 1.0f) { st->swG += CD_SWITCH_INV; g *= st->swG; }
+        st->cG = g;
         float wet = smp * g;
         if (st->tLeft) {              /* the chop before, fading out under this one */
             st->tLeft--;

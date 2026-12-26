@@ -223,6 +223,11 @@ void SPIRAL_AUDIO_FUNC(unsigned int *ctx)
     float on = zoom_param_norm01(params[SPIRAL_TONE_SLOT],   SPIRAL_TONE_DEFAULT_NORM);
     float mix = zoom_param_norm01(params[SPIRAL_MIX_SLOT],   SPIRAL_MIX_DEFAULT_NORM);
 
+    /* Div: the knob's eight steps, stored as step / 100. Above them a value from
+     * before 1.02, when the eight were spread over 0-100. */
+    int div = (int)(dv * 100.0f + 0.5f);
+    if (div > 7) div = (int)(dv * 8.0f);
+
     int32_t D;
     if (timeRaw >= ZOOM_TIME_RAW_MS_START) {
         int delayMs = zoom_time_raw_to_ms(timeRaw, SP_START_MS);
@@ -244,13 +249,13 @@ void SPIRAL_AUDIO_FUNC(unsigned int *ctx)
         /* Division ladder. if/else, never switch: a jump table is unreachable in a
          * ZDL and hard-freezes the DSP. */
         float divMul;
-        if      (dv < 0.125f) divMul = 0.125f;                  /* 1/32          */
-        else if (dv < 0.250f) divMul = 0.1666667f;              /* 1/16 triplet  */
-        else if (dv < 0.375f) divMul = 0.25f;                   /* 1/16          */
-        else if (dv < 0.500f) divMul = 0.3333333f;              /* 1/8 triplet   */
-        else if (dv < 0.625f) divMul = 0.5f;                    /* 1/8           */
-        else if (dv < 0.750f) divMul = 0.75f;                   /* dotted 1/8    */
-        else if (dv < 0.875f) divMul = 1.0f;                    /* 1/4           */
+        if      (div < 1) divMul = 0.125f;                  /* 1/32          */
+        else if (div < 2) divMul = 0.1666667f;              /* 1/16 triplet  */
+        else if (div < 3) divMul = 0.25f;                   /* 1/16          */
+        else if (div < 4) divMul = 0.3333333f;              /* 1/8 triplet   */
+        else if (div < 5) divMul = 0.5f;                    /* 1/8           */
+        else if (div < 6) divMul = 0.75f;                   /* dotted 1/8    */
+        else if (div < 7) divMul = 1.0f;                    /* 1/4           */
         else                  divMul = 1.5f;                    /* dotted 1/4    */
 
         D = (int32_t)(quarter * divMul);

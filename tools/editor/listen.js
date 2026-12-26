@@ -42,7 +42,15 @@
       playing = null; // {ctx, node, source}
     const say = text => ($("listenNote").textContent = text || "");
     const rowParam = node => (node.closest && node.closest(".listen-row") ? node.closest(".listen-row")._param : null);
-    const drawHelp = S.helpLine ? S.helpLine($("listenHelp"), $("listenKnobs"), rowParam, () => effect) : () => {};
+    const drawHelp = S.helpLine
+      ? S.helpLine(
+          $("listenHelp"),
+          $("listenKnobs"),
+          rowParam,
+          () => effect,
+          () => knobs
+        )
+      : () => {};
     const send = (index, value) => playing && playing.node && playing.node.port.postMessage({ index, value });
 
     function stop() {

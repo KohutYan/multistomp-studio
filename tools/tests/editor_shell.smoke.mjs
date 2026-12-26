@@ -687,6 +687,23 @@ export default async function smoke() {
           knob("RateA").querySelector(".kl").title
         );
         q("#toggleViewBtn").click();
+        // Rooms: the words follow its mode
+        const rooms = Object.values(BYID).find(x => x.name === "Rooms");
+        patch.fx[0] = [1, rooms.id, 0, 55, 45, 45, 50, 0, 0, 0, 0];
+        render();
+        await wait(150);
+        const words = () => qa("#slots .slot")[0].querySelector(".knob-help").textContent;
+        check("an effect with modes says which it is in", /^Rooms: Room\s*The plain reverb/.test(words()), words());
+        const now = qa("#slots .slot")[0],
+          row = name => [...now.querySelectorAll(".knob")].find(w => w.querySelector(".kl").textContent === name);
+        row("Mode").querySelector("select").value = "3";
+        row("Mode")
+          .querySelector("select")
+          .dispatchEvent(new Event("change", { bubbles: true }));
+        await wait(50);
+        check("choosing another says what that one is", /cut off as your note fades/.test(words()), words());
+        point(row("Depth").querySelector(".kslider"), "pointerover");
+        check("and its knobs have their own words there", /^Threshold/.test(words()), words());
         patch.fx.splice(0, kept.length, ...kept);
         render();
         await wait(100);

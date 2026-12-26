@@ -11,15 +11,15 @@
   },
   "Carillon": {
    "file": "carillon.wasm",
-   "source": "aa4003f7e0dac372"
+   "source": "a18dcfbdc56e6f33"
   },
   "Chimera": {
    "file": "chimera.wasm",
-   "source": "5293764cab1a54e2"
+   "source": "e1c47c8a99d21ef1"
   },
   "Chopdly": {
    "file": "chopdly.wasm",
-   "source": "0046611de8a93713"
+   "source": "504bf3e3942e9614"
   },
   "Cloud": {
    "file": "cloud.wasm",
@@ -31,7 +31,7 @@
   },
   "Deform": {
    "file": "deform.wasm",
-   "source": "dda3d1b723bc4bbe"
+   "source": "b2f405c2ac72cd74"
   },
   "Dissolve": {
    "file": "dissolve.wasm",
@@ -75,7 +75,7 @@
   },
   "Hydra": {
    "file": "hydra.wasm",
-   "source": "8e842fafdca3dc11"
+   "source": "920af4c7267d1d94"
   },
   "Klang": {
    "file": "klang.wasm",
@@ -83,7 +83,7 @@
   },
   "Mangle": {
    "file": "mangle.wasm",
-   "source": "e52e8be19da0374a"
+   "source": "838929de4d9cb0a5"
   },
   "Microlm": {
    "file": "microlm.wasm",
@@ -91,7 +91,7 @@
   },
   "Osc": {
    "file": "osc.wasm",
-   "source": "6be22fdcc59bfe66"
+   "source": "aacd06a7038455fd"
   },
   "Oxide": {
    "file": "oxide.wasm",
@@ -99,11 +99,11 @@
   },
   "Rewire": {
    "file": "rewire.wasm",
-   "source": "37395da707cf52ca"
+   "source": "4dc94f4e9b20acfc"
   },
   "Rooms": {
    "file": "rooms.wasm",
-   "source": "1b56fa5b345f7e12"
+   "source": "684ecf657ff7367d"
   },
   "Scorch": {
    "file": "scorch.wasm",
@@ -115,11 +115,11 @@
   },
   "Spiral": {
    "file": "spiral.wasm",
-   "source": "9d809757fd1377db"
+   "source": "d2caefe570dcba48"
   },
   "Spool": {
    "file": "spool.wasm",
-   "source": "1b216d2eed5f7094"
+   "source": "6bf8459c64ca9f03"
   },
   "Stasis": {
    "file": "stasis.wasm",
@@ -131,7 +131,7 @@
   },
   "Tonic": {
    "file": "tonic.wasm",
-   "source": "260a36585800e1b8"
+   "source": "a1761e610ae9a3a3"
   }
  }
 }

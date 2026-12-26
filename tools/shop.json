@@ -38,7 +38,7 @@
    "group": "Delays and loopers",
    "text": "A delay that chops what it recorded: every repeat replays the last cycle cut into 1-16 chops (or at your notes), rearranged, reversed, pitched and stretched, and the repeats get re-chopped.",
    "file": "Chopdly.ZDL",
-   "version": "1.06",
+   "version": "1.07",
    "id": 6686480,
    "cost": 40.0,
    "knobs": [
@@ -147,7 +147,7 @@
    "group": "Delays and loopers",
    "text": "Two extra playheads on one delay: a double-time ghost an octave up and a half-time drag an octave down, locked to tempo. Built for drums.",
    "file": "Hydra.ZDL",
-   "version": "1.01",
+   "version": "1.02",
    "id": 1075184400,
    "cost": 20.0,
    "knobs": [
@@ -188,7 +188,7 @@
    "group": "Delays and loopers",
    "text": "A delay with three blendable mutations on every repeat: crush, tremolo and an octave-down shimmer. All three at 0 is a clean delay.",
    "file": "Mangle.ZDL",
-   "version": "9.00",
+   "version": "9.01",
    "id": 1076626192,
    "cost": 20.0,
    "knobs": [
@@ -219,7 +219,7 @@
    "group": "Delays and loopers",
    "text": "A tempo-locked delay whose repeats climb or sink in pitch, compounding with every repeat; Glide adds a rise that starts at each note.",
    "file": "Spiral.ZDL",
-   "version": "1.01",
+   "version": "1.02",
    "id": 1073873680,
    "cost": 20.0,
    "knobs": [
@@ -240,7 +240,7 @@
    "group": "Delays and loopers",
    "text": "A tempo-locked tape echo with flutter, wow, head wear, drive and a spring tail. Feed self-oscillates above about 90.",
    "file": "Spool.ZDL",
-   "version": "1.03",
+   "version": "1.04",
    "id": 2361104,
    "cost": 20.0,
    "knobs": [
@@ -260,7 +260,7 @@
     "dry": "previews/audio/dry_guitar.wav",
     "knobs": {
      "Tempo": 120,
-     "Div": 67,
+     "Div": 4,
      "Feed": 35,
      "Flutter": 35,
      "Wow": 25,
@@ -433,7 +433,7 @@
    "group": "Reverbs",
    "text": "A multi-mode reverb after the DBA Rooms: Room, Digit, Peak, Gate, Wave and Gong, with Freq and Depth reused per mode.",
    "file": "Rooms.ZDL",
-   "version": "2.01",
+   "version": "2.10",
    "id": 1076888336,
    "cost": 20.0,
    "knobs": [
@@ -576,7 +576,7 @@
    "group": "Drive and lo-fi",
    "text": "Drive, crush and compression in one, after the Torso S-4: two-band drive, a soft crush and a one-knob compressor, with noise that follows your playing.",
    "file": "Deform.ZDL",
-   "version": "0.06",
+   "version": "0.07",
    "id": 4326160,
    "cost": 45.0,
    "knobs": [
@@ -666,7 +666,7 @@
    "group": "Drive and lo-fi",
    "text": "Five lo-fi blocks (crush, drive, ring mod, comb, frequency shift) in a chain you can reorder.",
    "file": "Rewire.ZDL",
-   "version": "1.00",
+   "version": "1.01",
    "id": 1075970832,
    "cost": 20.0,
    "knobs": [
@@ -716,7 +716,7 @@
    "group": "Drive and lo-fi",
    "text": "A Bitters-inspired multi-effect: drive, a phaser and one of decimate, crush, FM or ring mod, in either order.",
    "file": "Tonic.ZDL",
-   "version": "0.01",
+   "version": "0.02",
    "id": 1080427280,
    "cost": 20.0,
    "knobs": [
@@ -737,7 +737,7 @@
    "group": "Filters, resonators and voices",
    "text": "A resonant filter bank: 32 narrow filters from C2 to C8, snapped to a key and scale. A filter at low Decay, ringing bells turned up.",
    "file": "Carillon.ZDL",
-   "version": "0.08",
+   "version": "0.09",
    "id": 4850448,
    "cost": 40.0,
    "knobs": [
@@ -760,7 +760,7 @@
    "group": "Filters, resonators and voices",
    "text": "Your guitar as the voice of a simulated throat and mouth, like a talkbox: vowels, jaw, body size, nose, and a mouth that can follow your notes or babble.",
    "file": "Chimera.ZDL",
-   "version": "0.05",
+   "version": "0.06",
    "id": 4457232,
    "cost": 40.0,
    "knobs": [
@@ -947,7 +947,7 @@
    "group": "Modulators and synth",
    "text": "A tone in the chain: five waves through a low-pass filter, with a square an octave down. Add it to your guitar, let it follow your playing, ring-modulate with it or play it alone; LFO and ADSR can play it.",
    "file": "Osc.ZDL",
-   "version": "0.01",
+   "version": "0.02",
    "id": 5636880,
    "cost": 6.0,
    "knobs": [

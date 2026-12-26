@@ -1288,6 +1288,47 @@ test('an update says what is new since the copy on the pedal, and which stored p
  c.library=[];assert.match(c.fsKnobNote([spool]),/Time\.$/,'patches not read: nothing is claimed about them');
  c.fsFiles.files[0].info.version='1.03';c.fsFiles.files[0].size=9;assert.equal(c.fsNews(spool),null,'up to date');
 });
+test("Rooms' Mode in six steps: an old patch is put right on its way to the pedal, and an older build keeps its 0-100",()=>{
+ const codec=src.slice(src.indexOf('const BITS='),src.indexOf('function emptyPatch'));
+ const entry=JSON.parse(fs.readFileSync(require('node:path').join(__dirname,'../effects_db.json'),'utf8')).custom.find(e=>e.name==='Rooms');
+ assert.ok(src.includes(JSON.stringify(entry.params[0])),'the copy in the page is the same');
+ const c=context({DEVID:97,DB:{custom:[entry]},BYID:{[entry.id]:entry}});
+ vm.runInContext([codec,fn('emptyPatch'),fn('stepRaw'),fn('fxStepsAsInstalled'),fn('selectorIndex')].join('\n'),c);
+ const dump=mode=>{const p=c.emptyPatch();p.name='Old';p.fx[1]=[1,entry.id,mode,55,45,45,50,0,0,0,0];return Array.from(c.encodePatch(p));};
+ const sent=mode=>c.decodePatch(c.stepRaw(dump(mode))).fx[1][2];
+ for(const [old,step] of [[8,0],[16,0],[17,1],[42,2],[51,3],[58,3],[75,4],[100,5],[0,0],[3,3],[5,5]])assert.equal(sent(old),step,'Mode '+old);
+ const fine=dump(3);assert.equal(c.stepRaw(fine),fine,'a patch that fits is not touched');
+ const other=c.stepRaw(dump(58)),was=dump(58);assert.ok(other.filter((b,k)=>b!==was[k]).length<=2,'only the knob changes');
+ const mode=()=>entry.params[0], name=v=>mode().choices[c.selectorIndex(mode().choices,v)].label;
+ assert.equal(name(58),'Gate');assert.equal(name(3),'Gate');
+ // The pedal still has 2.01: its Mode as that build has it, and nothing is changed on the way
+ c.fxStepsAsInstalled(new Map([[entry.id,'2.01']]));
+ assert.equal(mode().max,100);assert.equal(name(58),'Gate');assert.equal(name(3),'Room');assert.equal(name(0),'Room');assert.equal(mode().choices[3].value,58);
+ assert.equal(sent(58),58);
+ for(const now of [new Map([[entry.id,'2.10']]),new Map()]){
+  c.fxStepsAsInstalled(new Map([[entry.id,'2.01']]));c.fxStepsAsInstalled(now);
+  assert.equal(mode().max,5);assert.equal(sent(58),3);
+ }
+});
+test('every knob that became steps: old patches are put right, and an older build is shown as it was',()=>{
+ const codec=src.slice(src.indexOf('const BITS='),src.indexOf('function emptyPatch'));
+ const all=JSON.parse(fs.readFileSync(require('node:path').join(__dirname,'../effects_db.json'),'utf8')).custom.filter(e=>e.params.some(p=>p.since));
+ assert.deepEqual(all.map(e=>e.name).sort(),['Hydra','Rewire','Rooms','Spiral','Spool','Tonic']);
+ const c=context({DEVID:97,DB:{custom:all},BYID:Object.fromEntries(all.map(e=>[e.id,e]))});
+ vm.runInContext([codec,fn('emptyPatch'),fn('stepRaw'),fn('fxStepsAsInstalled'),fn('selectorIndex')].join('\n'),c);
+ for(const e of all)for(const [k,q] of e.params.entries()){
+  if(!q.since)continue;
+  assert.ok(src.includes(JSON.stringify(q)),e.name+': the copy in the page is the same');
+  assert.deepEqual(q.choices.flatMap(x=>[x.was[0],x.was[1]+1]).slice(1,-1).filter((v,i,a)=>i%2?false:v!==a[i+1]),[],'the old stretches meet');
+  for(const x of q.choices)for(const old of x.was)if(old>q.max){
+   const p=c.emptyPatch();p.fx[2]=[1,e.id,...Array(9).fill(0)];p.fx[2][k+2]=old;
+   assert.equal(c.decodePatch(c.stepRaw(Array.from(c.encodePatch(p)))).fx[2][k+2],x.value,`${e.name} ${q.name} ${old}`);
+  }
+  c.fxStepsAsInstalled(new Map([[e.id,'0.01']]));
+  const was=e.params[k];assert.equal(was.max,100);assert.equal(was.choices[c.selectorIndex(was.choices,was.default)].label,q.choices[q.default].label);
+  c.fxStepsAsInstalled(new Map());assert.equal(e.params[k],q);
+ }
+});
 test("Uroboros' modes have names: over the author's 0-100, as twelve steps, and for a value saved before the steps",()=>{
  const c=context();vm.runInContext([src.match(/^const URO_MODES=.*$/m)[0],fn('fxWithSteps'),fn('selectorIndex')].join('\n'),c);
  const uro=(max,o={})=>({name:'Uroboros',gid:8,fxid:501,params:[{name:'Mode',max,default:0},{name:'Repeat',max:100}],...o});

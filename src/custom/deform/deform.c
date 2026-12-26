@@ -70,7 +70,8 @@ extern unsigned int _Fx_DLY_Deform_Info[];     /* imageInfo: the linker's symbol
 #define ZDL_PTR(type, word) ((type)(uintptr_t)(word))
 
 #define DF_MAGIC   0x44464F52u        /* 'DFOR' */
-#define DF_VERSION 2u                 /* 2: the screen drawn over more callbacks */
+#define DF_FADE    0.001953125f       /* 1/512 a sample: 64 callbacks exactly */
+#define DF_VERSION 3u                 /* 3: Bit and Redux fade in and out */
 #define DF_FXID    417u
 #define DF_FS      44100.0f
 #define DF_BIAS    0.1f               /* the clipper's unevenness: even harmonics */
@@ -112,10 +113,13 @@ typedef struct DefState {
     float    cEnv;                    /* compressor detector */
     float    gr;                      /* last gain, for the screen */
     float    rPh;                     /* redux clock, 0..1 */
+    float    kB, kR;                  /* how much of Bit and of Redux is in, 0..1 */
+    float    bitsN, rOct;             /* and how deep each goes: these glide too */
     float    lim;                     /* wet limiter envelope */
     Chan     ch[2];
 
     /* screen */
+    uint32_t first;                   /* just loaded: start in the mode, without a fade */
     uint32_t step;
     uint32_t capState, capN, capWait;  /* scope: 0 armed, 1 catching, 2 caught */
     float    capPrev;
@@ -126,6 +130,14 @@ typedef struct DefState {
     unsigned char ln[64];             /* header: font index per cell, 2 lines x 32 */
     ZvState  z;
 } DefState;
+
+/* one step of `by` from a to b, and exactly there at the end */
+DF_INLINE(df_toward)
+static inline float df_toward(float a, float b, float by)
+{
+    float d = b - a;
+    return d > by ? a + by : d < -by ? a - by : b;
+}
 
 DF_INLINE(df_abs)
 static inline float df_abs(float x) { return x < 0.0f ? -x : x; }
@@ -261,6 +273,9 @@ void DEFORM_AUDIO_FUNC(df_word *ctx)
         st->env = st->cEnv = 0.0f;
         st->gr = 1.0f;
         st->rPh = 0.0f;
+        st->kB = st->kR = 0.0f;
+        st->bitsN = st->rOct = 0.0f;
+        st->first = 1u;
         st->lim = 0.0f;
         for (i = 0u; i < 2u; i++) {
             Chan *c = &st->ch[i];
@@ -306,11 +321,22 @@ void DEFORM_AUDIO_FUNC(df_word *ctx)
     float post = df_exp2(-drive * (DF_POST_A + DF_POST_B * drive));
 #endif
 
-    int doBit = modI != 1 && crush > 0.004f;
-    int doRdx = modI != 0 && crush > 0.004f;
-    float bitsN = modI == 2 ? 8.5f - 5.0f * crush : 8.5f - 6.7f * crush;     /* bits a side, squeezed */
-    float lv = df_exp2(bitsN - 1.0f), lvInv = df_rcp(lv);
-    float rInc = df_exp2(modI == 2 ? -4.0f * crush : -5.0f * crush);          /* rate, x 44.1 kHz */
+    /* Mode puts a stage in or out: it fades (12 ms), and its depth glides */
+    float toB = (modI != 1 && crush > 0.004f) ? 1.0f : 0.0f;
+    float toR = (modI != 0 && crush > 0.004f) ? 1.0f : 0.0f;
+    float bitsT = modI == 2 ? 8.5f - 5.0f * crush : 8.5f - 6.7f * crush;     /* bits a side, squeezed */
+    float rOctT = modI == 2 ? -4.0f * crush : -5.0f * crush;                  /* rate, octaves under 44.1 kHz */
+    if (st->first) { st->kB = toB; st->kR = toR; st->first = 0u; }
+    if (st->kB == 0.0f) st->bitsN = bitsT;            /* not in yet: starts as deep as it is meant */
+    if (st->kR == 0.0f) st->rOct = rOctT;
+    st->bitsN = df_toward(st->bitsN, bitsT, 0.1f);
+    st->rOct = df_toward(st->rOct, rOctT, 0.1f);
+    float kB = st->kB, kR = st->kR;
+    float dB = toB > kB ? DF_FADE : toB < kB ? -DF_FADE : 0.0f;
+    float dR = toR > kR ? DF_FADE : toR < kR ? -DF_FADE : 0.0f;
+    int doBit = kB > 0.0f || dB > 0.0f, doRdx = kR > 0.0f || dR > 0.0f;
+    float lv = df_exp2(st->bitsN - 1.0f), lvInv = df_rcp(lv);
+    float rInc = df_exp2(st->rOct);                                           /* rate, x 44.1 kHz */
     float rK = 1.5708f * rInc;                                   /* filter after: a quarter of the rate */
     if (rK > 1.0f) rK = 1.0f;
     float jit = 0.3f * crush;
@@ -342,6 +368,8 @@ void DEFORM_AUDIO_FUNC(df_word *ctx)
         }
         /* the redux clock: a new sample when it wraps, a little early or late */
         int take = 0;
+        kB += dB;
+        kR += dR;
         if (doRdx) {
             rPh += rInc;
             if (rPh >= 1.0f) { rPh -= 1.0f + jit * (df_u(&rng) - 0.5f); take = 1; if (rPh < 0.0f) rPh = 0.0f; }
@@ -379,14 +407,15 @@ void DEFORM_AUDIO_FUNC(df_word *ctx)
                 if (take) { ch->h0 = ch->h1; ch->h1 = x; }
                 float r = ch->h0 + (ch->h1 - ch->h0) * (rPh > 1.0f ? 1.0f : rPh);
                 ch->rLp += (r - ch->rLp) * rK;
-                x = ch->rLp;
+                x = kR < 1.0f ? x + (ch->rLp - x) * kR : ch->rLp;
             }
             /* bit crush: squeezed, rounded steps, error fed back (noise kept low) */
             if (doBit) {
                 float u = df_sq(x) + 0.5f * ch->e;
                 float q = df_bits(u, lv, lvInv);
                 ch->e = q - u;
-                x = df_unsq(q);
+                q = df_unsq(q);
+                x = kB < 1.0f ? x + (q - x) * kB : q;
             }
             w[c] = x;
         }
@@ -420,7 +449,7 @@ void DEFORM_AUDIO_FUNC(df_word *ctx)
         fxBuf[fr + 8] = dryG * inR + wetG * wR;
     }
     st->rng = rng;
-    st->env = env; st->cEnv = cEnv; st->rPh = rPh; st->lim = lim;
+    st->env = env; st->cEnv = cEnv; st->rPh = rPh; st->kB = kB; st->kR = kR; st->lim = lim;
     st->gr = g * df_rcp(mk);
 
     /* --- the screen: one piece of the frame per callback --- */

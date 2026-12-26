@@ -5,7 +5,7 @@
 #include "../../airwindows/common/zoom_params.h"
 #include "tonic_params.h"
 
-#define MAGIC 0x544e4331u
+#define MAGIC 0x544e4332u
 #define SIZE 1024u
 #define MASK (SIZE-1u)
 #define PI2 6.283185307f
@@ -14,12 +14,18 @@ typedef struct {
     uint32_t magic, clear, pos;
     int mode, order, count, gateOpen;
     float amount, drive, phase, mix, fade;
-    float lfo, carrier, vibrato, hold, envelope, gate;
+    float lfo, carrier, vibrato, hold, envelope, gate, level;
     float feedback, ap[6], delay[SIZE];
 } TonicState;
 
 INLINE(flush)
 static inline float flush(float x) { return (x<1e-18f && x>-1e-18f)?0:x; }
+/* 1/x for x > 0, without a divide */
+INLINE(rcp)
+static inline float rcp(float x) {
+    union {float f;uint32_t u;} c; c.f=x; c.u=0x7EF311C7u-c.u;
+    float y=c.f; y*=2-x*y; y*=2-x*y; return y*(2-x*y);
+}
 INLINE(clip)
 static inline float clip(float x) {
     if(x>1)return 1; if(x< -1)return -1;
@@ -68,15 +74,22 @@ static inline float processor(float x,float amount,TonicState *s) {
         if(s->envelope>.002f)s->gateOpen=1;
         if(s->envelope<.001f)s->gateOpen=0;
         s->gate+=.01f*((float)s->gateOpen-s->gate);
-        if(bits<=1)wet=(x>=0?.5f:-.5f)*s->gate;
+        /* A guitar arrives far below full scale. The one-bit square follows its level (it
+         * was a fixed 0.5, some 35 dB louder than the rest), and a step is never more than
+         * half its recent peak, or nothing at all was left between Amount 70 and 95. */
+        s->level=flush(s->level+(ax>s->level?.02f:.0002f)*(ax-s->level));
+        float coarsest=.5f*s->level; if(coarsest<1e-5f)coarsest=1e-5f;
+        if(bits<=1)wet=(x>=0?coarsest:-coarsest)*s->gate;
         else {
             /* Powers of two avoid table addresses or division helpers. */
             int levels=1<<(bits-1);
             union {uint32_t u;float f;} inv;
             inv.u=(uint32_t)(127-(bits-1))<<23;
             float bounded=x; if(bounded>1)bounded=1;if(bounded< -1)bounded=-1;
-            float q=bounded*(float)levels;
-            wet=(float)(int)(q+(q>=0?.5f:-.5f))*inv.f*s->gate;
+            float scale=(float)levels,step=inv.f;
+            if(step>coarsest) {step=coarsest;scale=rcp(coarsest);}
+            float q=bounded*scale;
+            wet=(float)(int)(q+(q>=0?.5f:-.5f))*step*s->gate;
         }
     } else if(mode==2) {
         s->vibrato+=(.2f+29.8f*amount*amount)*(1.f/44100.f);
@@ -109,9 +122,11 @@ void Fx_DLY_Tonic(uintptr_t *ctx) {
     if(end-base<sizeof(TonicState))return;
     TonicState *s=(TonicState*)base;
     if(p[0]<.5f) {if(s->magic==MAGIC)s->fade=0;return;}
-    float modeNorm=zoom_param_norm01(p[5],.12f);
-    int mode=0;if(modeNorm>=.25f)mode=1;if(modeNorm>=.5f)mode=2;if(modeNorm>=.75f)mode=3;
-    int order=zoom_param_norm01(p[9],0)>=.5f;
+    /* Mode and Order: the knobs' steps, stored as step / 100. Above them a value from
+     * before 0.02, when they were spread over 0-100. */
+    float modeNorm=zoom_param_norm01(p[5],0),orderNorm=zoom_param_norm01(p[9],0);
+    int mode=(int)(modeNorm*100+.5f);if(mode>3)mode=(int)(modeNorm*4);if(mode>3)mode=3;
+    int order=(int)(orderNorm*100+.5f);if(order>1)order=orderNorm>=.5f;
     float amount=zoom_param_norm01(p[6],.25f),dr=zoom_param_norm01(p[7],0);
     float ph=zoom_param_norm01(p[8],0),mix=zoom_param_norm01(p[10],.5f);
     int i;
@@ -119,7 +134,7 @@ void Fx_DLY_Tonic(uintptr_t *ctx) {
         s->magic=MAGIC;s->clear=0;s->pos=0;s->count=0;s->gateOpen=0;
         s->mode=mode;s->order=order;s->amount=amount;s->drive=dr;s->phase=ph;s->mix=mix;
         s->fade=0;s->lfo=0;s->carrier=0;s->vibrato=0;s->hold=0;
-        s->envelope=0;s->gate=0;s->feedback=0;
+        s->envelope=0;s->gate=0;s->level=0;s->feedback=0;
         for(i=0;i<6;i++)s->ap[i]=0;
     }
     if(s->clear<SIZE) {
@@ -131,7 +146,7 @@ void Fx_DLY_Tonic(uintptr_t *ctx) {
     int changing=(mode!=s->mode || order!=s->order);
     if(changing && s->fade<=0) {
         s->mode=mode;s->order=order;s->clear=0;s->count=0;s->hold=0;
-        s->envelope=0;s->gate=0;s->gateOpen=0;s->feedback=0;
+        s->envelope=0;s->gate=0;s->level=0;s->gateOpen=0;s->feedback=0;
         for(i=0;i<6;i++)s->ap[i]=0;
         return;
     }

@@ -86,7 +86,7 @@ REWIRE_CODE_SECTION(REWIRE_AUDIO_FUNC)
 #define ZDL_PTR(type, word) ((type)(uintptr_t)(word))
 
 #define RW_MAGIC   0x52575231u   /* 'RWR1' */
-#define RW_VERSION 2u            /* 2: added the Shift block and its allpass state */
+#define RW_VERSION 3u            /* 3: level, and the route that plays */
 
 /* Hilbert phase-splitter poles. Sections are in z^-2: y = a*(x + y[n-2]) - x[n-2].
  * Chain A and chain B interleave -- A0 < B0 < A1 < B1 < ... -- which is what makes
@@ -122,6 +122,9 @@ typedef struct RewireState {
     float    shPhase;           /* shifter carrier phase */
     float    imPrev;            /* chain B, delayed one sample */
     float    ap[32];            /* 8 allpass sections x {x1,x2,y1,y2} */
+    float    level;             /* what comes into Bits, its recent peak */
+    int32_t  route;             /* the order that plays; -1: none yet */
+    float    routeGain;         /* the wet side, faded out and in around a new order */
 } RewireState;
 
 REWIRE_EXPAND_PRAGMA(FUNC_ALWAYS_INLINE(rw_flush))
@@ -129,6 +132,19 @@ static inline float rw_flush(float x)
 {
     if (x < RW_DENORM && x > -RW_DENORM) return 0.0f;
     return x;
+}
+
+/* 1/x for x > 0, without a divide */
+REWIRE_EXPAND_PRAGMA(FUNC_ALWAYS_INLINE(rw_rcp))
+static inline float rw_rcp(float x)
+{
+    union { float f; uint32_t u; } c;
+    c.f = x;
+    c.u = 0x7EF311C7u - c.u;
+    float y = c.f;
+    y = y * (2.0f - x * y);
+    y = y * (2.0f - x * y);
+    return y * (2.0f - x * y);
 }
 
 /* Cubic soft clip. Same curve the rest of the pack uses -- no tanh, no math lib. */
@@ -160,6 +176,8 @@ static inline float rw_bits(float x, float step, float invStep, int32_t hold,
     /* decimate first, then quantise -- the order inside the block matters as
      * much as the order between blocks, and this is the way a real sample-rate
      * reducer sits in front of a shorter word length. */
+    float ax = x < 0.0f ? -x : x;
+    st->level += (ax - st->level) * (ax > st->level ? 0.02f : 0.0002f);
     st->decCount++;
     if (st->decCount >= hold) { st->decCount = 0; st->decHold = x; }
     float d = st->decHold;
@@ -271,6 +289,9 @@ void REWIRE_AUDIO_FUNC(unsigned int *ctx)
         st->combLp = 0.0f;
         st->shPhase = 0.0f;
         st->imPrev = 0.0f;
+        st->level = 0.0f;
+        st->route = -1;
+        st->routeGain = 1.0f;
         {
             int32_t k;
             for (k = 0; k < 32; k++) st->ap[k] = 0.0f;
@@ -304,6 +325,11 @@ void REWIRE_AUDIO_FUNC(unsigned int *ctx)
     else if (bi < 0.68f) { step =   64.0f; invStep = 1.5625e-2f; }
     else if (bi < 0.85f) { step =   24.0f; invStep = 4.1666667e-2f; }
     else                 { step =    8.0f; invStep = 0.125f; }
+    /* Those are steps of full scale, and a guitar reaches Bits far below it: from
+     * 90 up nothing was left of it. A step is never more than half its recent peak. */
+    float coarsest = st->level * 0.5f;
+    if (coarsest < 1.0e-5f) coarsest = 1.0e-5f;
+    if (invStep > coarsest) { invStep = coarsest; step = rw_rcp(coarsest); }
     int32_t hold = 1 + (int32_t)(bi * bi * 23.0f);       /* 1 .. 24 samples */
 
     /* Ring: the knob is carrier frequency, and depth fades in from silence at 0
@@ -327,11 +353,26 @@ void REWIRE_AUDIO_FUNC(unsigned int *ctx)
 
     /* Route: five orders. if/else, never switch. */
     /* Order packed one nibble per stage: 0=Bits 1=Drive 2=Ring 3=Comb 4=Shift. */
+    /* The knob's five steps, stored as step / 100. Above them a value from before
+     * 1.01, when the five were spread over 0-100. */
+    int32_t route = (int32_t)(rt * 100.0f + 0.5f);
+    if (route > 4) route = (int32_t)(rt * 5.0f - 0.01f);     /* 20 was still the first */
+    if (route > 4) route = 4;
+    /* A new order starts from silence: the wet side fades out in 6 ms, then in */
+    if (st->route < 0) st->route = route;
+    float routeGain = st->routeGain, routeStep = 0.0f;
+    if (st->route != route) {
+        if (routeGain <= 0.0f) st->route = route;
+        else routeStep = -0.00390625f;
+    }
+    if (st->route == route && routeGain < 1.0f) routeStep = 0.00390625f;
+    route = st->route;
+
     int32_t packed;
-    if      (rt < 0.20f) packed = 0x01234;   /* B D R C S */
-    else if (rt < 0.40f) packed = 0x43210;   /* S C R D B */
-    else if (rt < 0.60f) packed = 0x14032;   /* D S B C R */
-    else if (rt < 0.80f) packed = 0x23401;   /* R C S B D */
+    if      (route < 1) packed = 0x01234;   /* B D R C S */
+    else if (route < 2) packed = 0x43210;   /* S C R D B */
+    else if (route < 3) packed = 0x14032;   /* D S B C R */
+    else if (route < 4) packed = 0x23401;   /* R C S B D */
     else                 packed = 0x40213;   /* S B R D C */
 
     uint32_t wp = st->writePos;
@@ -380,7 +421,8 @@ void REWIRE_AUDIO_FUNC(unsigned int *ctx)
         lp += lpCoef * (x - lp);
         float wet = lp;
 
-        float out = dry * (1.0f - mx) + rw_soft(wet) * mx;
+        routeGain += routeStep;
+        float out = dry * (1.0f - mx) + rw_soft(wet) * mx * routeGain;
         fxBuf[i]     = out;
         fxBuf[i + 8] = out;
     }
@@ -389,4 +431,6 @@ void REWIRE_AUDIO_FUNC(unsigned int *ctx)
     st->oscPhase = ph;
     st->shPhase = shPh;
     st->lp = rw_flush(lp);
+    st->level = rw_flush(st->level);
+    st->routeGain = routeGain;
 }

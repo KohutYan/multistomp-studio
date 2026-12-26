@@ -4018,58 +4018,92 @@
    "params": [
     {
      "name": "Div",
-     "max": 100,
-     "default": 42,
+     "max": 7,
+     "default": 3,
      "choices": [
       {
        "label": "Grain",
        "from": 0,
-       "to": 6,
-       "value": 3
+       "to": 0,
+       "value": 0,
+       "was": [
+        0,
+        6
+       ]
       },
       {
        "label": "1/32",
-       "from": 7,
-       "to": 18,
-       "value": 12
+       "from": 1,
+       "to": 1,
+       "value": 1,
+       "was": [
+        7,
+        18
+       ]
       },
       {
        "label": "1/16T",
-       "from": 19,
-       "to": 31,
-       "value": 25
+       "from": 2,
+       "to": 2,
+       "value": 2,
+       "was": [
+        19,
+        31
+       ]
       },
       {
        "label": "1/16",
-       "from": 32,
-       "to": 43,
-       "value": 37
+       "from": 3,
+       "to": 3,
+       "value": 3,
+       "was": [
+        32,
+        43
+       ]
       },
       {
        "label": "1/8T",
-       "from": 44,
-       "to": 56,
-       "value": 50
+       "from": 4,
+       "to": 4,
+       "value": 4,
+       "was": [
+        44,
+        56
+       ]
       },
       {
        "label": "1/8",
-       "from": 57,
-       "to": 68,
-       "value": 62
+       "from": 5,
+       "to": 5,
+       "value": 5,
+       "was": [
+        57,
+        68
+       ]
       },
       {
        "label": "1/8.",
-       "from": 69,
-       "to": 81,
-       "value": 75
+       "from": 6,
+       "to": 6,
+       "value": 6,
+       "was": [
+        69,
+        81
+       ]
       },
       {
        "label": "1/4",
-       "from": 82,
-       "to": 100,
-       "value": 91
+       "from": 7,
+       "to": 7,
+       "value": 7,
+       "was": [
+        82,
+        100
+       ]
       }
-     ]
+     ],
+     "oldMax": 100,
+     "since": "1.02"
     },
     {
      "name": "Time",
@@ -5197,40 +5231,62 @@
    "params": [
     {
      "name": "Route",
-     "max": 100,
-     "default": 10,
+     "max": 4,
+     "default": 0,
      "choices": [
       {
        "label": "BDRCS",
        "from": 0,
-       "to": 20,
-       "value": 10
+       "to": 0,
+       "value": 0,
+       "was": [
+        0,
+        20
+       ]
       },
       {
        "label": "SCRDB",
-       "from": 21,
-       "to": 40,
-       "value": 30
+       "from": 1,
+       "to": 1,
+       "value": 1,
+       "was": [
+        21,
+        40
+       ]
       },
       {
        "label": "DSBCR",
-       "from": 41,
-       "to": 60,
-       "value": 50
+       "from": 2,
+       "to": 2,
+       "value": 2,
+       "was": [
+        41,
+        60
+       ]
       },
       {
        "label": "RCSBD",
-       "from": 61,
-       "to": 80,
-       "value": 70
+       "from": 3,
+       "to": 3,
+       "value": 3,
+       "was": [
+        61,
+        80
+       ]
       },
       {
        "label": "SBRDC",
-       "from": 81,
-       "to": 100,
-       "value": 90
+       "from": 4,
+       "to": 4,
+       "value": 4,
+       "was": [
+        81,
+        100
+       ]
       }
-     ]
+     ],
+     "oldMax": 100,
+     "since": "1.01"
     },
     {
      "name": "Bits",
@@ -5308,46 +5364,72 @@
    "params": [
     {
      "name": "Mode",
-     "max": 100,
+     "max": 5,
      "default": 0,
      "choices": [
       {
        "label": "Room",
        "from": 0,
-       "to": 16,
-       "value": 8
+       "to": 0,
+       "value": 0,
+       "was": [
+        0,
+        16
+       ]
       },
       {
        "label": "Digit",
-       "from": 17,
-       "to": 33,
-       "value": 25
+       "from": 1,
+       "to": 1,
+       "value": 1,
+       "was": [
+        17,
+        33
+       ]
       },
       {
        "label": "Peak",
-       "from": 34,
-       "to": 50,
-       "value": 42
+       "from": 2,
+       "to": 2,
+       "value": 2,
+       "was": [
+        34,
+        50
+       ]
       },
       {
        "label": "Gate",
-       "from": 51,
-       "to": 66,
-       "value": 58
+       "from": 3,
+       "to": 3,
+       "value": 3,
+       "was": [
+        51,
+        66
+       ]
       },
       {
        "label": "Wave",
-       "from": 67,
-       "to": 83,
-       "value": 75
+       "from": 4,
+       "to": 4,
+       "value": 4,
+       "was": [
+        67,
+        83
+       ]
       },
       {
        "label": "Gong",
-       "from": 84,
-       "to": 100,
-       "value": 92
+       "from": 5,
+       "to": 5,
+       "value": 5,
+       "was": [
+        84,
+        100
+       ]
       }
-     ]
+     ],
+     "oldMax": 100,
+     "since": "2.10"
     },
     {
      "name": "Time",
@@ -6704,58 +6786,92 @@
    "params": [
     {
      "name": "Div",
-     "max": 100,
-     "default": 30,
+     "max": 7,
+     "default": 2,
      "choices": [
       {
        "label": "1/32",
        "from": 0,
-       "to": 12,
-       "value": 6
+       "to": 0,
+       "value": 0,
+       "was": [
+        0,
+        12
+       ]
       },
       {
        "label": "1/16T",
-       "from": 13,
-       "to": 24,
-       "value": 18
+       "from": 1,
+       "to": 1,
+       "value": 1,
+       "was": [
+        13,
+        24
+       ]
       },
       {
        "label": "1/16",
-       "from": 25,
-       "to": 37,
-       "value": 31
+       "from": 2,
+       "to": 2,
+       "value": 2,
+       "was": [
+        25,
+        37
+       ]
       },
       {
        "label": "1/8T",
-       "from": 38,
-       "to": 49,
-       "value": 43
+       "from": 3,
+       "to": 3,
+       "value": 3,
+       "was": [
+        38,
+        49
+       ]
       },
       {
        "label": "1/8",
-       "from": 50,
-       "to": 62,
-       "value": 56
+       "from": 4,
+       "to": 4,
+       "value": 4,
+       "was": [
+        50,
+        62
+       ]
       },
       {
        "label": "1/8.",
-       "from": 63,
-       "to": 74,
-       "value": 68
+       "from": 5,
+       "to": 5,
+       "value": 5,
+       "was": [
+        63,
+        74
+       ]
       },
       {
        "label": "1/4",
-       "from": 75,
-       "to": 87,
-       "value": 81
+       "from": 6,
+       "to": 6,
+       "value": 6,
+       "was": [
+        75,
+        87
+       ]
       },
       {
        "label": "1/4.",
-       "from": 88,
-       "to": 100,
-       "value": 94
+       "from": 7,
+       "to": 7,
+       "value": 7,
+       "was": [
+        88,
+        100
+       ]
       }
-     ]
+     ],
+     "oldMax": 100,
+     "since": "1.02"
     },
     {
      "name": "Time",
@@ -6815,46 +6931,72 @@
     },
     {
      "name": "Div",
-     "max": 100,
-     "default": 67,
+     "max": 5,
+     "default": 4,
      "choices": [
       {
        "label": "1/16",
        "from": 0,
-       "to": 16,
-       "value": 8
+       "to": 0,
+       "value": 0,
+       "was": [
+        0,
+        16
+       ]
       },
       {
        "label": "1/8T",
-       "from": 17,
-       "to": 33,
-       "value": 25
+       "from": 1,
+       "to": 1,
+       "value": 1,
+       "was": [
+        17,
+        33
+       ]
       },
       {
        "label": "1/8",
-       "from": 34,
-       "to": 49,
-       "value": 41
+       "from": 2,
+       "to": 2,
+       "value": 2,
+       "was": [
+        34,
+        49
+       ]
       },
       {
        "label": "1/8.",
-       "from": 50,
-       "to": 66,
-       "value": 58
+       "from": 3,
+       "to": 3,
+       "value": 3,
+       "was": [
+        50,
+        66
+       ]
       },
       {
        "label": "1/4",
-       "from": 67,
-       "to": 83,
-       "value": 75
+       "from": 4,
+       "to": 4,
+       "value": 4,
+       "was": [
+        67,
+        83
+       ]
       },
       {
        "label": "1/4.",
-       "from": 84,
-       "to": 100,
-       "value": 92
+       "from": 5,
+       "to": 5,
+       "value": 5,
+       "was": [
+        84,
+        100
+       ]
       }
-     ]
+     ],
+     "oldMax": 100,
+     "since": "1.04"
     },
     {
      "name": "Feed",
@@ -7956,34 +8098,52 @@
    "params": [
     {
      "name": "Mode",
-     "max": 100,
-     "default": 12,
+     "max": 3,
+     "default": 0,
      "choices": [
       {
        "label": "Decim",
        "from": 0,
-       "to": 24,
-       "value": 12
+       "to": 0,
+       "value": 0,
+       "was": [
+        0,
+        24
+       ]
       },
       {
        "label": "Crush",
-       "from": 25,
-       "to": 49,
-       "value": 37
+       "from": 1,
+       "to": 1,
+       "value": 1,
+       "was": [
+        25,
+        49
+       ]
       },
       {
        "label": "FM",
-       "from": 50,
-       "to": 74,
-       "value": 62
+       "from": 2,
+       "to": 2,
+       "value": 2,
+       "was": [
+        50,
+        74
+       ]
       },
       {
        "label": "Ring",
-       "from": 75,
-       "to": 100,
-       "value": 87
+       "from": 3,
+       "to": 3,
+       "value": 3,
+       "was": [
+        75,
+        100
+       ]
       }
-     ]
+     ],
+     "oldMax": 100,
+     "since": "0.02"
     },
     {
      "name": "Amount",
@@ -8002,22 +8162,32 @@
     },
     {
      "name": "Order",
-     "max": 100,
+     "max": 1,
      "default": 0,
      "choices": [
       {
        "label": "Fwd",
        "from": 0,
-       "to": 49,
-       "value": 24
+       "to": 0,
+       "value": 0,
+       "was": [
+        0,
+        49
+       ]
       },
       {
        "label": "Rev",
-       "from": 50,
-       "to": 100,
-       "value": 75
+       "from": 1,
+       "to": 1,
+       "value": 1,
+       "was": [
+        50,
+        100
+       ]
       }
-     ]
+     ],
+     "oldMax": 100,
+     "since": "0.02"
     },
     {
      "name": "Mix",

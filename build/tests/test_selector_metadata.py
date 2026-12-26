@@ -26,18 +26,16 @@ class Selectors(unittest.TestCase):
       for raw in range(choice['from'],choice['to']+1):
        buf=ctypes.create_string_buffer(b'XXXXXXXXZ',10);n=fn(raw,buf)
        self.assertEqual(buf.value.decode(),pedal_label(choice['label']));self.assertEqual(n,len(pedal_label(choice['label'])));self.assertEqual(buf.raw[8],ord('Z'))
- def test_rooms6_matches_actual_dsp_selector(self):
+ def test_rooms_matches_actual_dsp_selector(self):
   src=(ROOT/'src/custom/rooms/rooms.c').read_text()
-  start=src.index('#ifdef ROOMS_DISCRETE_MODE')
-  snippet=src[start:src.index('#endif',start)+len('#endif')]
+  start=src.index('    int mode = (int)(modeN')
+  snippet=src[start:src.index('    if (mode < 0)',start)]
   with tempfile.TemporaryDirectory() as td:
-   for discrete in (False,True):
-    c=Path(td)/'mode.c';lib=Path(td)/('mode'+str(discrete)+'.dylib')
-    c.write_text(('#define ROOMS_DISCRETE_MODE 1\n' if discrete else '')+
-       'int mode_for(int raw) { float modeN=(float)raw*0.01f;\n'+snippet+'\nreturn mode;}')
-    subprocess.run(['cc','-shared','-fPIC',str(c),'-o',str(lib)],check=True,capture_output=True)
-    dll=ctypes.CDLL(str(lib));fn=dll.mode_for;fn.argtypes=[ctypes.c_int];fn.restype=ctypes.c_int
-    cs=SELECTORS['Rooms6' if discrete else 'Rooms']['Mode']
-    for i,choice in enumerate(cs):
-     for raw in range(choice['from'],choice['to']+1):self.assertEqual(fn(raw),i)
+   c=Path(td)/'mode.c';lib=Path(td)/'mode.dylib'
+   c.write_text('int mode_for(int raw) { float modeN=(float)raw*0.01f;\n'+snippet+'\nreturn mode;}')
+   subprocess.run(['cc','-shared','-fPIC',str(c),'-o',str(lib)],check=True,capture_output=True)
+   fn=ctypes.CDLL(str(lib)).mode_for;fn.argtypes=[ctypes.c_int];fn.restype=ctypes.c_int
+   for i,choice in enumerate(SELECTORS['Rooms']['Mode']):
+    self.assertEqual(fn(choice['from']),i);self.assertEqual(choice['from'],choice['to'])
+    for raw in range(max(6,choice['was'][0]),choice['was'][1]+1):self.assertEqual(fn(raw),i)
 if __name__=='__main__':unittest.main()

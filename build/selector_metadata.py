@@ -18,17 +18,23 @@ def groups(labels, classify, maximum=100):
     for g in result: g['value']=(g['from']+g['to'])//2
     return result
 
+def steps(labels, before):
+    """One step a choice, since a version named in STEPS_SINCE; `before`: which one each value of the old
+    0-100 was. `was` is where the choice lay then, for patches saved with it."""
+    return [dict(new,was=[old['from'],old['to']])
+            for new,old in zip(groups(labels,lambda r:r,len(labels)-1),groups(labels,before))]
+
 SELECTORS={
  'Tonic':{
-   'Mode':groups(['Decim','Crush','FM','Ring'],lambda r:ladder(r,[.25,.5,.75])),
-   'Order':groups(['Fwd','Rev'],lambda r:ladder(r,[.5])),
+   'Mode':steps(['Decim','Crush','FM','Ring'],lambda r:ladder(r,[.25,.5,.75])),
+   'Order':steps(['Fwd','Rev'],lambda r:ladder(r,[.5])),
  },
  'Rooms6':{'Mode':groups(['Room','Digit','Peak','Gate','Wave','Gong'],lambda r:r,5)},
- 'Rooms':{'Mode':groups(['Room','Digit','Peak','Gate','Wave','Gong'],lambda r:min(5,int(f32(normalized(r)*f32(5.999)))))},
- 'Spool':{'Div':groups(['1/16','1/8T','1/8','1/8.','1/4','1/4.'],lambda r:ladder(r,[.16666667,.33333334,.5,.6666667,.8333333]))},
- 'Hydra':{'Div':groups(['Grain','1/32','1/16T','1/16','1/8T','1/8','1/8.','1/4'],lambda r:ladder(r,[.0625,.1875,.3125,.4375,.5625,.6875,.8125]))},
- 'Spiral':{'Div':groups(['1/32','1/16T','1/16','1/8T','1/8','1/8.','1/4','1/4.'],lambda r:ladder(r,[.125,.25,.375,.5,.625,.75,.875]))},
- 'Rewire':{'Route':groups(['BDRCS','SCRDB','DSBCR','RCSBD','SBRDC'],lambda r:ladder(r,[.2,.4,.6,.8]))},
+ 'Rooms':{'Mode':steps(['Room','Digit','Peak','Gate','Wave','Gong'],lambda r:min(5,int(f32(normalized(r)*f32(5.999)))))},
+ 'Spool':{'Div':steps(['1/16','1/8T','1/8','1/8.','1/4','1/4.'],lambda r:ladder(r,[.16666667,.33333334,.5,.6666667,.8333333]))},
+ 'Hydra':{'Div':steps(['Grain','1/32','1/16T','1/16','1/8T','1/8','1/8.','1/4'],lambda r:ladder(r,[.0625,.1875,.3125,.4375,.5625,.6875,.8125]))},
+ 'Spiral':{'Div':steps(['1/32','1/16T','1/16','1/8T','1/8','1/8.','1/4','1/4.'],lambda r:ladder(r,[.125,.25,.375,.5,.625,.75,.875]))},
+ 'Rewire':{'Route':steps(['BDRCS','SCRDB','DSBCR','RCSBD','SBRDC'],lambda r:ladder(r,[.2,.4,.6,.8]))},
  'Stasis':{'Capture':groups(['Stomp','Release','Hold'],lambda r:r,2)},
  # Chopdly (Delay 947): every value is a named step; the DSP reads
  # round(norm*100) like Stasis. Order must match chopdly.c.
@@ -84,6 +90,9 @@ SELECTORS={
    'Chara':groups(['2Pole','4Pole'],lambda r:r,1),
  },
 }
+# Knobs that went from 0-100 to steps, and the version that did it: the editor shows an older build its own way
+STEPS_SINCE={('Rooms','Mode'):'2.10',('Spool','Div'):'1.04',('Hydra','Div'):'1.02',('Spiral','Div'):'1.02',
+             ('Rewire','Route'):'1.01',('Tonic','Mode'):'0.02',('Tonic','Order'):'0.02'}
 TIME_FORMATS={'Spool':10,'Spiral':36,'Hydra':10}
 def attach_selectors(effect):
     min_ms=TIME_FORMATS.get(effect['name'])
@@ -91,6 +100,9 @@ def attach_selectors(effect):
         choices=SELECTORS.get(effect['name'],{}).get(p['name'])
         if choices and choices[-1]['to']==p['max']:
             p['choices']=choices
+            if (effect['name'],p['name']) in STEPS_SINCE:
+                p['oldMax']=choices[-1]['was'][1]
+                p['since']=STEPS_SINCE[effect['name'],p['name']]
         if min_ms is not None and p['name']=='Time' and p['max']>=202:
             p['fmt']='sync_bpm_ms'
             p['minMs']=min_ms

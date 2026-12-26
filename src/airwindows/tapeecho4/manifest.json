@@ -7,7 +7,7 @@
   "gid_comment": "0x08 = Delay -> Fx_DLY_; consolidated under DLY.",
   "fxid": 914,
   "fxid_comment": "0x0392. Was 409 until 2026-10-29, which TEcho4.ZDL (repeat98/ZoomMultistompZDL) also used: swapping the two froze an MS-70CDR at boot. 914 is used by no collection in any group.",
-  "fxid_version": "1.03",
+  "fxid_version": "1.04",
   "flags_byte": 1,
   "params": [
     {
@@ -24,13 +24,10 @@
     {
       "name": "Div",
       "type": "knob",
-      "max": 100,
-      "default": 67,
+      "max": 5,
+      "default": 4,
       "scale": "division",
-      "audio_min": 0.0,
-      "audio_max": 1.0,
-      "audio_default": 0.67,
-      "comment": "Discrete musical division selector inside the DSP: 1/16, 1/8T, 1/8, dotted 1/8, 1/4, dotted 1/4."
+      "comment": "One step each: 1/16, 1/8T, 1/8, dotted 1/8, 1/4, dotted 1/4. Before 1.04 the six were spread over 0-100."
     },
     {
       "name": "Feed",
