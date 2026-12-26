@@ -141,6 +141,9 @@ dated. Effects in [dist/](dist/) carry their own version in the file
   (Tempo became Time in Spool, Spiral and Hydra), the card and the question before the
   update say so and name the stored patches that use the effect. The lines are in
   `build/effect_changes.json`; a new version without one fails `dist_index.py --check`.
+- **Uroboros' modes have names** in the editor: which of its three heads play, and
+  whether the spring reverb is on, instead of a number from 0 to 100. The value chosen
+  is the middle of each mode's stretch: near its edges the effect can play either mode.
 - **MS-60B patches are read.** That pedal sends 105-byte patches with four slots, which
   the editor could not show. Writing to an MS-60B, offered until now as an experiment,
   is locked. Worked out from one user's dump, not tried on the pedal.

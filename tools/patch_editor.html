@@ -1050,6 +1050,20 @@ function syncNamCaptureNames(){
 const BYID={};
 let fsExternalFx=[];
 let fsKnownFx=[];   // the same from this browser's last read of the pedal, until this one is read (fsRemember)
+/* Uroboros' Mode: which of its three heads play, R with the spring reverb, Rev the reverb alone. The author's file
+   spreads the twelve over 0-100 and says nothing on the pedal's screen; the middle of each stretch is chosen here,
+   since between two of them the mode depends on which side the knob came from (measured in the emulator,
+   2026-12-26). A build with the twelve as steps 0-11 gets the same names; a patch saved before it holds the old
+   number, which plays as it did (`was`, and `oldMax` for misfit). */
+const URO_MODES=["1","2","3","2+3","1 R","2 R","3 R","1+2 R","2+3 R","1+3 R","123 R","Rev"];
+function fxWithSteps(e){
+  const k=e.name==="Uroboros"&&e.gid===8&&e.fxid===501?e.params.findIndex(p=>p.name==="Mode"&&(p.max===100||p.max===11)&&!p.choices):-1;
+  if(k<0)return e;
+  const steps=e.params[k].max===11, at=i=>Math.ceil(i/0.12);
+  const end=i=>i===11?100:at(i+1)-1;
+  const choices=URO_MODES.map((label,i)=>steps?{label,from:i,to:i,value:i,was:[Math.max(12,at(i)),end(i)]}:{label,from:at(i),to:end(i),value:Math.round((i+0.5)/0.12)});
+  return {...e,params:e.params.map((p,i)=>i===k?{...p,choices,...(steps?{oldMax:100}:{})}:p)};
+}
 function rebuildById(){
   for(const k of Object.keys(BYID))delete BYID[k];
   for(const e of DB.custom.concat(DB.stock,DB.legacy||[],DB.probes||[],typeof fsKnownFx!=="undefined"?fsKnownFx:[],fsExternalFx))BYID[e.id]=e;
@@ -2976,7 +2990,7 @@ function layoutProblems(p){
 function misfit(f){
   const e=f&&f[1]?BYID[f[1]>>>0]:null; if(!e||!e.params)return null;
   // A knob with max 0 is a list the DB has no range for (an amp's CAB): any value may be right.
-  const k=e.params.findIndex((q,i)=>q.max>0&&f[i+2]>q.max);
+  const k=e.params.findIndex((q,i)=>q.max>0&&f[i+2]>(q.oldMax||q.max));
   return k<0?null:{e,param:e.params[k].name,value:f[k+2],max:e.params[k].max};
 }
 // A slot's effect name for logs, banners and diagnostics.
@@ -3421,7 +3435,7 @@ function effectOptions(sel,unknownId,currentId,unknownLabel){
 // Rotary knob matched to the generative-music editor (Controls.swift Knob):
 // 21 ticks, 280° sweep from -140°, accent pointer, vertical-drag / wheel.
 function selectorIndex(choices,raw){
-  return choices.findIndex(c=>raw>=c.from&&raw<=c.to);
+  return choices.findIndex(c=>(raw>=c.from&&raw<=c.to)||(!!c.was&&raw>=c.was[0]&&raw<=c.was[1]));
 }
 function makeSelector(label,raw,max,onchange,onrelease,choices){
   const wrap=document.createElement("div");wrap.className="knob mode-selector";
@@ -5962,7 +5976,7 @@ function fsRemember(){
     if(!h.fx||(names&&!names.has(k+"/"+h.size)))continue;
     const id=h.fx.id>>>0;byId.set(id,byId.has(id)?null:{...h.fx,file:k,credit:"Installed on pedal (.ZDL)"});
   }
-  for(const [id,fx] of byId){const own=BYID[id];if(fx&&(names||!(own&&(own.namNamed||own.cabNamed))))fsKnownFx.push(fx);}
+  for(const [id,fx] of byId){const own=BYID[id];if(fx&&(names||!(own&&(own.namNamed||own.cabNamed))))fsKnownFx.push(fxWithSteps(fx));}
   rebuildById();
 }
 /* The effects the pedal loaded, from its own memory: 03 <address, 5 x 7 bits> <length, 2 x 7 bits>, answered
@@ -6056,7 +6070,7 @@ function fsSetInstalled(files){
       if(!fx||seen.has(fx.id>>>0))continue;
       seen.add(fx.id>>>0);
       const other=(DB.others||[]).find(o=>o.gid===fx.gid&&o.fxid===fx.fxid&&o.name.toLowerCase()===fx.name.toLowerCase());
-      ext.push({...fx,file:f.name,credit:(other&&other.credit)||"Installed on pedal (.ZDL)"});
+      ext.push(fxWithSteps({...fx,file:f.name,credit:(other&&other.credit)||"Installed on pedal (.ZDL)"}));
     }
     ext.sort((a,b)=>a.name.localeCompare(b.name));
     fsExternalFx=ext;
