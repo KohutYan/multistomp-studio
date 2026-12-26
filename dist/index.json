@@ -530,9 +530,15 @@
    "name": "Rooms",
    "gid": 8,
    "fxid": 472,
-   "version": "2.00",
+   "version": "2.01",
    "bytes": 11746,
-   "sha256": "3de9807d94bc8946970a5a2bb8c703d703f8ddaa0d0593e73a5da87f153f7e79"
+   "sha256": "ca8f92d6da6f6634b54bcac515634e01d7f0380ae16ea2594737a271b32ef3a7",
+   "changes": [
+    {
+     "version": "2.01",
+     "text": "Freq at 100 with Depth at 0 or 1 no longer breaks the sound. In Peak, Freq 100 now sounds like 99; the rest is as before."
+    }
+   ]
   },
   {
    "file": "Scope.ZDL",

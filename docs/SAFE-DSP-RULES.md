@@ -170,6 +170,15 @@ experiment, not a port.
   example, `TapeEcho4.ZDL` can become `TapeEcho.ZDL` and collide with a stock
   or custom `TapeEcho` install.
 
+## Sound Gone for Good (NaN)
+
+* A filter that runs away ends in NaN and stays there, and in a branchless mode
+  select it takes the other modes with it, because `0 * NaN` is NaN. A Chamberlin
+  state-variable filter (`low += f*band; high = in - low - q*band; band += f*high`)
+  is stable only while `f*f + 2*f*q < 4`: cap `f` for the largest `q`. Rooms 2.00
+  reached 4.06 at Freq 100 and Depth 0. `tools/tests/listen.test.cjs` plays every
+  effect with every two knobs at their ends.
+
 ## Practical Porting Shape
 
 For a new Airwindows port:

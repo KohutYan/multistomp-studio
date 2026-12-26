@@ -49,3 +49,26 @@ for (const name of Object.keys(effects)) test(name + ' plays, and passes the sou
   const off = play(name, defaults, () => 0);
   assert.ok(off.changed < 1e-6, 'off, the sound passes unchanged: ' + JSON.stringify(off));
 });
+
+// Rooms 2.00: Freq at 100 with Depth at 0 sent a filter into NaN, and the sound was gone until the memory was cleared
+test('no two knobs at their ends break an effect', () => {
+  const block = 1024, blocks = 6, broken = [];
+  for (const name of Object.keys(effects)) {
+    const params = db.find(e => e.name === name).params, defaults = params.map(p => p.default ?? 0);
+    const module = new WebAssembly.Module(fs.readFileSync(path.join(TOOLS, 'listen', effects[name].file)));
+    for (let a = 0; a < params.length; a++) for (let b = a + 1; b < params.length; b++)
+      for (const va of [0, params[a].max]) for (const vb of [0, params[b].max]) {
+        const x = new WebAssembly.Instance(module).exports, knobs = [...defaults];
+        knobs[a] = va; knobs[b] = vb;
+        x.listen_start();
+        new Float32Array(x.memory.buffer, x.listen_params(), 64).set(knobs.map(v => v * 0.01), 5);
+        const at = x.listen_memory(), sides = [0, 4096].map(o => new Float32Array(x.memory.buffer, at + o, block));
+        for (let i = 0; i < blocks; i++) {
+          for (let k = 0; k < block; k++) sides[0][k] = sides[1][k] = tone(i * block + k);
+          x.listen_run(block);
+        }
+        if (sides.some(s => !s.every(Number.isFinite))) broken.push(`${name}: ${params[a].name} ${va}, ${params[b].name} ${vb}`);
+      }
+  }
+  assert.deepEqual(broken, []);
+});

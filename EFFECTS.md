@@ -64,7 +64,7 @@ A tempo-locked tape echo with flutter, wow, head wear, drive and a spring tail. 
 
 ### Dissolve
 
-A glitch delay after the OBNE Parting: chunks of what you play are dropped, smeared into a wash, reversed or dropped an octave.
+A glitch delay after the OBNE Parting: chunks of what you play go missing, smear into a wash, race past or drop an octave.
 
 <sub>Chance, Smear, Glitch, Mix</sub>
 
@@ -100,7 +100,7 @@ A granular delay: short grains sprayed from the last 2.5 s, with pitch steps and
 
 ### Gyre
 
-A loop you hold that keeps spiralling: two grains half a window apart make it unity-gain, so Decay at 0 holds for ever and Rise climbs or sinks it each pass.
+A loop that keeps spiralling under your playing: Rise climbs or sinks it on each pass, and with Decay at 0 it takes about a minute to fade.
 
 <sub>Size, Feed, Decay, Rise, Glide, Span, Tone, Mix</sub>
 
@@ -254,7 +254,7 @@ A tape warp after the Red Panda Tensor: reverse, stop, double speed and random s
 
 ### GenLoss
 
-Tape and VHS generation loss: wow, a head-bump tone shift and hiss.
+Tape and VHS generation loss: wow, muffled highs, a little drive and hiss.
 
 <sub>Wow, Tone, Hiss, Mix</sub>
 
@@ -307,7 +307,7 @@ A Buzz Box-style fuzz with a flip-flop sub-octave. Contributed by Marcelo Fuente
 
 ### Corrupt
 
-A Data Corrupter-style square synth: the note you play, a tracked sub and a divided harmony.
+A Data Corrupter-style square synth: the note you play, one an octave below and one an octave above.
 
 <sub>Sub, Tone, Wave, Mix</sub>
 
@@ -396,7 +396,7 @@ A swept-carrier ring modulator: sirens, dive bombs and clanging metal.
 
 ### Howl
 
-A Total Sonic Annihilation-style feedback loop that self-oscillates on demand.
+A Total Sonic Annihilation-style howl on demand: each note sets off a ringing tone that then fades.
 
 <sub>Tune, Annihil, Mix</sub>
 

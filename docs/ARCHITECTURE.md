@@ -36,7 +36,7 @@ multistomp-studio/
 │
 ├── tools/                     Web app, MIDI engine, browser DSP compilers, test suites
 │   ├── editor.html            MultiStomp Studio entrypoint (loads SHELL_MODULES + patch_editor.html)
-│   ├── editor/                Modular Studio Shell (31 JS modules + editor.css)
+│   ├── editor/                Modular Studio Shell (32 JS modules + editor.css)
 │   ├── patch_editor.html      Core Engine: Web MIDI, SysEx, 146B/134B/105B patch codec, USB ZDL installer
 │   ├── fx_visuals.js          Real-time HTML5 Canvas animations for effects (inspector & shop)
 │   ├── nam_loader.js          In-browser NAM (A2 Lite) -> .ZDL binary compiler
@@ -52,6 +52,7 @@ multistomp-studio/
 │   ├── packs.json             Custom effect pack definitions (themanro + Matujuice)
 │   ├── listen/                The C effects as WebAssembly, for "Try it" (build/make_listen.py)
 │   ├── stereo.json            Measured stereo/mono routing facts per effect (build/measure_stereo.py)
+│   ├── help.json              What every effect is and every knob does, written by hand (docs/HELP-TEXTS.md)
 │   ├── manifest.json / sw.js  PWA manifest and offline network-first Service Worker
 │   ├── emulator/              Rust headless C674x emulator test rig (Ziddle wrapper)
 │   ├── audio_preview/         Desktop Python audio preview renderer for custom effects
@@ -117,6 +118,7 @@ multistomp-studio/
 | `routing.js` | Bridges MIDISTOMP live routing parameters (`mode`, `send`, `xf`, bus levels, mutes, solo) with an offline stand-in (`demoMst`) so `Parallel` and `Split` work in demo mode. |
 | `inspector.js` | Bottom Selected-Slot Inspector (fader rows, status strip with category / on-pedal status / DSP share, animated `fxview` / 1-bit `cover` toggle, `6-Grid` view switch, "♪" note list on time and rate knobs from `build/time_labels.json`) and unified Routing Node Inspector (`IN / ROUTE / MIX / OUT`). |
 | `fxbrowser.js` | Left sidebar Effects Browser: `Favorites` group + unified collapsible category tree with live search, installed-on-pedal indicators, click-to-load, and drag-to-chain. |
+| `help.js` | What a knob does, from `tools/help.json`: the line under the slot's faders and in *Try it*, tooltips in the 6-Grid view, the effect list and the library, and a tap on the knob's name on a phone. |
 | `stereo.js` | Renders measured stereo (`⚬⚬`) and mono (`⚬`) badges from `tools/stereo.json` across chain blocks, picker rows, and shop cards. |
 | `blocks.js` | Slot `Copy` / `Paste` (`Cmd/Ctrl+C`, `Cmd/Ctrl+V`) and persistent `Favorites` stored in `localStorage`. |
 | `randomizer.js` | Chain Randomizer (`🎲` dice): rolls chains in 4 vibes (`Shoegaze`, `Ambient`, `Lo-Fi`, `Chaos`), respects per-slot `🔒` locks, installed effects, and `< 90%` of `dspBudget()`, as a single Undo step. |
@@ -266,6 +268,8 @@ For custom `.ZDL` binaries, inspect emitted instructions with `python3 build/dis
 | Add or edit an effect's animated visualizer | `tools/fx_visuals.js` + test in `tools/fx_gallery.html` and `tools/tests/fx_visuals.test.cjs` |
 | Update Effects Library descriptions, *"Inspired by"* tags, or pack metadata | `build/make_effects_page.py`, `tools/packs.json`, then run `python3 -B build/make_shop.py` -> `tools/shop.json` |
 | Rebuild the effects the browser plays after changing an effect's C code or knobs (CI fails without it) | `python3 -B build/make_listen.py --compare` -> `tools/listen/` |
+| Correct what the editor says about a knob or an effect | `tools/help.json` ([HELP-TEXTS.md](HELP-TEXTS.md)) |
+| Change what a knob's value reads as (`OFF`, `250 Hz`, `-100`) | `build/value_labels.json` or `build/time_labels.json`, then `python3 build/extract_effect_db.py --texts` |
 | Re-measure stereo vs. mono behavior of effects | `python3 -B build/measure_stereo.py` -> `tools/stereo.json` |
 | Modify NAM capture or Cabinet IR conversion / slot allocation | `tools/nam_loader.js`, `tools/nam_response.js`, `tools/cab_loader.js`, `tools/slot_identity.js` |
 | Write or modify a C DSP effect for the pedal | `src/custom/<name>/` or `src/airwindows/<name>/`, register in `build_all.py`, run `python3 -B build_all.py <name>` |

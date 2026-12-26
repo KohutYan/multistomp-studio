@@ -48,7 +48,7 @@ ROOMS_CODE_SECTION(ROOMS_AUDIO_FUNC)
 #define ZDL_PTR(type, word) ((type)(uintptr_t)(word))
 
 #define RM_MAGIC   0x524F4F4Du        /* 'ROOM' */
-#define RM_VERSION 1u
+#define RM_VERSION 2u                 /* 2: never carry on with memory 2.00 may have left broken */
 
 /* Freeverb-derived comb + allpass tunings (44.1 kHz), and their cumulative
  * offsets into one contiguous float buffer. */
@@ -255,7 +255,12 @@ void ROOMS_AUDIO_FUNC(unsigned int *ctx)
     float fc = 80.0f + freq * freq * 6000.0f;          /* PEAK sweep */
     fc += enGong * ((300.0f + freq * 2500.0f) - fc);   /* GONG metallic band */
     float svf_f = 2.0f * rm_sin(fc * 7.1237935e-5f);   /* fc * (pi/44100), no divide */
-    if (svf_f > 1.6f) svf_f = 1.6f; else if (svf_f < 0.003f) svf_f = 0.003f;
+    /* This filter is stable only while f*f + 2*f*q < 4, and q is 2.0 at Depth 0, so
+     * f has to stay under 0.828. Freq 100 used to give 0.839: at Depth 0 or 1 the
+     * filter ran away to NaN, and as 0 * NaN is NaN it took every mode down with it
+     * until the effect was loaded into clean memory. 0.824 is just above what Freq 99
+     * gives, so nothing but Freq 100 changes, by 2%. */
+    if (svf_f > 0.824f) svf_f = 0.824f; else if (svf_f < 0.003f) svf_f = 0.003f;
     float svf_q = 2.0f - depth * 1.98f;                /* high depth -> resonance */
     float peakBoost = 1.0f + depth * 6.0f;
 

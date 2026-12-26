@@ -13,6 +13,7 @@ effect list (137/137 match).
 
 Usage:
     python3 build/extract_effect_db.py            # writes tools/effects_db.json
+    python3 build/extract_effect_db.py --texts    # only what the knobs' values read as, onto the database that is here
 """
 
 from __future__ import annotations
@@ -174,6 +175,93 @@ def _private(paths):
     r = subprocess.run(["git", "check-ignore", "--stdin"], cwd=ROOT, text=True,
                        input="\n".join(str(p.relative_to(ROOT)) for p in paths), capture_output=True)
     return {ROOT / line for line in r.stdout.split()}
+
+
+def add_pedal_texts(db) -> None:
+    """What the pedal's screen shows for the knobs, where that is not the stored number. The stored numbers stay."""
+    def table(name, key):
+        rows = json.loads((ROOT / "build" / name).read_text())[key]
+        return {int(k.rsplit("|", 1)[1]): v for k, v in rows.items()}
+    # What the pedal adds to the stored value (ZNR's THRSH 15 shows 16, issue #13). From g200kg/zoom-ms-utility (MIT).
+    offsets = table("display_offsets.json", "offsets")
+    for e in db["stock"]:
+        for k, d in enumerate(offsets.get(e["id"], [])):
+            if d and k < len(e["params"]):
+                e["params"][k]["disp"] = d
+    # Milliseconds and notes on the time and rate knobs; then every other knob whose text is not the stored number.
+    for rows in (table("time_labels.json", "labels"), table("value_labels.json", "labels")):
+        for e in db["stock"] + db["custom"]:
+            for k, label in rows.get(e["id"], {}).items():
+                p = e["params"][int(k)]
+                if (p["name"], p["max"]) != (label["name"], label["max"]):
+                    continue              # another model's file under the same ID
+                for key in ("disp", "fmt", "choices"):
+                    p.pop(key, None)
+                if label.get("disp"):
+                    p["disp"] = label["disp"]
+                if label.get("fmt"):
+                    p["fmt"] = label["fmt"]
+                if label.get("list"):
+                    p["choices"] = [{"label": t, "from": i, "to": i, "value": i} for i, t in enumerate(label["names"])]
+                elif label.get("runs"):
+                    p["fmt"] = {"runs": label["runs"]}
+                elif label.get("names"):
+                    p["fmt"] = {"names": label["names"]}
+
+
+def write_db(db) -> None:
+    """tools/effects_db.json and the copy inside tools/patch_editor.html."""
+    db_json = json.dumps(db, indent=1)
+
+    out = ROOT / "tools" / "effects_db.json"
+    out.write_text(db_json)
+    print(f"{len(db['custom'])} custom + {len(db['stock'])} stock + {len(db['probes'])} probes -> {out}")
+
+    # The patch editor embeds the DB INLINE (const DB={...};) so it works over
+    # file:// without a fetch. Keep that inline copy in sync — otherwise the
+    # editor silently runs a stale DB and shows freshly-built effects as
+    # "unknown effect 0x…". Splice the same JSON into the HTML.
+    import re
+    editor = ROOT / "tools" / "patch_editor.html"
+    if editor.exists():
+        html = editor.read_text()
+        # Find the inline object by PARSING it, not by regex. The old pattern
+        # `const DB=\{[\s\S]*?\n\};` assumed the object ended with "};" on its own
+        # line, which held while it was written with indent=1. Once the inline
+        # copy became one compact line, the non-greedy match ran on to the next
+        # "\n};" deep in the script and replaced everything between -- deleting
+        # syncNamCaptureNames() and the BYID lookup table, and breaking 12 of 19
+        # editor tests. raw_decode returns the exact end of the JSON value
+        # whatever its formatting, so the splice can only ever touch the object.
+        n = 0
+        start = html.find("const DB=")
+        if start >= 0:
+            obj_at = start + len("const DB=")
+            try:
+                _, obj_end = json.JSONDecoder().raw_decode(html, obj_at)
+            except ValueError:
+                obj_end = -1
+            if obj_end > 0 and html[obj_end:obj_end + 1] == ";":
+                # Compact, matching the editor's one-line form: an indent=1 copy
+                # inlines ~10k extra lines into the page for no benefit.
+                inline = json.dumps(db, separators=(",", ":"))
+                new_html = html[:obj_at] + inline + html[obj_end:]
+                n = 1
+        if n == 1:
+            # Also stamp the effect list into the startup log. A stale cached page
+            # is indistinguishable from a missing effect otherwise -- you only find
+            # out by hunting the dropdown for something that IS in the file.
+            names = ", ".join(e["name"] for e in db["custom"])
+            new_html = re.sub(
+                r'log\(`effect DB: [^;]*;(?:\n *log\("custom: [^\n]*\);)?',
+                'log(`effect DB: ${DB.custom.length} custom + ${DB.stock.length} stock '
+                '(incl. other MS/G1/B1 pedals)`);\n'
+                f'log("custom: {names}");',
+                new_html, count=1)
+            editor.write_text(new_html)
+            print(f"synced inline DB -> {editor}")
+        else:
+            print(f"WARNING: could not find inline 'const DB={{...}};' block in {editor}")
 
 
 def main() -> None:
@@ -415,26 +503,7 @@ def main() -> None:
             print(f"*** effect-ID COLLISION: custom {e['name']} {e['gid']}/{e['fxid']} == stock "
                   f"{stock_fx[(e['gid'], e['fxid'])]} — PICK A DIFFERENT fxid, this breaks on hardware ***")
 
-    # What the pedal adds to a stock knob's stored value on its screen (ZNR's THRSH 15 shows 16, issue #13):
-    # the editor shows the same. From g200kg/zoom-ms-utility (MIT), build/display_offsets.json.
-    offsets = json.loads((ROOT / "build" / "display_offsets.json").read_text())["offsets"]
-    by_id = {int(k.rsplit("|", 1)[1]): v for k, v in offsets.items()}
-    for e in db["stock"]:
-        for k, d in enumerate(by_id.get(e["id"], [])):
-            if d and k < len(e["params"]):
-                e["params"][k]["disp"] = d
-    # Milliseconds and notes on the time and rate knobs, as the pedal shows them: build/time_labels.json.
-    labels = json.loads((ROOT / "build" / "time_labels.json").read_text())["labels"]
-    by_id = {int(k.rsplit("|", 1)[1]): v for k, v in labels.items()}
-    for e in db["stock"]:
-        for k, label in by_id.get(e["id"], {}).items():
-            p = e["params"][int(k)]
-            if (p["name"], p["max"]) != (label["name"], label["max"]):
-                continue                  # another model's file under the same ID
-            p.pop("disp", None)
-            if label["disp"]:
-                p["disp"] = label["disp"]
-            p["fmt"] = label["fmt"]
+    add_pedal_texts(db)
 
     # Which effects the pedal's LFO may move (the editor's cable from an LFO slot only plugs into these):
     # the same table the modulators compile in (src/custom/common/slotmod_targets.py), by effect ID.
@@ -445,58 +514,13 @@ def main() -> None:
         if e.get("gid") == 8 and e.get("fxid") in lfo_ids:
             e["lfoTarget"] = True
 
-    db_json = json.dumps(db, indent=1)
-
-    out = ROOT / "tools" / "effects_db.json"
-    out.write_text(db_json)
-    print(f"{len(db['custom'])} custom + {len(db['stock'])} stock + {len(db['probes'])} probes -> {out}")
-
-    # The patch editor embeds the DB INLINE (const DB={...};) so it works over
-    # file:// without a fetch. Keep that inline copy in sync — otherwise the
-    # editor silently runs a stale DB and shows freshly-built effects as
-    # "unknown effect 0x…". Splice the same JSON into the HTML.
-    import re
-    editor = ROOT / "tools" / "patch_editor.html"
-    if editor.exists():
-        html = editor.read_text()
-        # Find the inline object by PARSING it, not by regex. The old pattern
-        # `const DB=\{[\s\S]*?\n\};` assumed the object ended with "};" on its own
-        # line, which held while it was written with indent=1. Once the inline
-        # copy became one compact line, the non-greedy match ran on to the next
-        # "\n};" deep in the script and replaced everything between -- deleting
-        # syncNamCaptureNames() and the BYID lookup table, and breaking 12 of 19
-        # editor tests. raw_decode returns the exact end of the JSON value
-        # whatever its formatting, so the splice can only ever touch the object.
-        n = 0
-        start = html.find("const DB=")
-        if start >= 0:
-            obj_at = start + len("const DB=")
-            try:
-                _, obj_end = json.JSONDecoder().raw_decode(html, obj_at)
-            except ValueError:
-                obj_end = -1
-            if obj_end > 0 and html[obj_end:obj_end + 1] == ";":
-                # Compact, matching the editor's one-line form: an indent=1 copy
-                # inlines ~10k extra lines into the page for no benefit.
-                inline = json.dumps(db, separators=(",", ":"))
-                new_html = html[:obj_at] + inline + html[obj_end:]
-                n = 1
-        if n == 1:
-            # Also stamp the effect list into the startup log. A stale cached page
-            # is indistinguishable from a missing effect otherwise -- you only find
-            # out by hunting the dropdown for something that IS in the file.
-            names = ", ".join(e["name"] for e in db["custom"])
-            new_html = re.sub(
-                r'log\(`effect DB: [^;]*;(?:\n *log\("custom: [^\n]*\);)?',
-                'log(`effect DB: ${DB.custom.length} custom + ${DB.stock.length} stock '
-                '(incl. other MS/G1/B1 pedals)`);\n'
-                f'log("custom: {names}");',
-                new_html, count=1)
-            editor.write_text(new_html)
-            print(f"synced inline DB -> {editor}")
-        else:
-            print(f"WARNING: could not find inline 'const DB={{...}};' block in {editor}")
+    write_db(db)
 
 
 if __name__ == "__main__":
-    main()
+    if "--texts" in sys.argv:             # only the three tables of pedal texts, onto the database that is here
+        database = json.loads((ROOT / "tools" / "effects_db.json").read_text())
+        add_pedal_texts(database)
+        write_db(database)
+    else:
+        main()

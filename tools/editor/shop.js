@@ -231,7 +231,15 @@
       if (!st.hidden) meta.appendChild(st);
       meta.appendChild(el("span", "shop-chip quiet", packOf(card.pack).title));
       body.appendChild(meta);
-      body.appendChild(el("p", "shop-knobs", card.knobs.join(" · ")));
+      const knobs = el("p", "shop-knobs"),
+        known = E.BYID && E.BYID[card.id];
+      card.knobs.forEach((name, i) => {
+        const word = el("span", "", name),
+          param = known && known.params[i];
+        if (param && S.helpTip) word.title = S.helpTip(known, param);
+        knobs.append(i ? " · " : "", word);
+      });
+      body.appendChild(knobs);
 
       const acts = el("div", "shop-acts");
       if (S.canListen && S.canListen(card.name) && E.BYID && E.BYID[card.id]) {

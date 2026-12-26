@@ -7,6 +7,12 @@ dated. Effects in [dist/](dist/) carry their own version in the file
 ## Unreleased
 
 ### Effects
+- **Rooms 2.01: Freq at 100 with Depth at 0 or 1 no longer breaks the sound.** The
+  filter behind Peak and Gong was unstable at just those settings and ran away to
+  not-a-number, which spoiled every mode but Gong and lasted after Freq was turned back.
+  In Peak, Freq 100 now sounds like 99; all the rest is bit for bit the same (both
+  versions compared on the pedal's own machine code in an emulator, not on a pedal yet).
+  A new test turns every two knobs of every effect to their ends.
 - **Droplets 0.07 and Carillon 0.08: their live screens move again.** When the two got
   new effect IDs (422 and 421), the ID inside their code stayed the old one (492 and
   497). It is what an effect compares with the slot on the pedal's screen, so they took
@@ -144,6 +150,23 @@ dated. Effects in [dist/](dist/) carry their own version in the file
 - **Uroboros' modes have names** in the editor: which of its three heads play, and
   whether the spring reverb is on, instead of a number from 0 to 100. The value chosen
   is the middle of each mode's stretch: near its edges the effect can play either mode.
+- **What each knob does.** A line under the faders explains the knob under the pointer in
+  one sentence, with its full name and default: `PreD` is Pre-delay, a pause before the
+  reverb starts. With none chosen it says what the effect is, and for Zoom's which real
+  device it was modeled on. On a phone, tap the knob's name. The same words are in *Try it*
+  and in the tooltips of the six-slot view, the effect list and the library cards. All 52
+  effects here and all of Zoom's have them, and so do Marc Fuentes' pack and Matujuice's newer effects.
+  The words are in `tools/help.json`, to be corrected by anyone (`docs/HELP-TEXTS.md`).
+- **Knob values read as on the pedal.** A good quarter of the knobs of the MS-70CDR's own
+  effects showed a stored number instead: PitchSHFT's Shift ran 0-25 instead of -12 to 24,
+  Low on SpaceHole 0-200 instead of -100 to 100, Tail 0 and 1. Switches are now lists with
+  the pedal's words (`Seri`, `Para`, `STR`), frequencies are in Hz. Read from the effects'
+  own code for the MS-70CDR, this project's effects and the Matujuice pack, 750 of Zoom's
+  knobs compared at every position. What is stored and sent has not changed.
+- **Five library cards corrected.** Measuring the effects for the texts above showed that
+  their cards promised too much: Gyre's loop fades over about a minute even with Decay at
+  0, Howl always fades, Dissolve plays nothing backwards, GenLoss has no head bump, and
+  Corrupt's third voice is an octave up.
 - **The mouse wheel only scrolls the list of knobs.** Over a list of modes it changed the
   mode that happened to be under the pointer, and over a knob in the six-slot view it
   turned the knob.

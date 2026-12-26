@@ -27,6 +27,7 @@ const CORE = [
   "./editor/cardart.js",
   "./editor/patchcard.js",
   "./editor/stereo.js",
+  "./editor/help.js",
   "./editor/stage.js",
   "./editor/start.js",
   "./editor/painter.js",
@@ -46,7 +47,8 @@ const CORE = [
   "./effects_db.json",
   "./shop.json",
   "./listen/index.json",
-  "./stereo.json"
+  "./stereo.json",
+  "./help.json"
 ];
 
 self.addEventListener("install", e => {

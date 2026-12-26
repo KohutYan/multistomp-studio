@@ -211,9 +211,12 @@
             btn.draggable = true;
             btn.dataset.id = String(e.id);
             btn.style.setProperty("--c", m.color);
-            btn.title = has
-              ? `Click to load ${e.name} into the selected slot, or drag onto any node in the chain`
-              : `${e.name} is not on the pedal — install it in the Effects tab. Click still loads it into the selected slot.`;
+            const about = S.aboutEffect ? S.aboutEffect(e) : "";
+            btn.title =
+              (about ? about + "\n" : "") +
+              (has
+                ? `Click to load ${e.name} into the selected slot, or drag onto any node in the chain`
+                : `${e.name} is not on the pedal — install it in the Effects tab. Click still loads it into the selected slot.`);
             btn.ondragstart = ev => {
               ev.dataTransfer.setData("text/plain", "FX:" + e.id);
               ev.dataTransfer.effectAllowed = "copy";

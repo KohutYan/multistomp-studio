@@ -1155,6 +1155,12 @@ test("time and rate knobs of Zoom's effects read as on the pedal: milliseconds, 
  assert.equal(show('ICE Delay','TIME',1240),'1300 ms');
  assert.equal(show('ICE Delay','TIME',1241),'1/16');
  assert.equal(show('DriveEcho','TIME',0),'20 ms');
+ // the other knobs (build/value_labels.json): an offset, a word before the numbers, a name for every position
+ assert.deepEqual([0,100,200].map(r=>show('SpaceHole',' Low',r)),['-100','0','100']);
+ assert.deepEqual([0,12,24,25].map(r=>show('PitchSHFT','Shift',r)),['-12','0','12','24']);
+ assert.deepEqual([0,1,20].map(r=>show('ICE Delay','SMEAR',r)),['OFF','1','20']);
+ assert.deepEqual([0,3].map(r=>show('ICE Delay','HPF',r)),['OFF','60']);
+ assert.deepEqual([0,190,191].map(r=>show('TremoloRv','Speed',r)),['1.0','20.0','1/32']);
  assert.equal(show('Tremolo','Rate',50),'50');
  assert.equal(show('Tremolo','Rate',51),'1/32');
  assert.equal(show('Tremolo','Rate',78),'1/4x20');

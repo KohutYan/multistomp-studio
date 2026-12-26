@@ -6,7 +6,7 @@
   "gid_comment": "0x08 = Delay category -> SONAME prefix ZDL_DLY_. Grouped under DLY with the rest of the pack.",
   "fxid": 472,
   "fxid_comment": "0x01D8. Gain-structure fix (was inaudibly quiet). Bumped from 471 so the pedal loads the fixed binary fresh.",
-  "fxid_version": "2.00",
+  "fxid_version": "2.01",
   "flags_byte": 1,
   "params": [
     {

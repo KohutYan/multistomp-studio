@@ -70,7 +70,7 @@
 <script>
 "use strict";
 // The shell's own scripts, loaded in this order before the engine
-const SHELL_MODULES=["core","categories","engine","layout","drop","diff","blocks","stereo","routing","inspector","chain","fxbrowser","randomizer","clock","perform","health","listen","report","shop","storage","patches","cardart","patchcard","stage","start","painter","mobile","modulation","theme","main","dev"].map(n=>"editor/"+n+".js");
+const SHELL_MODULES=["core","categories","engine","layout","drop","diff","blocks","stereo","help","routing","inspector","chain","fxbrowser","randomizer","clock","perform","health","listen","report","shop","storage","patches","cardart","patchcard","stage","start","painter","mobile","modulation","theme","main","dev"].map(n=>"editor/"+n+".js");
 globalThis.EditorShell={parts:{},modules:SHELL_MODULES};
 (async function boot(){
   const fail=msg=>{document.getElementById("mwLoading").textContent=msg;};
