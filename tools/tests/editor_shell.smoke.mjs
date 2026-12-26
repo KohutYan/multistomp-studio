@@ -248,12 +248,21 @@ export default async function smoke() {
     check("undo empties the pasted slot", patch.fx[4][1] === 0, patch.fx[4][1]);
 
     // Favorites
-    window.prompt = () => "Smoke block";
     window.confirm = () => true;
     q('.chain-node[data-slot="0"]').click();
     await wait(80);
-    q(".slot.mw-selected .blk-btn[data-kind=fav]").click();
-    await wait(120);
+    const keep = async (name, more = []) => {
+      q(".slot.mw-selected .blk-btn[data-kind=fav]").click();
+      for (const s of more) q(`#keepSlots input[value="${s}"]`).click();
+      const offered = q("#keepName").value;
+      q("#keepName").value = name;
+      q("#keepName").dispatchEvent(new Event("input"));
+      const note = q("#keepNote").textContent;
+      q("#keepGo").click();
+      await wait(120);
+      return { offered, note };
+    };
+    await keep("Smoke block");
     check(
       "favorite is listed",
       qa(".fav-item").length === 1 && q(".fav-item .nm").textContent === "Smoke block",
@@ -268,6 +277,44 @@ export default async function smoke() {
     q(".fav-x").click();
     await wait(120);
     check("favorite removed", qa(".fav-item").length === 0);
+
+    // Several slots kept as one piece: it goes in between, and what is there moves right
+    {
+      const start = JSON.stringify(patch.fx),
+        ids = () => patch.fx.map(f => f[1]);
+      q('.chain-node[data-slot="0"]').click();
+      await wait(80);
+      const said = await keep("Pair", [1]);
+      check(
+        "a piece is offered under the names of its effects",
+        said.offered.includes(" + ") && /move[sd]? right/.test(said.note),
+        said
+      );
+      check("a piece shows its effects in order", q(".fav-item .fav-fx").textContent.includes(" \u2192 "));
+      await window.setSlotBlocks([4, 5].map(s => [s, null]));
+      const was = ids();
+      q('.chain-node[data-slot="1"]').click();
+      await wait(80);
+      q(".fav-item").click();
+      await wait(500);
+      check(
+        "a piece goes in from the selected slot and replaces nothing",
+        ids().join() === [was[0], was[0], was[1], was[1], was[2], was[3]].join(),
+        [was, ids()]
+      );
+      const full = ids().join();
+      q(".fav-item").click();
+      await wait(200);
+      check("a piece without room changes nothing", ids().join() === full);
+      q("#undoBtn").click();
+      await wait(400);
+      check("one Undo takes the whole piece out", ids().join() === was.join(), [was, ids()]);
+      q("#undoBtn").click();
+      await wait(400);
+      check("the patch is as before", JSON.stringify(patch.fx) === start);
+      q(".fav-x").click();
+      await wait(120);
+    }
 
     // Effects browser
     q('.chain-node[data-slot="3"]').click();

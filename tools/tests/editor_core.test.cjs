@@ -103,6 +103,30 @@ test("blocks: validity and equality", () => {
   assert.equal(core.sameBlock(a, null), false);
 });
 
+test("a favorite is one block or a piece of a chain", () => {
+  const a = { id: 5, on: 1, values: [1] },
+    b = { id: 6, on: 0, values: [2] };
+  assert.deepEqual(core.favoriteOf([a]), a);
+  assert.deepEqual(core.favoriteOf([a, b]), { blocks: [a, b] });
+  assert.equal(core.favoriteOf([]), null);
+  assert.deepEqual(core.favoriteBlocks({ ...a, name: "A" }), [{ ...a, name: "A" }]);
+  assert.deepEqual(core.favoriteBlocks(null), []);
+  assert.equal(core.validFavorite({ ...a, name: "A" }), true);
+  assert.equal(core.validFavorite({ name: "AB", blocks: [a, b] }), true);
+  for (const bad of [
+    null,
+    a,
+    { name: "x" },
+    { name: "x", blocks: [a] },
+    { name: "x", blocks: [a, {}] },
+    { blocks: [a, b] }
+  ])
+    assert.equal(core.validFavorite(bad), false, JSON.stringify(bad));
+  assert.equal(core.sameFavorite({ name: "1", blocks: [a, b] }, { blocks: [{ ...a }, { ...b }] }), true);
+  assert.equal(core.sameFavorite({ blocks: [a, b] }, { blocks: [b, a] }), false);
+  assert.equal(core.sameFavorite({ blocks: [a, b] }, a), false);
+});
+
 test("clonePatch copies deeply", () => {
   const p = patch("A", [fx(3, 1, 10)]);
   const c = core.clonePatch(p);

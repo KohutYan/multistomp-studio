@@ -847,6 +847,68 @@ test("setSlotBlocks changes several slots as one edit, and a null block empties 
   assert.equal(await run(ctx, "setSlotBlock(0,null)"), false, "one block still needs to be a block");
 });
 
+test("blockRoom moves the effects aside, loses none and keeps their order", () => {
+  const { ctx } = bootEditorVm();
+  const all = JSON.parse(run(ctx, `JSON.stringify([4,5,6].flatMap(N=>Array.from({length:2**N},(_,bits)=>Array.from({length:N},(_,i)=>!!(bits>>i&1)))
+    .flatMap(empty=>Array.from({length:N+1},(_,at)=>at).flatMap(at=>[0,1,2,3,4,5,6].map(n=>({empty,at,n,room:blockRoom(empty,at,n)}))))))`));
+  assert.ok(all.length > 3000);
+  for (const { empty, at, n, room } of all) {
+    const what = JSON.stringify({ empty, at, n, room }),
+      held = empty.flatMap((e, i) => (e ? [] : [i]));
+    if (n < 1 || n > empty.length - held.length) {
+      assert.equal(room, null, what);
+      continue;
+    }
+    const { start, order } = room;
+    assert.deepEqual([...order].sort(), empty.map((_, i) => i), what);
+    assert.ok(order.slice(start, start + n).length === n && order.slice(start, start + n).every(o => empty[o]), what);
+    assert.deepEqual(order.filter(o => !empty[o]), held, what);
+    assert.equal(order.slice(0, start).filter(o => !empty[o]).length, held.filter(i => i < at).length, what);
+    // Where the right has room nothing on the left moves
+    if (at + n + held.filter(i => i >= at).length <= empty.length) {
+      assert.equal(start, at, what);
+      assert.ok(held.filter(i => i < at).every(i => order[i] === i), what);
+    }
+  }
+});
+
+test("a piece of a chain goes in between, with the buses, the mixer and Undo intact", async () => {
+  const { ctx } = bootEditorVm(),
+    sent = levelPedal(ctx);
+  // Two effects on Bus A, one on Bus B, three slots free
+  run(ctx, `for(const s of [3,4,5])patch.fx[s].fill(0);
+    rawFromPedal=encodePatch(patch,rawFromPedal);[1,1,2,1,0,0].forEach((z,s)=>{rawFromPedal[MS_ROUTE[s]]=rawFromPedal[MS_ROUTE[s]]&~3|z;});rawPatch=rawFromPedal.slice();
+    ram.live[0]=1;updateActionState()`);
+  await run(ctx, "mstReadLive()");
+  assert.equal(run(ctx, "mstZones.join()"), "1,1,2,1,0,0");
+  const ids = () => run(ctx, "patch.fx.map(f=>f[1]).join()").split(",").map(Number),
+    was = ids(),
+    before = run(ctx, "JSON.stringify(patch.fx)"),
+    blocks = "[slotBlock(2),{...slotBlock(0),on:0}]";
+  run(ctx, "ram.forget=1");
+  const from = sent.length;
+  assert.equal(await run(ctx, `insertBlocks(1,${blocks})`), true);
+  assert.deepEqual(ids(), [was[0], was[2], was[0], was[1], was[2], 0]);
+  assert.equal(run(ctx, "patch.fx[2][0]"), 0, "an effect kept as off goes in off");
+  assert.equal(run(ctx, "mstFromDump(rawFromPedal).zones.join()"), "1,1,1,1,2,2", "Bus A takes them, Bus B stays with its effect");
+  const mode = sent.slice(from).findLastIndex(m => m[0] === 0xb0 && m[1] === 93);
+  assert.ok(mode > sent.slice(from).findLastIndex(m => m[4] === 0x28), "still Parallel");
+  assert.equal(run(ctx, "undoStack.length"), 1);
+  await run(ctx, "doUndo()");
+  assert.equal(run(ctx, "JSON.stringify(patch.fx)"), before);
+  assert.equal(run(ctx, "mstFromDump(rawFromPedal).zones.slice(0,3).join()"), "1,1,2");
+  // At the end of a bus
+  assert.equal(await run(ctx, `insertBlocks(2,${blocks},{zone:1})`), true);
+  assert.deepEqual(ids(), [was[0], was[1], was[2], was[0], was[2], 0]);
+  assert.equal(run(ctx, "mstFromDump(rawFromPedal).zones.join()"), "1,1,1,1,2,2");
+  // No room: nothing happens
+  const now = run(ctx, "JSON.stringify(patch.fx)"),
+    steps = run(ctx, "undoStack.length");
+  assert.equal(await run(ctx, `insertBlocks(0,${blocks})`), false);
+  assert.equal(run(ctx, "JSON.stringify(patch.fx)"), now);
+  assert.equal(run(ctx, "undoStack.length"), steps);
+});
+
 test("likelyProg: the pedal's number, else the one stored patch of this name, else unknown", () => {
   const { ctx, els } = bootEditorVm();
   run(ctx, "loadDemoPatch()");
