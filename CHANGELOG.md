@@ -155,6 +155,11 @@ dated. Effects in [dist/](dist/) carry their own version in the file
 - **Uroboros' modes have names** in the editor: which of its three heads play, and
   whether the spring reverb is on, instead of a number from 0 to 100. The value chosen
   is the middle of each mode's stretch: near its edges the effect can play either mode.
+- **Exact values.** Click a knob's number and type it: `470`, `1.2 s`, `1/8.`, `off`. With a
+  slider focused, a digit starts the field. A double-click on the knob's name (or Delete)
+  brings its default back; on a phone the button is in the knob's text. While a knob differs
+  from the patch stored on the pedal its number changes color and a mark on the slider shows
+  the stored position.
 - **What each knob does.** A line under the faders explains the knob under the pointer in
   one sentence, with its full name and default: `PreD` is Pre-delay, a pause before the
   reverb starts. With none chosen it says what the effect is, and for Zoom's which real

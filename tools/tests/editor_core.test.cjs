@@ -1574,3 +1574,45 @@ test("the database shows what the pedal's screen shows (build/value_labels.json)
     ["Seri", "Para", "STR"]
   );
 });
+
+test("a typed value finds the knob's position as the pedal shows it", () => {
+  const fs = require("node:fs"),
+    path = require("node:path"),
+    text = f => fs.readFileSync(path.join(__dirname, "..", "..", f), "utf8");
+  const db = JSON.parse(text("tools/effects_db.json")),
+    knob = (effect, name) =>
+      [...db.stock, ...db.custom].find(e => e.name === effect).params.find(p => p.name.trim() === name),
+    engine = require("node:vm").createContext({}),
+    page = text("tools/patch_editor.html"),
+    cut = page.slice(page.indexOf("function syncBpmMsToMs("), page.indexOf("function makeKnob("));
+  require("node:vm").runInContext(cut, engine);
+  const reads = (p, raw) => core.valueText(p, raw, engine.formatKnobVal);
+  const type = (p, t, now = p.default) => {
+    const raw = core.typedValue(p, t, now, engine.formatKnobVal);
+    return raw == null ? null : reads(p, raw);
+  };
+  const time = knob("Delay", "Time");
+  assert.equal(type(time, "470"), "470 ms");
+  assert.equal(type(time, " 1.2 S "), "1200 ms");
+  assert.equal(type(time, "1,2s"), "1200 ms", "a comma is a decimal point too");
+  assert.equal(type(time, "1/8."), "1/8.");
+  assert.equal(type(time, "99999"), "4000 ms", "past the end is the end");
+  assert.equal(type(knob("SpaceHole", "Low"), "-37"), "-37");
+  assert.equal(type(knob("SpaceHole", "Low"), "−37"), "-37", "a typographic minus");
+  const mix = knob("Delay", "Mix");
+  assert.equal(type(mix, "33.4"), "33");
+  assert.equal(type(mix, "80%"), "80");
+  for (const junk of ["", "  ", "loud", "1/8", "-", "12 parsecs"]) assert.equal(type(mix, junk), null, junk);
+  const spool = knob("Spool", "Time");
+  assert.equal(type(spool, "sync"), "SYNC");
+  assert.equal(type(spool, "120", 0), "120 BPM", "from SYNC, the nearest unit");
+  assert.equal(type(spool, "350 ms", 0), "350 ms");
+  assert.match(type(spool, "120", 230), / ms$/, "in the unit the knob shows now");
+  // whatever a knob shows can be typed back, at every position of every knob
+  for (const e of [...db.stock, ...db.custom])
+    for (const p of e.params)
+      for (const raw of [0, 1, Math.floor((p.max || 100) / 2), p.max || 100]) {
+        const got = core.typedValue(p, reads(p, raw), raw, engine.formatKnobVal);
+        assert.equal(got == null ? null : reads(p, got), reads(p, raw), `${e.name} ${p.name} ${raw}`);
+      }
+});

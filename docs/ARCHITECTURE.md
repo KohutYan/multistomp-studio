@@ -36,7 +36,7 @@ multistomp-studio/
 │
 ├── tools/                     Web app, MIDI engine, browser DSP compilers, test suites
 │   ├── editor.html            MultiStomp Studio entrypoint (loads SHELL_MODULES + patch_editor.html)
-│   ├── editor/                Modular Studio Shell (32 JS modules + editor.css)
+│   ├── editor/                Modular Studio Shell (33 JS modules + editor.css)
 │   ├── patch_editor.html      Core Engine: Web MIDI, SysEx, 146B/134B/105B patch codec, USB ZDL installer
 │   ├── fx_visuals.js          Real-time HTML5 Canvas animations for effects (inspector & shop)
 │   ├── nam_loader.js          In-browser NAM (A2 Lite) -> .ZDL binary compiler
@@ -118,6 +118,7 @@ multistomp-studio/
 | `routing.js` | Bridges MIDISTOMP live routing parameters (`mode`, `send`, `xf`, bus levels, mutes, solo) with an offline stand-in (`demoMst`) so `Parallel` and `Split` work in demo mode. |
 | `inspector.js` | Bottom Selected-Slot Inspector (fader rows, status strip with category / on-pedal status / DSP share, animated `fxview` / 1-bit `cover` toggle, `6-Grid` view switch, "♪" note list on time and rate knobs from `build/time_labels.json`) and unified Routing Node Inspector (`IN / ROUTE / MIX / OUT`). |
 | `fxbrowser.js` | Left sidebar Effects Browser: `Favorites` group + unified collapsible category tree with live search, installed-on-pedal indicators, click-to-load, and drag-to-chain. |
+| `values.js` | Exact values in the inspector: typing a number (or `1.2 s`, `1/8.`, `off`), a double-click on the name for the default, and the mark where the patch stored on the pedal has the knob. |
 | `help.js` | What a knob does, from `tools/help.json`: the line under the slot's faders and in *Try it*, tooltips in the 6-Grid view, the effect list and the library, and a tap on the knob's name on a phone. |
 | `stereo.js` | Renders measured stereo (`⚬⚬`) and mono (`⚬`) badges from `tools/stereo.json` across chain blocks, picker rows, and shop cards. |
 | `blocks.js` | Slot `Copy` / `Paste` (`Cmd/Ctrl+C`, `Cmd/Ctrl+V`) and persistent `Favorites` stored in `localStorage`. |

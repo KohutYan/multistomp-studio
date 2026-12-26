@@ -28,6 +28,7 @@ const CORE = [
   "./editor/patchcard.js",
   "./editor/stereo.js",
   "./editor/help.js",
+  "./editor/values.js",
   "./editor/stage.js",
   "./editor/start.js",
   "./editor/painter.js",

@@ -5,7 +5,7 @@
   const Shell = (root.EditorShell = root.EditorShell || { parts: {} });
   const E = root.EditorEngine;
   Shell.parts.help = function (S) {
-    const { readHelp, knobHelp, effectHelp, valueText } = root.EditorCore;
+    const { readHelp, knobHelp, effectHelp, defaultOf, valueText } = root.EditorCore;
     let texts = null,
       stock = null;
     const isZoom = effect => {
@@ -37,7 +37,8 @@
         if (line.hidden) return;
         name.textContent = param ? (help ? help.name : param.name) : effect.shortName || effect.name;
         text.textContent = param ? (help ? help.text : "") : aboutEffect(effect);
-        dflt.textContent = param ? "Default " + valueText(param, param.default ?? 0, E.formatKnobVal) : "";
+        const start = param ? defaultOf(param) : null;
+        dflt.textContent = start == null ? "" : "Default " + valueText(param, start, E.formatKnobVal);
       };
       box.addEventListener("pointerover", e => {
         over = paramOf(e.target);
@@ -81,7 +82,15 @@
           label = w.querySelector(".kl"),
           slider = w.querySelector('[role="slider"], select');
         w.classList.toggle("has-help", !!help);
-        if (label) label.title = !help ? label.textContent : inGrid ? `${help.name}: ${help.text}` : "";
+        if (label) {
+          const back =
+            w._value && w._value.defaultText && !onPhone()
+              ? `Double-click for the default, ${w._value.defaultText}`
+              : "";
+          label.title = [!help ? label.textContent : inGrid ? `${help.name}: ${help.text}` : "", back]
+            .filter(Boolean)
+            .join("\n");
+        }
         if (slider && help) slider.setAttribute("aria-description", help.text);
       }
     }
@@ -98,6 +107,16 @@
         const note = document.createElement("p");
         note.className = "knob-note";
         note.textContent = (help.name === w._param.name ? "" : help.name + ". ") + help.text;
+        if (w._value && !w._value.isDefault()) {
+          const back = document.createElement("button");
+          back.type = "button";
+          back.textContent = "Default " + w._value.defaultText;
+          back.onclick = () => {
+            w._value.reset();
+            back.remove();
+          };
+          note.append(back);
+        }
         w.appendChild(note);
       }
     }

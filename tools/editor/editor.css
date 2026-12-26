@@ -3195,6 +3195,58 @@ button.primary,
 .kslider s[hidden] {
   display: none;
 }
+/* Where the patch stored on the pedal has the knob, while the two differ */
+.kslider em {
+  position: absolute;
+  top: 50%;
+  left: calc(7px + (100% - 16px) * var(--was));
+  width: 2px;
+  height: 14px;
+  margin-top: -7px;
+  background: var(--warn);
+  pointer-events: none;
+}
+.kslider em[hidden] {
+  display: none;
+}
+#slots .slot .knob.edited .kv,
+#slots .slot .knob.edited select {
+  color: var(--warn) !important;
+}
+#slots .slot .knob.typing .kv {
+  display: none;
+}
+.knob .kl {
+  user-select: none;
+  -webkit-user-select: none;
+}
+.knob .kv.typed {
+  cursor: text;
+}
+.knob .kv.typed:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.knob .kv-edit {
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+  height: 26px;
+  padding: 0 4px;
+  font: 500 var(--fs-body) var(--mono);
+  text-align: right;
+}
+.knob .kv-edit.bad {
+  border-color: var(--err);
+  outline-color: var(--err);
+}
+.phone .knob .kv-edit {
+  font-size: var(--fs-name); /* 16px: anything smaller and an iPhone zooms the page in */
+}
+.knob-note button {
+  display: block;
+  margin-top: var(--sp-2);
+}
 .kslider b::after {
   content: "";
   position: absolute;

@@ -289,6 +289,7 @@
           card.prepend(left);
         }
         mountSliders(card);
+        if (S.mountValues) S.mountValues(card, idx);
         mountStrip(card, idx);
         S.mountBlockTools(card, idx);
         // Row pitch from the parameter count alone (242px is the left column without any hint line), so a

@@ -112,6 +112,62 @@
       : String(value);
   }
 
+  // The knob's own starting position, or null: the CAB knob of Zoom's amps has a number there that is no position
+  const defaultOf = p => ((p.default ?? 0) <= (p.max || 100) ? (p.default ?? 0) : null);
+
+  // What someone typed for a knob ("470", "1.2 s", "1/8.", "off") as its stored value, or null when it says
+  // nothing about this knob. The pedal's own words come first; a number goes to the nearest position, so one past
+  // the end is the end. Without a unit it is in the unit the knob shows at `now`.
+  const UNITS = {
+    ms: ["ms", 1],
+    s: ["ms", 1000],
+    sec: ["ms", 1000],
+    hz: ["hz", 1],
+    khz: ["hz", 1000],
+    bpm: ["bpm", 1]
+  };
+  function readNumber(text) {
+    const m = /^([+-]?(?:\d+\.?\d*|\.\d+))([a-z]*)$/.exec(text);
+    if (!m) return null;
+    const [unit, times] = m[2] ? UNITS[m[2]] || [m[2], 1] : ["", 1];
+    return { unit, value: parseFloat(m[1]) * times };
+  }
+  function typedValue(param, typed, now, formatKnobVal) {
+    const plain = s => s.toLowerCase().replace(/\s+/g, "").replace(/[−–]/g, "-").replace(",", ".");
+    const text = plain(String(typed));
+    if (!text) return null;
+    const max = param.max || 100;
+    const all = Array.from({ length: max + 1 }, (_, raw) => ({
+      raw,
+      text: plain(valueText(param, raw, formatKnobVal))
+    }));
+    const nearest = (list, far) => {
+      let best = null;
+      for (const x of list) {
+        const d = [far(x), Math.abs(x.raw - now)]; // several positions that read the same: the one next to the knob
+        if (!best || d[0] < best.d[0] || (d[0] === best.d[0] && d[1] < best.d[1])) best = { raw: x.raw, d };
+      }
+      return best && best.raw;
+    };
+    const same = all.filter(x => x.text === text);
+    if (same.length) return nearest(same, () => 0);
+    const want = readNumber(text.replace(/%$/, ""));
+    if (!want) return null;
+    const numbers = all.map(x => ({ raw: x.raw, number: readNumber(x.text) })).filter(x => x.number);
+    const units = new Set(numbers.map(x => x.number.unit));
+    if (!want.unit && !units.has("")) {
+      const here = numbers.find(x => x.raw === now) || nearestTo(numbers, now);
+      if (!here) return null;
+      want.unit = here.number.unit;
+    }
+    return nearest(
+      numbers.filter(x => x.number.unit === want.unit),
+      x => Math.abs(x.number.value - want.value)
+    );
+  }
+  const nearestTo = (list, raw) =>
+    list.reduce((a, x) => (!a || Math.abs(x.raw - raw) < Math.abs(a.raw - raw) ? x : a), null);
+
   /* ---------- What the knobs do (tools/help.json) ---------- */
 
   // The pedal writes one knob many ways (F.B, Fdbk, "DCY A"): case, spaces and punctuation don't count.
@@ -1329,6 +1385,8 @@
     validBlock,
     sameBlock,
     clonePatch,
+    defaultOf,
+    typedValue,
     valueText,
     diffPatches,
     diffSummary,
