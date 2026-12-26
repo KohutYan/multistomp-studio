@@ -193,6 +193,16 @@ dated. Effects in [dist/](dist/) carry their own version in the file
   device it is modeled on (`carbon copy`, `dd20`, `strymon`) and by its sound, after those
   whose name matches, and show why. The search on the Patches page and in the patch list
   finds patches by the effects in them, now in the library too.
+- **Restore only what you choose.** Restoring a backup used to write every patch of the file
+  over the pedal's. Now it first reads the pedal and lists the patches that differ, with
+  what differs in each, and writes back only the ones you tick. Each is read back to check,
+  and written once more if it did not take. The patches you leave alone are not touched, so
+  their MIDISTOMP routing stays; a restored one keeps the routing it has on the pedal when
+  its effects are the same. A backup does not hold the routing itself.
+- **A backup with a patch missing keeps the numbers.** When a patch could not be read, the
+  file left it out and every one after it came back a place too early. Such a file now says
+  which patches it has, and the editor tells you which were not read. For an older file
+  that is short of patches, Restore warns that the numbers are not known.
 - **Save as….** Stores the patch being edited in another place on the pedal, under any name,
   and goes there; the original stays as it was stored. The nearest empty place is chosen
   already, and for a full one the dialog says what would be replaced. Just before writing

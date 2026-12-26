@@ -904,6 +904,83 @@ export default async function smoke() {
         updateActionState();
       }
 
+      // Restore a backup (restore.js): only what differs is listed, only what is ticked is written
+      {
+        const kept = [library.slice(), libraryRaw.slice(), window.restorePatches],
+          raw = Array.from(encodePatch(patch)),
+          named = (name, change = () => {}) => {
+            const p = decodePatch(raw);
+            p.name = name;
+            change(p);
+            return Array.from(encodePatch(p));
+          },
+          asked = [],
+          say = (items, sure = true) => {
+            const e = new Event("pe:restore", { cancelable: true });
+            Object.assign(e, { fileName: "bank.syx", items, sure });
+            return window.dispatchEvent(e);
+          },
+          dlg = q("#restoreDialog"),
+          rows = () => [...dlg.querySelectorAll(".restore-row")],
+          note = () => q("#restoreNote").textContent,
+          go = q("#restoreGo");
+        for (let i = 0; i < 50; i++) library[i] = decodePatch((libraryRaw[i] = named("P" + i)));
+        const file = Array.from({ length: 50 }, (_, at) => ({ at, raw: libraryRaw[at].slice() }));
+        file[3].raw = named("P3", p => (p.fx[0][2] = p.fx[0][2] ? 0 : 1));
+        file[7].raw = named("Then", p => (p.fx[1] = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]));
+        check("the page shows the list itself", say(file) === false && dlg.open);
+        check(
+          "only the patches that differ are listed, none ticked",
+          rows().length === 2 && go.disabled && !dlg.querySelector(".restore-row input:checked"),
+          q("#restoreSum").textContent
+        );
+        check("the rest are counted", /2 patches of 50 differ.*48 are the same/.test(q("#restoreSum").textContent));
+        check("a row says what differs", /other settings/.test(rows()[0].textContent), rows()[0].textContent);
+        check("and shows both names", rows()[1].querySelector("s").textContent === "P7", rows()[1].textContent);
+        rows()[1].querySelector("input").click();
+        check("one ticked can be restored", !go.disabled && go.textContent === "Restore 1 patch", go.textContent);
+        check("and it says that this replaces it", /replaces it on the pedal/.test(note()), note());
+        window.restorePatches = async (list, step) => {
+          asked.push(list.map(x => x.at));
+          step(0, list.length);
+          asked.push(note(), q("#restoreCancel").disabled);
+          return { ok: [], bad: list.map(x => x.at) };
+        };
+        go.click();
+        for (let i = 0; i < 40 && q("#restoreCancel").disabled; i++) await wait(50);
+        check(
+          "only that one is written, and the window stays until it is",
+          asked[0].join() === "7" && /1 of 1: 08/.test(asked[1]) && asked[2] === true,
+          JSON.stringify(asked)
+        );
+        check(
+          "what the pedal did not confirm stays listed",
+          dlg.open && rows().length === 2 && /08/.test(note()),
+          note()
+        );
+        window.restorePatches = async list => {
+          for (const x of list) library[x.at] = decodePatch((libraryRaw[x.at] = x.raw.slice()));
+          return { ok: list.map(x => x.at), bad: [] };
+        };
+        q("#restoreAll").click();
+        check("all at once", go.textContent === "Restore 2 patches", go.textContent);
+        go.click();
+        for (let i = 0; i < 40 && dlg.open; i++) await wait(50);
+        check("done, it closes", !dlg.open);
+        say(file);
+        check(
+          "a backup like the pedal has nothing to restore",
+          !rows().length && go.disabled && /nothing to restore/.test(q("#restoreSum").textContent)
+        );
+        file[3].raw = named("Early");
+        say(file.slice(0, 49), false);
+        check("a file without numbers warns", /counted from 1/.test(q("#restoreSum").textContent));
+        dlg.close();
+        window.restorePatches = kept[2];
+        for (let i = 0; i < 50; i++) [library[i], libraryRaw[i]] = [kept[0][i], kept[1][i]];
+        updateActionState();
+      }
+
       // Exact values: typed, back to the default, and the mark of the stored patch (values.js)
       {
         const kept = patch.fx.map(f => [...f]),

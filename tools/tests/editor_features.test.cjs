@@ -499,6 +499,93 @@ test("a new Master is stored in one patch, and nothing is stored when anything l
   }
 });
 
+test("a bank backup that lacks patches says which it has, and they come back to their own places", () => {
+  const { ctx } = bootEditorVm();
+  run(ctx, "loadDemoPatch();globalThis.raws=Array.from({length:50},(_,i)=>{const p=decodePatch(snapBytes());p.name='P'+(i+1);return Array.from(encodePatch(p));});");
+  const read = raws => JSON.parse(run(ctx, `JSON.stringify((f=>({sure:f.sure,at:f.items.map(x=>x.at),names:f.items.map(x=>decodePatch(x.raw).name.trim())}))(bankFromFile(new Uint8Array(${raws}))))`));
+  const full = read("bankFileBytes(raws)");
+  assert.equal(run(ctx, "bankFileBytes(raws).length"), 50 * 146, "a whole bank is the dumps alone, as before");
+  assert.ok(full.sure && full.at.length === 50 && full.names[49] === "P50");
+  run(ctx, "raws[16]=null;raws[49]=undefined");
+  const gaps = read("bankFileBytes(raws)");
+  assert.equal(gaps.sure, true);
+  assert.deepEqual([gaps.at.length, gaps.at[15], gaps.at[16], gaps.names[16]], [48, 15, 17, "P18"]);
+  // Every byte of the note may go to a pedal: seven bits, a private ID, and not the length of a patch
+  assert.ok(run(ctx, "(b=>b.slice(0,b.indexOf(0xf7)).slice(1).every(x=>x<0x80))(bankFileBytes(raws))"));
+  // An older file has no such note: the order is all there is, and it is not called sure
+  const old = read("raws.filter(Boolean).flat()");
+  assert.deepEqual([old.sure, old.at[16], old.names[16]], [false, 16, "P18"]);
+  // A note that does not fit what follows is not believed
+  assert.equal(read("[...BANK_MARK,0,1,2,0xf7,...raws[0],...raws[1]]").sure, false);
+});
+
+test("Restore writes only the chosen patches, reads each back, and keeps the mixer where the effects are the same", async () => {
+  const { ctx } = bootEditorVm();
+  const sent = levelPedal(ctx);
+  run(ctx, `ram.forget=1;ram.at={};globalThis.flash=[];globalThis.lose=0;globalThis.buffer=null;globalThis.said=[];banner=m=>said.push(m);
+    for(let i=0;i<50;i++){const p=decodePatch(libraryRaw[4]);p.name="P"+i;flash[i]=Array.from(encodePatch(p));ram.at[i]=[1,30];libraryRaw[i]=flash[i].slice();library[i]=decodePatch(flash[i]);}
+    canReadSilently=async()=>true;readAllSilently=async()=>{};refreshCurrent=async()=>{};renderLibrary=()=>{};
+    readStored=async i=>flash[i].slice();
+    readOnce=async i=>{[ram.live[0],ram.live[5]]=ram.at[i];buffer=flash[i].slice();return buffer.slice();};
+    const was=send;send=m=>{if(m[4]===0x28)buffer=Array.from(m);const r=was(m);
+      if(m[4]===0x32){if(lose>0)lose--;else{flash[m[8]]=buffer.slice();ram.at[m[8]]=[ram.live[0],ram.live[5]];}}return r;};
+    globalThis.file=flash.map((d,i)=>{const p=decodePatch(d);if(i===7)p.fx[0][2]+=3;if(i===8)[p.fx[0],p.fx[1]]=[p.fx[1],p.fx[0]];if(i===9)p.name="Old";return Array.from(encodePatch(p,d));});`);
+  const differ = () => JSON.parse(run(ctx, "JSON.stringify(file.map((raw,at)=>at).filter(at=>!restoresSame(file[at],libraryRaw[at])))"));
+  assert.deepEqual(differ(), [7, 8, 9]);
+  // The slot on the pedal's screen, saved with the patch, is no difference
+  assert.equal(run(ctx, "(p=>{p.curfx=(p.curfx+1)%6;return restoresSame(encodePatch(p,file[3]),libraryRaw[3]);})(decodePatch(file[3]))"), true);
+  // A bus is one, on MIDISTOMP
+  assert.equal(run(ctx, "restoresSame(mstToDump(file[3],[2,2,2,2,2,2],{...mstFromDump(file[3])}),libraryRaw[3])"), false);
+  const before = JSON.parse(run(ctx, "JSON.stringify(flash)"));
+  const stores = from => sent.slice(from).filter(m => m[4] === 0x32).map(m => m[8]);
+  const restore = at => run(ctx, `restorePatches(${JSON.stringify(at)}.map(at=>({at,raw:file[at]})),(k,n)=>steps.push(k+"/"+n))`);
+  run(ctx, "globalThis.steps=[]");
+  let from = sent.length;
+  assert.deepEqual(JSON.parse(JSON.stringify(await restore([7, 8]))), { ok: [7, 8], bad: [] });
+  assert.deepEqual(stores(from), [7, 8]);
+  assert.equal(run(ctx, "steps.join()"), "0/2,1/2");
+  assert.deepEqual(differ(), [9], "the list knows what the pedal holds now");
+  const after = JSON.parse(run(ctx, "JSON.stringify(flash)"));
+  assert.deepEqual(after.filter((d, i) => d.join() !== before[i].join()).length, 2, "the other 48 are untouched");
+  assert.equal(run(ctx, "ram.at[7].join()"), "1,30", "the same effects: still Parallel");
+  assert.equal(run(ctx, "ram.at[8].join()"), "0,50", "swapped effects: MIDISTOMP's own start");
+  // A store the pedal lost is written again, and one it never takes is not called restored
+  run(ctx, "lose=1");
+  from = sent.length;
+  assert.deepEqual(JSON.parse(JSON.stringify(await restore([9]))), { ok: [9], bad: [] });
+  assert.deepEqual(stores(from), [9, 9]);
+  run(ctx, "file[10]=(p=>{p.name='Lost';return Array.from(encodePatch(p,file[10]));})(decodePatch(file[10]));lose=9");
+  assert.deepEqual(JSON.parse(JSON.stringify(await restore([10]))), { ok: [], bad: [10] });
+  assert.match(run(ctx, "said.at(-1)"), /Not confirmed.*11/);
+  // The mixer could not be read: the patch is left alone rather than written without it
+  run(ctx, "lose=0;readOnce=async()=>null");
+  from = sent.length;
+  assert.deepEqual(JSON.parse(JSON.stringify(await restore([10]))), { ok: [], bad: [10] });
+  assert.deepEqual(stores(from), []);
+  // A pedal that is only read
+  run(ctx, "READ_ONLY=true");
+  assert.deepEqual(JSON.parse(JSON.stringify(await restore([10]))), { ok: [], bad: [10] });
+  assert.equal(sent.length, from);
+});
+
+test("without the page around it Restore asks once, about what differs", async () => {
+  const { ctx } = bootEditorVm();
+  midistompOn5(ctx);
+  const asked = [];
+  ctx.confirm = m => (asked.push(m), false);
+  run(ctx, `globalThis.wrote=[];canReadSilently=async()=>true;readAllSilently=async()=>{};restorePatches=async l=>{wrote.push(...l.map(x=>x.at));};
+    for(let i=0;i<50;i++){libraryRaw[i]=Array.from(snapBytes());library[i]=decodePatch(libraryRaw[i]);}
+    const p=decodePatch(libraryRaw[20]);p.name="Then";globalThis.bank=libraryRaw.map((d,i)=>i===20?Array.from(encodePatch(p,d)):d);
+    globalThis.fileOf=raws=>({name:"bank.syx",arrayBuffer:async()=>new Uint8Array(bankFileBytes(raws)).buffer});`);
+  await run(ctx, "restoreBank(fileOf(bank))");
+  assert.equal(asked.length, 1);
+  assert.match(asked[0], /1 of the 50 patches.*: 21\./);
+  assert.equal(run(ctx, "wrote.length"), 0);
+  ctx.confirm = () => true;
+  await run(ctx, "restoreBank(fileOf(bank))");
+  assert.equal(run(ctx, "wrote.join()"), "20");
+});
+
 test("a patch renamed or moved in the list keeps its mixer on the pedal", async () => {
   const { ctx } = bootEditorVm();
   levelPedal(ctx);
