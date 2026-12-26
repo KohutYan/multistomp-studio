@@ -1658,7 +1658,7 @@
       "is": "Five lo-fi blocks (bit crush, drive, ring modulator, comb, frequency shift) in an order you choose.",
       "knobs": {
         "Route": "Order of the blocks, first letter first: B Bits, D Drive, R Ring, C Comb, S Shift.",
-        "Bits": "Digital crunch: coarser steps and a lower sample rate. Higher is rougher and cuts note tails short.",
+        "Bits": "Digital crunch: coarser steps and a lower sample rate. Higher is rougher.",
         "Drive": "Distortion: a light warmth at 0, a thick fuzz at 100. It never switches off completely.",
         "Ring": ["Ring modulator", "Metallic, clanging extra tones, both louder and higher as you turn up. 0 is off."],
         "Comb": ["Comb filter", "A very short echo fed back into itself: hollow, like a pipe. 0 is off, above 80 it can drone on."],
@@ -1695,10 +1695,44 @@
       "is": "A reverb with six characters, from a plain room to crunchy, gated, wobbling and gong-like ones.",
       "knobs": {
         "Mode": "Room is plain, Digit crunchy, Peak filtered, Gate cut short, Wave wobbly, Gong a long metallic ring.",
-        "Time": "How long the reverb rings. In Gate, Depth cuts it off sooner; in Gong, Depth stretches it.",
-        "Freq": ["Frequency", "Turned up: Room darker, Digit and Gate rougher, Peak and Gong higher in pitch, Wave wobbles faster."],
+        "Time": "How long the reverb rings. Gate cuts it off when the playing fades; in Gong, Depth stretches it.",
+        "Freq": ["Frequency", "Turned up: Room darker, Digit rougher, Gate shorter, Peak and Gong higher in pitch, Wave wobbles faster."],
         "Depth": "Turned up: Room bigger, Digit coarser, Peak and Gong ring louder, Gate cuts sooner, Wave wobbles more.",
         "Mix": "Balance of guitar and reverb: 0 is only your guitar, 100 only the reverb."
+      },
+      "modes": {
+        "Mode": {
+          "Room": {
+            "is": "The plain reverb with nothing done to it. For when you just want space around the guitar.",
+            "Freq": ["Damping", "How dark the reverb is: low is bright and airy, high is muffled and soft."],
+            "Depth": ["Room size", "How big the room is: low is small and tight, high is large and open."]
+          },
+          "Digit": {
+            "is": "The reverb as a cheap old sampler would play it: grainy and crunchy. Your guitar stays clean.",
+            "Freq": ["Roughness", "How rough it gets: low stays clear, high turns dull and buzzy."],
+            "Depth": ["Crunch", "How coarse the grain is: low is a light rustle, high is heavy crunch."]
+          },
+          "Peak": {
+            "is": "The reverb through a resonant filter: one band of tone stands out, like a wah held still.",
+            "Freq": ["Peak frequency", "Which tones stand out: low is dark, the middle is nasal, high is thin and bright."],
+            "Depth": ["Resonance", "How sharp the peak is: low is wide and gentle, high rings and gets louder."]
+          },
+          "Gate": {
+            "is": "A full reverb that is cut off as your note fades, instead of dying away by itself.",
+            "Freq": ["Cut", "How fast it is cut: low lets it ring for about half a second more, high snaps it shut."],
+            "Depth": ["Threshold", "When it is cut: low waits until the note has almost faded, high cuts soon after the pick."]
+          },
+          "Wave": {
+            "is": "The reverb drifts in and out of tune like a worn tape, while your guitar stays steady.",
+            "Freq": ["Speed", "How fast the pitch moves: low is a slow drift, high a quick warble."],
+            "Depth": ["Wobble", "How far the pitch bends: 0 keeps it still, high makes it seasick."]
+          },
+          "Gong": {
+            "is": "A long metallic ring in place of a room, as if every note struck a gong.",
+            "Freq": ["Pitch", "How high the ring is: low is a deep gong, high is closer to a small bell."],
+            "Depth": ["Ring", "How long and loud it rings, over what Time sets. Near 100 it hardly fades."]
+          }
+        }
       }
     },
     "Rt Closet": {

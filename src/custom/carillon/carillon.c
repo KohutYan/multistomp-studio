@@ -70,7 +70,7 @@ extern unsigned int _Fx_DLY_Carillon_Info[];   /* imageInfo: the linker's symbol
 #define ZDL_PTR(type, word) ((type)(uintptr_t)(word))
 
 #define CR_MAGIC   0x4341524Cu        /* 'CARL' */
-#define CR_VERSION 1u
+#define CR_VERSION 2u                 /* 2: the gain for the bands in use glides */
 #define CR_FXID    421u
 
 #define CR_NB      32u                /* bands */
@@ -103,6 +103,7 @@ typedef struct CarState {
     uint32_t tPluck;                  /* samples to the next struck band */
     float    lim;                     /* wet limiter envelope */
     float    onGain;                  /* bands / bands in use */
+    float    onG;                     /* and where it has got to */
     float    shAcc, shN;              /* shape (no Reso) summed over this pass */
     float    shGain, shG;             /* 1/sqrt(its mean), capped at +12 dB; smoothed */
     Band     bd[CR_NB];
@@ -233,6 +234,7 @@ void CARILLON_AUDIO_FUNC(cr_word *ctx)
         st->tPluck = 4410u;
         st->lim = 0.0f;
         st->onGain = 1.0f;
+        st->onG = 0.0f;               /* none yet */
         st->shAcc = st->shN = 0.0f;
         st->shGain = st->shG = 1.0f;
         for (i = 0u; i < CR_NB; i++) {
@@ -286,9 +288,16 @@ void CARILLON_AUDIO_FUNC(cr_word *ctx)
             uint32_t n = 0u;
             for (i = 0u; i < CR_NB; i++) n += st->bd[i].on ? 1u : 0u;
             st->onGain = 32.0f * cr_rcp((float)(int)(n ? n : 1u));   /* few bands catch little */
+            if (st->onG == 0.0f) st->onG = st->onGain;
         }
         st->lastKey = keyI;
         st->lastScale = sclI;
+    }
+
+    /* a scale with fewer bands is louder: glide there (18 ms), not a step with a click */
+    {
+        float d = st->onGain - st->onG;
+        st->onG = (d < 0.001f && d > -0.001f) ? st->onGain : st->onG + d * 0.01f;
     }
 
     /* --- per-callback values --- */
@@ -307,7 +316,7 @@ void CARILLON_AUDIO_FUNC(cr_word *ctx)
      * overtones fall between bands). So -9 dB, a saturating rise and a slope
      * on top; times bands / bands in use (Oct uses 7). Pure tones exactly on a band
      * come out louder at high Decay; the limiter holds them. */
-    float makeup = cr_exp2(-1.495f + 1.827f * (1.0f - cr_exp2(-6.0f * de)) + de * (2.657f + 0.332f * de)) * st->onGain;
+    float makeup = cr_exp2(-1.495f + 1.827f * (1.0f - cr_exp2(-6.0f * de)) + de * (2.657f + 0.332f * de)) * st->onG;
 #endif
     float rsn = reso * reso * 3.0f;
     float wetG = mix * CR_WET * cr_rcp(1.0f + 0.35f * rsn), dryG = 1.0f - mix;

@@ -5,7 +5,7 @@
     "source": "dry_guitar.wav",
     "parameters": {
       "Tempo": 120,
-      "Div": 67,
+      "Div": 4,
       "Feed": 35,
       "Flutter": 35,
       "Wow": 25,

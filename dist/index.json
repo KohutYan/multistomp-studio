@@ -57,9 +57,9 @@
    "name": "Carillon",
    "gid": 8,
    "fxid": 421,
-   "version": "0.08",
-   "bytes": 25846,
-   "sha256": "21f1c605cd0bbc489c54e9110dcebae6a4bd37fbd588e8131e7909bf4cc6edd7",
+   "version": "0.09",
+   "bytes": 25686,
+   "sha256": "3506afd80991604ee73d8518e15c74845e795be9e9847da70b78fe4b264dc2f9",
    "changes": [
     {
      "version": "0.06",
@@ -72,6 +72,10 @@
     {
      "version": "0.08",
      "text": "Its screen moves again. Same sound."
+    },
+    {
+     "version": "0.09",
+     "text": "A new Scale with fewer notes no longer clicks."
     }
    ]
   },
@@ -80,9 +84,9 @@
    "name": "Chimera",
    "gid": 8,
    "fxid": 418,
-   "version": "0.05",
-   "bytes": 27538,
-   "sha256": "0aec045cd21546624520fc71df1c667543e8fef7fb546d9ed72b35209a10077e",
+   "version": "0.06",
+   "bytes": 27634,
+   "sha256": "6f498c8b978cc684b8c657cd8b63a955f4080ba179708e9f64b8e30db5efb260",
    "changes": [
     {
      "version": "0.03",
@@ -95,6 +99,10 @@
     {
      "version": "0.05",
      "text": "Its screen redraws less often on Zoom's own firmware too, so the pedal's buttons keep answering. Same sound."
+    },
+    {
+     "version": "0.06",
+     "text": "The mouth glides to a new Move instead of jumping there with a click."
     }
    ]
   },
@@ -103,9 +111,9 @@
    "name": "Chopdly",
    "gid": 8,
    "fxid": 947,
-   "version": "1.06",
-   "bytes": 32090,
-   "sha256": "addb1c1e0fb0587574c7ef17409b2a807a350e869257d404c4057cd3cab90184",
+   "version": "1.07",
+   "bytes": 32762,
+   "sha256": "24254bf3fbe61349ce0650b16a7551cd6a6f37da7122948c461fd9215069bc29",
    "changes": [
     {
      "version": "1.04",
@@ -118,6 +126,10 @@
     {
      "version": "1.06",
      "text": "Its screen redraws less often on Zoom's own firmware too, so the pedal's buttons keep answering. Same sound."
+    },
+    {
+     "version": "1.07",
+     "text": "Turning Stretch on or off no longer clicks."
     }
    ]
   },
@@ -163,9 +175,9 @@
    "name": "Deform",
    "gid": 8,
    "fxid": 417,
-   "version": "0.06",
-   "bytes": 22294,
-   "sha256": "2a658d0343ba7030ece8c6ec1e3a508ff00dba37cdbaaadbc62398313506738d",
+   "version": "0.07",
+   "bytes": 22518,
+   "sha256": "fa98f860d60552b87e585cdbb6fafe69a170b7fe7bab39fef34e8ee53f1f8ef7",
    "changes": [
     {
      "version": "0.03",
@@ -182,6 +194,10 @@
     {
      "version": "0.06",
      "text": "Its screen redraws less often on Zoom's own firmware too, so the pedal's buttons keep answering. Same sound."
+    },
+    {
+     "version": "0.07",
+     "text": "Changing Mode no longer clicks."
     }
    ]
   },
@@ -383,14 +399,19 @@
    "name": "Hydra",
    "gid": 8,
    "fxid": 459,
-   "version": "1.01",
-   "bytes": 11454,
-   "sha256": "cfcb363bef17ac0fa0318566bd4a195220a646da31baa03783698d38e26eb33a",
+   "version": "1.02",
+   "bytes": 11518,
+   "sha256": "833ff5a44fceeb7533c81f1034c4e013617f80361bd02d889e53de9171d715a2",
    "changes": [
     {
      "version": "1.01",
      "text": "Time can follow the patch's tempo or MIDI clock (SYNC), or be set in milliseconds. Tempos over 100 work; they used to play at 40 BPM.",
      "knob": "Tempo is now Time: 0 is SYNC, 1 to 201 is 40 to 240 BPM, above that milliseconds. A tempo saved in a patch now plays 39 BPM faster (80 becomes 119): set it again."
+    },
+    {
+     "version": "1.02",
+     "text": "A new Div no longer clicks.",
+     "knob": "Div has eight steps now, one for each note length. The pedal opens a patch saved before in Grain: choose it again and save it."
     }
    ]
   },
@@ -462,9 +483,15 @@
    "name": "Mangle",
    "gid": 8,
    "fxid": 470,
-   "version": "9.00",
-   "bytes": 10158,
-   "sha256": "571d984f91e669e1e5cc8badff72ea24854e3859ca212157328a5974f792fcf5"
+   "version": "9.01",
+   "bytes": 10510,
+   "sha256": "2f9e15835d2325eb03e26c827c396cc5b3ad89d34b7ea96ec603cead0088817a",
+   "changes": [
+    {
+     "version": "9.01",
+     "text": "Crush at 100 no longer silences the repeats of a guitar."
+    }
+   ]
   },
   {
    "file": "Microlm.ZDL",
@@ -480,9 +507,15 @@
    "name": "Osc",
    "gid": 8,
    "fxid": 427,
-   "version": "0.01",
-   "bytes": 18390,
-   "sha256": "b4b6c93cbbc7fe9579513ef17a18346f4878cc98aba6159b5a1b7df8dde4714c"
+   "version": "0.02",
+   "bytes": 20958,
+   "sha256": "f6cf10009f856d8ca1f97bb7b6c6f2240ff6e6a1fe08ff6f8260815fc35cf8dd",
+   "changes": [
+    {
+     "version": "0.02",
+     "text": "A new Wave or Mode fades in instead of clicking."
+    }
+   ]
   },
   {
    "file": "Oxide.ZDL",
@@ -504,9 +537,16 @@
    "name": "Rewire",
    "gid": 8,
    "fxid": 465,
-   "version": "1.00",
-   "bytes": 15566,
-   "sha256": "8ae029c110cadaf8ae56b72d22745c656f064d5409d4573b30d4be3b274de717"
+   "version": "1.01",
+   "bytes": 16078,
+   "sha256": "4d774c8e5528da509047d2f5e429a10cdb8c5de16025bfb87b58621b4ce7dbdb",
+   "changes": [
+    {
+     "version": "1.01",
+     "text": "High Bits no longer silences a guitar, and a new Route no longer clicks.",
+     "knob": "Route has five steps now, one for each order. The pedal opens a patch saved before in BDRCS: choose it again and save it."
+    }
+   ]
   },
   {
    "file": "Ring.ZDL",
@@ -536,13 +576,18 @@
    "name": "Rooms",
    "gid": 8,
    "fxid": 472,
-   "version": "2.01",
-   "bytes": 11746,
-   "sha256": "ca8f92d6da6f6634b54bcac515634e01d7f0380ae16ea2594737a271b32ef3a7",
+   "version": "2.10",
+   "bytes": 14178,
+   "sha256": "3ff31ac2be5a6686a5801f0b481bdfdf78d456a7c4d66f94f763db0a7c0bbb4b",
    "changes": [
     {
      "version": "2.01",
      "text": "Freq at 100 with Depth at 0 or 1 no longer breaks the sound. In Peak, Freq 100 now sounds like 99; the rest is as before."
+    },
+    {
+     "version": "2.10",
+     "text": "Gate and Digit work at any loudness: they no longer crackle or go silent on a quiet signal. Modes change smoothly.",
+     "knob": "Mode has six steps now, one for each mode. The pedal opens a patch saved before in Room: choose its mode again and save it."
     }
    ]
   },
@@ -656,14 +701,19 @@
    "name": "Spiral",
    "gid": 8,
    "fxid": 449,
-   "version": "1.01",
-   "bytes": 13630,
-   "sha256": "1bdf865f340a8544a75591f82f1dd42566c98bbf9026ef407fac3dfc3c403bf3",
+   "version": "1.02",
+   "bytes": 13694,
+   "sha256": "63fe37cbe3172d8d189a324fc9204b96a56ba6cbf2c1f8d0d314c4cb80141b24",
    "changes": [
     {
      "version": "1.01",
      "text": "Time can follow the patch's tempo or MIDI clock (SYNC), or be set in milliseconds. Tempos over 100 work; they used to play at 40 BPM.",
      "knob": "Tempo is now Time: 0 is SYNC, 1 to 201 is 40 to 240 BPM, above that milliseconds. A tempo saved in a patch now plays 39 BPM faster (80 becomes 119): set it again."
+    },
+    {
+     "version": "1.02",
+     "text": "Div goes one step a click. Same sound.",
+     "knob": "Div has eight steps now, one for each note length. The pedal opens a patch saved before in 1/32: choose it again and save it."
     }
    ]
   },
@@ -672,14 +722,19 @@
    "name": "Spool",
    "gid": 8,
    "fxid": 914,
-   "version": "1.03",
-   "bytes": 21318,
-   "sha256": "57b7c1c40a2f6e54785c3676c7458b8c22b97f2aacade4cd0b8b69f1e3684050",
+   "version": "1.04",
+   "bytes": 22182,
+   "sha256": "4c10a4b796a8668980f91a9692b4a35fbb3c6923cb3c5bafc2d18dc72be6092f",
    "changes": [
     {
      "version": "1.03",
      "text": "Time can follow the patch's tempo or MIDI clock (SYNC), or be set in milliseconds. Tempos over 100 work; they used to play at about 42 BPM.",
      "knob": "Tempo is now Time: 0 is SYNC, 1 to 201 is 40 to 240 BPM, above that milliseconds. A tempo saved in a patch now plays 39 BPM faster (80 becomes 119): set it again."
+    },
+    {
+     "version": "1.04",
+     "text": "A new Div or Time fades in, like a tape head set to another place. It clicked every time.",
+     "knob": "Div has six steps now, one for each note length. The pedal opens a patch saved before in 1/16: choose it again and save it."
     }
    ]
   },
@@ -735,9 +790,16 @@
    "name": "Tonic",
    "gid": 8,
    "fxid": 499,
-   "version": "0.01",
-   "bytes": 13582,
-   "sha256": "c009563a57e759ac125dd5f518fc7e1202655175794dc41da1e26e86931ee7c9"
+   "version": "0.02",
+   "bytes": 13934,
+   "sha256": "c3805ef8ce7a2c1cf96eb43daec104bd54f7b5dfad8a5e2d94ed931570fffa35",
+   "changes": [
+    {
+     "version": "0.02",
+     "text": "Crush no longer falls silent at high Amount, nor jumps to a very loud square wave at 100.",
+     "knob": "Mode has four steps now and Order two. The pedal opens a patch saved before in Decim and Fwd: choose them again and save it."
+    }
+   ]
   },
   {
    "file": "WaveFold.ZDL",

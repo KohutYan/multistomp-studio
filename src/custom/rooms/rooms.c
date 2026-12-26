@@ -19,8 +19,12 @@
  *     with float compares (en = (mode==k)?1:0), which are predicated selects,
  *     not a jump table. (A jump table's indirect branch is unrelocated here and
  *     freezes the DSP -- it was Mangle's freeze bug.)
- *   - Reverb reads are all at FIXED distances; the only moving read (WAVE) is
- *     feed-FORWARD (never fed back). Both patterns are hardware-proven.
+ *   - Reverb reads are all at FIXED distances (ROOM's size picks others and
+ *     fades to them); the only moving read (WAVE) is feed-FORWARD (never fed
+ *     back). Both patterns are hardware-proven.
+ *   - DIGIT and GATE measure the signal and work relative to it. A guitar
+ *     reaches this effect at around -40 dBFS RMS, not near full scale: fixed
+ *     steps and thresholds left silence there (2.01 and before).
  *   - No static/const arrays: the comb/allpass tunings live in the ctx[3] state
  *     (RAM), initialised from scalar literals.
  *   - No runtime divide (ring wrap is compare+reset, crush inverse is built in
@@ -48,7 +52,7 @@ ROOMS_CODE_SECTION(ROOMS_AUDIO_FUNC)
 #define ZDL_PTR(type, word) ((type)(uintptr_t)(word))
 
 #define RM_MAGIC   0x524F4F4Du        /* 'ROOM' */
-#define RM_VERSION 2u                 /* 2: never carry on with memory 2.00 may have left broken */
+#define RM_VERSION 3u                 /* 3: RoomsState as of 2.02 */
 
 /* Freeverb-derived comb + allpass tunings (44.1 kHz), and their cumulative
  * offsets into one contiguous float buffer. */
@@ -79,6 +83,10 @@ ROOMS_CODE_SECTION(ROOMS_AUDIO_FUNC)
 #define RM_INGAIN     0.040f
 #define RM_TWO_PI     6.2831853f
 #define RM_WAVE_MASKF 2047.0f
+#define RM_FADE       0.0009765625f   /* 1/1024 a sample: 23 ms from one mode or size to the next.
+                                       * 128 callbacks exactly, so a fade ends on its end */
+#define RM_SETTLE     440u            /* callbacks (80 ms) a mode must stay chosen: the ones a turn of the
+                                       * knob only passes are not played */
 
 typedef struct RoomsState {
     uint32_t magic;
@@ -93,10 +101,19 @@ typedef struct RoomsState {
     uint32_t wavePos;                /* WAVE mod-delay write head */
     float    lfo;                    /* WAVE LFO phase */
     float    svfLp, svfBp;           /* PEAK/GONG state-variable filter */
-    float    gateEnv;                /* GATE envelope follower */
     float    shReg;                  /* DIGIT sample-hold register */
     uint32_t shCnt;                  /* DIGIT sample-hold counter */
     uint32_t fpd;                    /* anti-denormal dither */
+
+    uint32_t mode, modeNext, modeWait;   /* playing, seen on the knob, callbacks since it was seen */
+    float    gain[6];                /* how much of each mode is heard; moves by RM_FADE */
+    uint32_t tapA[6], tapB[6];       /* comb read offsets: playing, and being faded to */
+    float    size, sizeNext, sizeFade;
+    float    keyEnv, keyPeak;        /* GATE: the playing now, and at its loudest lately */
+    float    gate;                   /* GATE: how far open */
+    uint32_t gateHold;
+    float    level;                  /* DIGIT: level of the reverb */
+    float    preLp, postLp;          /* DIGIT: around the sample-hold */
 } RoomsState;
 
 static inline float rm_abs(float x) { return x < 0.0f ? -x : x; }
@@ -119,14 +136,24 @@ static inline float rm_soft(float x)
     return x - (x * x * x) * 0.14814815f;
 }
 
-/* 2^bits and 2^-bits WITHOUT a switch (jump table = freeze) or divide. */
-static inline void rm_crush_scale(int bits, float *mul, float *inv)
+/* 1/x for x > 0, without a divide */
+static inline float rm_rcp(float x)
 {
-    if (bits < 3) bits = 3; else if (bits > 8) bits = 8;
-    *mul = (float)(1 << bits);
-    union { uint32_t u; float f; } cvt;
-    cvt.u = ((uint32_t)(127 - bits)) << 23;
-    *inv = cvt.f;
+#ifdef __TI_COMPILER_VERSION__
+    float r = _rcpsp(x);
+    r = r * (2.0f - x * r);
+    return r * (2.0f - x * r);
+#else
+    return 1.0f / x;
+#endif
+}
+
+/* e^(8x) for |x| <= 0.45: the series, then three squarings */
+static inline float rm_exp8(float x)
+{
+    float e = 1.0f + x * (1.0f + x * (0.5f + x * (0.16666667f + x * 0.041666667f)));
+    e = e * e; e = e * e;
+    return e * e;
 }
 
 void ROOMS_AUDIO_FUNC(unsigned int *ctx)
@@ -167,7 +194,12 @@ void ROOMS_AUDIO_FUNC(unsigned int *ctx)
         for (int i=0;i<6;i++){ st->combPos[i]=0u; st->combLp[i]=0.0f; }
         for (int i=0;i<3;i++) st->allPos[i]=0u;
         st->wavePos=0u; st->lfo=0.0f; st->svfLp=0.0f; st->svfBp=0.0f;
-        st->gateEnv=0.0f; st->shReg=0.0f; st->shCnt=0u; st->fpd=0x2468ACE1u;
+        st->shReg=0.0f; st->shCnt=0u; st->fpd=0x2468ACE1u;
+        st->mode=6u; st->modeNext=6u; st->modeWait=0u;    /* 6: none yet */
+        st->size=1.0f; st->sizeNext=1.0f; st->sizeFade=0.0f;
+        for (int i=0;i<6;i++){ st->gain[i]=0.0f; st->tapA[i]=0u; st->tapB[i]=0u; }
+        st->keyEnv=0.0f; st->keyPeak=0.0f; st->gate=0.0f; st->gateHold=0u;
+        st->level=0.0f; st->preLp=0.0f; st->postLp=0.0f;
     }
     if (st->fpd == 0u) st->fpd = 0x2468ACE1u;
 
@@ -186,20 +218,26 @@ void ROOMS_AUDIO_FUNC(unsigned int *ctx)
     float depth = zoom_param_norm01(params[ROOMS_DEPTH_SLOT], ROOMS_DEPTH_DEFAULT_NORM);
     float mix   = zoom_param_norm01(params[ROOMS_MIX_SLOT],   ROOMS_MIX_DEFAULT_NORM);
 
-#ifdef ROOMS_DISCRETE_MODE
-    /* Separate Rooms6 patch ID: shared edit handler stores raw UI / 100. */
+    /* MODE: the knob's six steps, stored as step / 100. Above them a value from before
+     * 2.10, when the six were spread over 0-100. */
     int mode = (int)(modeN * 100.0f + 0.5f);
-#else
-    int mode = (int)(modeN * 5.999f);
-#endif
+    if (mode > 5) mode = (int)(modeN * 5.999f);
     if (mode < 0) mode = 0; else if (mode > 5) mode = 5;
+    /* The knob passes other modes on its way: one is taken once it stays */
+    if ((uint32_t)mode != st->modeNext) { st->modeNext = (uint32_t)mode; st->modeWait = 0u; }
+    else if (st->modeWait < RM_SETTLE) st->modeWait++;
+    int first = (st->mode > 5u);                       /* just loaded: start in it, without a fade */
+    if (first || st->modeWait >= RM_SETTLE) st->mode = st->modeNext;
+    mode = (int)st->mode;
+
     /* branchless mode enables (predicated compares, never a jump table) */
-    float enRoom  = (mode==0)?1.0f:0.0f;
-    float enDigit = (mode==1)?1.0f:0.0f;
-    float enPeak  = (mode==2)?1.0f:0.0f;
-    float enGate  = (mode==3)?1.0f:0.0f;
-    float enWave  = (mode==4)?1.0f:0.0f;
-    float enGong  = (mode==5)?1.0f:0.0f;
+    float step[6];
+    for (int k = 0; k < 6; k++) {
+        float to = (mode == k) ? 1.0f : 0.0f;
+        if (first) st->gain[k] = to;
+        step[k] = (to > st->gain[k]) ? RM_FADE : (to < st->gain[k]) ? -RM_FADE : 0.0f;
+    }
+    float enRoom = st->gain[0], enGong = st->gain[5];  /* what the settings below glide with */
 
     float wetMix = mix, dry = 1.0f - mix;
 
@@ -243,13 +281,41 @@ void ROOMS_AUDIO_FUNC(unsigned int *ctx)
      * so the reads stay inside the buffer that was sized for full length.
      * Other modes are pinned at 1.0 and behave exactly as before. */
     float sizeN = 1.0f;
-    sizeN += enRoom * ((0.45f + 0.55f * depth) - sizeN);   /* ROOM: 0.45 .. 1.0 */
+    if (mode == 0) sizeN = 0.45f + 0.55f * depth;      /* ROOM: 0.45 .. 1.0 */
+    /* A comb is always written over its whole length and read closer behind the write
+     * for a smaller room, so no old sound is left lying in the unused end (2.01 played
+     * it back on leaving ROOM). A new size is another fixed distance, faded to. */
+    if (first) { st->size = sizeN; st->sizeNext = sizeN; }
+    if (st->sizeFade >= 1.0f) {
+        st->size = st->sizeNext; st->sizeFade = 0.0f;
+        for (int c = 0; c < 6; c++) st->tapA[c] = st->tapB[c];
+    }
+    if (st->sizeFade == 0.0f && (first || sizeN != st->sizeNext)) {
+        st->sizeNext = sizeN;
+        for (int c = 0; c < 6; c++) {
+            uint32_t clen = (uint32_t)(int)((float)(int)st->combLen[c] * sizeN);
+            if (clen < 160u) clen = 160u;              /* not a buzzing few samples */
+            if (clen > st->combLen[c]) clen = st->combLen[c];
+            st->tapB[c] = st->combLen[c] - clen;
+            if (first) st->tapA[c] = st->tapB[c];
+        }
+    }
+    int sizing = (st->size != st->sizeNext);
+    float sizeStep = sizing ? RM_FADE : 0.0f;
 
-    /* --- DIGIT crush params (from FREQ = rate, DEPTH = bit depth) --- */
+    /* --- DIGIT (FREQ = rate, DEPTH = how coarse): the steps are a share of the
+     * reverb's own level, 90 to the peak at Depth 0 and 4 at 100. The two one-pole
+     * filters around the sample-hold follow its rate and take the edge off the
+     * mirror images, which were as loud as the reverb itself. */
     uint32_t srN = 1u + (uint32_t)(int)(freq * 24.0f);
-    int bits = 8 - (int)(depth * 5.0f);
-    float cMul = 256.0f, cInv = 0.00390625f;
-    rm_crush_scale(bits, &cMul, &cInv);
+    float srF = (float)(int)srN;
+    float preA  = 3.2f * rm_rcp(srF + 2.2f);           /* 1 at the full rate: no filter */
+    float postA = 6.0f * rm_rcp(srF + 5.0f);
+    float steps = 90.5f * rm_exp8(-0.39f * depth);
+    float lev = st->level;
+    if (lev < 0.0005f) lev = 0.0005f;
+    float cMul = steps * rm_rcp(lev);
+    float cInv = lev * rm_rcp(steps);
 
     /* --- PEAK/GONG state-variable filter coeffs --- */
     float fc = 80.0f + freq * freq * 6000.0f;          /* PEAK sweep */
@@ -264,16 +330,34 @@ void ROOMS_AUDIO_FUNC(unsigned int *ctx)
     float svf_q = 2.0f - depth * 1.98f;                /* high depth -> resonance */
     float peakBoost = 1.0f + depth * 6.0f;
 
-    /* --- GATE params (FREQ = release/hold, DEPTH = threshold) --- */
-    float gateRel = 0.9990f - freq * 0.02f;            /* slower release when low */
-    float gateThr = 0.004f + depth * 0.25f;
+    /* --- GATE (FREQ = how short, DEPTH = threshold): keyed by the playing, not by the
+     * reverb. Open while the playing is within the threshold of its recent peak, 36 dB
+     * at Depth 0 to 6 dB at 100, then held and shut: a full reverb, cut off. */
+    float keyPeak = st->keyPeak * 0.99994f;            /* falls 3 dB a second */
+    if (st->keyEnv > keyPeak) keyPeak = st->keyEnv;
+    st->keyPeak = keyPeak;
+    if (keyPeak < 0.004f) keyPeak = 0.004f;            /* the noise of a pickup opens nothing */
+    float gateThr = 0.0158f * rm_exp8(0.4319f * depth) * keyPeak;
+    float shortN = 1.0f - freq;
+    uint32_t holdN = 880u + (uint32_t)(int)(shortN * shortN * 22000.0f);   /* 20 .. 520 ms */
+    float gateRel = 0.0045f - 0.0043f * shortN;        /* shuts in 5 .. 110 ms */
 
     /* --- WAVE params (FREQ = LFO rate, DEPTH = mod depth) --- */
     float lfoInc = (0.2f + freq * 8.0f) * (RM_TWO_PI / 44100.0f);
     float modAmt = depth * 380.0f;
     float waveBase = 600.0f;
 
+    int digit = (st->gain[1] > 0.0f || step[1] > 0.0f);     /* not worked out while it can't be heard */
+    if (!digit) st->postLp = 0.0f;
+
     uint32_t fpd = st->fpd;
+    float g0 = st->gain[0], g1 = st->gain[1], g2 = st->gain[2];
+    float g3 = st->gain[3], g4 = st->gain[4], g5 = st->gain[5];
+    float d0 = step[0], d1 = step[1], d2 = step[2], d3 = step[3], d4 = step[4], d5 = step[5];
+    float sizeFade = st->sizeFade;
+    float level = st->level, preLp = st->preLp, postLp = st->postLp, shReg = st->shReg;
+    uint32_t shCnt = st->shCnt, hold = st->gateHold;
+    float env = st->keyEnv, gate = st->gate;
 
     int f;
     for (f = 0; f < 8; f++) {
@@ -286,26 +370,30 @@ void ROOMS_AUDIO_FUNC(unsigned int *ctx)
         float dz = ((float)(int)(fpd & 0xFFFFu) - 32768.0f) * 3.0e-18f;
         float fin = in * RM_INGAIN + dz;
 
+        /* ---- from one mode, or one size, to the next ---- */
+        g0 += d0; g1 += d1; g2 += d2; g3 += d3; g4 += d4; g5 += d5;
+        sizeFade += sizeStep;
+
         /* ---- 6 parallel damped combs ---- */
         float combSum = 0.0f;
         for (int c = 0; c < 6; c++) {
-            uint32_t idx = st->combOff[c] + st->combPos[c];
-            float y = buf[idx];
+            uint32_t pos = st->combPos[c], len = st->combLen[c];
+            float *comb = buf + st->combOff[c];
+            uint32_t ia = pos + st->tapA[c]; if (ia >= len) ia -= len;
+            float y = comb[ia];
+            if (sizing) {
+                uint32_t ib = pos + st->tapB[c]; if (ib >= len) ib -= len;
+                y += sizeFade * (comb[ib] - y);
+            }
             float lp = st->combLp[c] * damp + y * dampInv;
             st->combLp[c] = lp;
             /* linear feedback (Freeverb gain structure); fb < 1 keeps it stable,
              * the input dither keeps it out of denormals -- no per-comb clip so
              * the combs sum to a full-level reverb. */
-            buf[idx] = fin + lp * fb;
-            /* Effective length is the tuning scaled by ROOM's size; clamped low so
-             * a small room cannot collapse a comb into a buzzing few samples, and
-             * it never exceeds combLen so it stays inside the allocated span. */
-            uint32_t clen = (uint32_t)(int)((float)(int)st->combLen[c] * sizeN);
-            if (clen < 160u) clen = 160u;
-            if (clen > st->combLen[c]) clen = st->combLen[c];
-            uint32_t p = st->combPos[c] + 1u;
-            if (p >= clen) p = 0u;
-            st->combPos[c] = p;
+            comb[pos] = fin + lp * fb;
+            pos++;
+            if (pos >= len) pos = 0u;
+            st->combPos[c] = pos;
             combSum += y;
         }
 
@@ -323,11 +411,18 @@ void ROOMS_AUDIO_FUNC(unsigned int *ctx)
         }
         float wet = x;                                 /* raw reverb (ROOM) */
 
-        /* ---- DIGIT: sample-rate reduce + bitcrush ---- */
-        st->shCnt++;
-        if (st->shCnt >= srN) { st->shReg = wet; st->shCnt = 0u; }
-        float sh = st->shReg;
-        float wDigit = (float)((int)(sh * cMul + (sh >= 0.0f ? 0.5f : -0.5f))) * cInv;
+        /* ---- DIGIT: sample-rate reduce + bitcrush, relative to the reverb's level ---- */
+        float aw = rm_abs(wet);
+        if (digit) {
+            level += (aw - level) * ((aw > level) ? 0.008f : 0.00006f);   /* 3 ms up, 0.4 s down */
+            preLp += preA * (wet - preLp);
+            shCnt++;
+            if (shCnt >= srN) { shReg = preLp; shCnt = 0u; }
+            float sh = shReg * cMul;
+            if (sh > 400.0f) sh = 400.0f; else if (sh < -400.0f) sh = -400.0f;
+            float stepped = (float)((int)(sh + (sh >= 0.0f ? 0.5f : -0.5f))) * cInv;
+            postLp += postA * (stepped - postLp) + dz;
+        }
 
         /* ---- PEAK/GONG: resonant state-variable filter ---- */
         float lpS = st->svfLp + svf_f * st->svfBp;
@@ -338,14 +433,15 @@ void ROOMS_AUDIO_FUNC(unsigned int *ctx)
         st->svfLp = lpS; st->svfBp = bpS;
         float wPeak = rm_soft(bpS * peakBoost);
 
-        /* ---- GATE: envelope-follower gate ---- */
-        float aw = rm_abs(wet);
-        float env = st->gateEnv;
-        env = (aw > env) ? aw : (env * gateRel);
-        st->gateEnv = env;
-        float g = (env - gateThr) * 12.0f;
-        if (g < 0.0f) g = 0.0f; else if (g > 1.0f) g = 1.0f;
-        float wGate = wet * g;
+        /* ---- GATE ---- */
+        float key = rm_abs(in) + 1.0e-9f;
+        env *= 0.99924f;                               /* 30 ms */
+        if (key > env) env = key;
+        if (hold > 0u) hold--;
+        if (env > gateThr) hold = holdN;
+        gate += (hold > 0u) ? (1.0f - gate) * 0.02f : -gate * gateRel;
+        if (gate < 1.0e-5f) gate = 0.0f;
+        float wGate = wet * gate;
 
         /* ---- WAVE: feed-forward modulated delay on the wet ---- */
         buf[RM_OWAVE + st->wavePos] = wet;
@@ -365,12 +461,8 @@ void ROOMS_AUDIO_FUNC(unsigned int *ctx)
         float wGong = rm_soft(bpS * (peakBoost * 0.7f) + wet * 0.5f);
 
         /* ---- branchless mode select ---- */
-        float character = enRoom  * wet
-                        + enDigit * wDigit
-                        + enPeak  * wPeak
-                        + enGate  * wGate
-                        + enWave  * wWave
-                        + enGong  * wGong;
+        float character = g0 * wet + g1 * postLp + g2 * wPeak
+                        + g3 * wGate + g4 * wWave + g5 * wGong;
 
         /* one soft-clip on the wet output bounds the self-oscillating modes */
         float wc = rm_soft(character);
@@ -379,4 +471,10 @@ void ROOMS_AUDIO_FUNC(unsigned int *ctx)
     }
 
     st->fpd = fpd;
+    st->gain[0] = g0; st->gain[1] = g1; st->gain[2] = g2;
+    st->gain[3] = g3; st->gain[4] = g4; st->gain[5] = g5;
+    st->sizeFade = sizeFade;
+    st->level = level; st->preLp = preLp; st->postLp = postLp; st->shReg = shReg;
+    st->shCnt = shCnt; st->gateHold = hold;
+    st->keyEnv = env; st->gate = gate;
 }

@@ -568,6 +568,20 @@ test("Restore writes only the chosen patches, reads each back, and keeps the mix
   assert.equal(sent.length, from);
 });
 
+test("a backup from before Rooms' Mode had steps is restored as the mode it was, and then counts as the same", () => {
+  const { ctx } = bootEditorVm();
+  midistompOn5(ctx);
+  run(ctx, `const rooms=DB.custom.find(e=>e.name==="Rooms");
+    globalThis.withMode=m=>{const p=emptyPatch();p.name="Gated";p.fx[0]=[1,rooms.id,m,55,45,45,50,0,0,0,0];return Array.from(encodePatch(p));};
+    `);
+  const sent = fakePedal(ctx);
+  run(ctx, "send(withMode(58))");
+  ctx.__d = sent.find(m => m[4] === 0x28);
+  assert.equal(run(ctx, "decodePatch(__d).fx[0][2]"), 3, "Gate, by its new number");
+  assert.equal(run(ctx, "restoresSame(withMode(58),withMode(3))"), true);
+  assert.equal(run(ctx, "restoresSame(withMode(58),withMode(0))"), false, "the pedal opened it in Room");
+});
+
 test("without the page around it Restore asks once, about what differs", async () => {
   const { ctx } = bootEditorVm();
   midistompOn5(ctx);

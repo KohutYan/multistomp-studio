@@ -5,16 +5,16 @@
   "gid_comment": "0x08 = Delay category, matching the rest of the release pack.",
   "fxid": 465,
   "fxid_comment": "0x1D1. Free as of the 2026-08-18 fxid audit; every id in the tree is unique.",
-  "fxid_version": "1.00",
+  "fxid_version": "1.01",
   "flags_byte": 1,
   "audio_func_name": "Fx_DLY_Rewire",
   "audio_nop": false,
   "params": [
     {
       "name": "Route",
-      "max": 100,
-      "default": 10,
-      "comment": "Block order, five permutations: BDRCS, SCRDB, DSBCR, RCSBD, SBRDC (B=Bits D=Drive R=Ring C=Comb S=Shift). On knob 1 deliberately -- it is the control this effect exists for, and knobs 1-2 use the verbatim-stock edit handlers."
+      "max": 4,
+      "default": 0,
+      "comment": "The order of the blocks (B Bits, D Drive, R Ring, C Comb, S Shift), one step each: BDRCS, SCRDB, DSBCR, RCSBD, SBRDC. Before 1.01 the five were spread over 0-100."
     },
     {
       "name": "Bits",

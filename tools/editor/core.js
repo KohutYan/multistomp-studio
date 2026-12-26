@@ -117,9 +117,9 @@
   // How a knob value reads on the pedal: a choice's label, else the engine's formatter, else the number.
   function valueText(param, value, formatKnobVal) {
     if (param && param.choices && param.choices.length > 1) {
-      const c = param.choices.find(
-        c => (value >= c.from && value <= c.to) || (c.was && value >= c.was[0] && value <= c.was[1])
-      );
+      const c =
+        param.choices.find(c => value >= c.from && value <= c.to) ||
+        param.choices.find(c => c.was && value >= c.was[0] && value <= c.was[1]);
       if (c) return c.label;
     }
     return param && typeof formatKnobVal === "function"
@@ -218,20 +218,44 @@
       effects: new Map(
         Object.entries(file.effects || {}).map(([k, e]) => [
           effectHelpKey(k),
-          { is: e.is || "", like: e.like || "", knobs: table(e.knobs, knobs) }
+          { is: e.is || "", like: e.like || "", knobs: table(e.knobs, knobs), modes: readModes(e.modes) }
         ])
       )
     };
+    // "modes": { "Mode": { "Gate": { "is": "...", "Depth": "..." } } }: what the effect is, and what its knobs do,
+    // while its knob Mode stands at Gate
+    function readModes(modes) {
+      const by = Object.keys(modes || {})[0];
+      if (!by) return null;
+      return {
+        by: helpKey(by),
+        at: new Map(
+          Object.entries(modes[by]).map(([label, { is, ...rows }]) => [label, { label, is, knobs: table(rows, knobs) }])
+        )
+      };
+    }
+  }
+
+  // The mode an effect stands in, for one whose knobs change with it: { label, is, knobs, by }, else null.
+  // `values`: its knobs, in their order.
+  function modeHelp(help, effect, values) {
+    const own = help.effects.get(effectHelpKey(effect.name)),
+      modes = own && own.modes,
+      i = modes && values ? effect.params.findIndex(p => helpKey(p.name) === modes.by) : -1;
+    const at = i < 0 ? null : modes.at.get(valueText(effect.params[i], values[i] | 0, null));
+    return at ? { ...at, by: modes.by } : null;
   }
 
   // What this knob does: { name, text }, or null where nobody has written it. The effect's own words come first,
   // then the usual meaning in its kind of effect (Zoom's only: the others all sit in the Delay group), then the
-  // usual meaning of the name.
-  function knobHelp(help, effect, param, zoom) {
+  // usual meaning of the name. With `values` the mode it stands in goes before them all.
+  function knobHelp(help, effect, param, zoom, values = null) {
     const own = help.effects.get(effectHelpKey(effect.name)),
+      mode = modeHelp(help, effect, values),
       key = helpKey(param.name),
       keys = [key + ":" + ((param.max | 0) + 1), key];
-    for (const group of [own && own.knobs, zoom && help.kinds.get(effect.category), help.knobs])
+    if (mode && mode.by === key) return { name: mode.label, text: mode.is };
+    for (const group of [mode && mode.knobs, own && own.knobs, zoom && help.kinds.get(effect.category), help.knobs])
       for (const k of keys) {
         const entry = group && group.get(k);
         if (entry && entry.text) return { name: entry.name || String(param.name).trim(), text: entry.text };
@@ -1568,6 +1592,7 @@
     noteToFree,
     readHelp,
     knobHelp,
+    modeHelp,
     effectHelp,
     browserName,
     compatText,

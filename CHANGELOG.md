@@ -12,6 +12,44 @@ dated. Effects in [dist/](dist/) carry their own version in the file
   the same stretch from its end to its start, and the edges of such a chunk no longer
   click. With Glitch at 0 the sound is bit for bit the same. Compared on the pedal's own
   machine code in an emulator, not on a pedal yet.
+- **Rooms 2.10: Gate and Digit work at a real playing level, and Mode has six steps.** Both
+  modes measured the signal against full scale, and a guitar reaches an effect far below it.
+  Gate stayed shut until a hard hit and then opened and closed inside every wave, which
+  sounded like digital clipping; Digit rounded most of a quiet reverb to zero. Now Gate
+  follows the playing itself: it stays open while the note is within Depth of the recent
+  peak, holds, and cuts the reverb off (Freq sets how short). Digit's steps are a share of
+  the reverb's own level, so it is as crunchy on a soft note as on a loud one.
+  Mode was a knob from 0 to 100 with about 17 clicks for each mode; now one click is one mode.
+  Modes and Room's Depth fade from one to the next instead of clicking, a mode the knob only
+  passes is not played, and leaving Room no longer plays back a scrap of old sound.
+  **A patch saved with an older Rooms opens in Room:** the pedal sets a value above the
+  knob's end to 0. Choose its mode again and save it. A patch file, a link or a patch from
+  the library is put right by the editor on its way to the pedal, and while the pedal still
+  has the older Rooms, the editor shows its Mode as before.
+  Room, Peak, Wave and Gong at rest are bit for bit the same (compared on the pedal's own
+  machine code in an emulator). The effect takes about a tenth more of the processor.
+- **Eleven more effects freed of what was wrong in Rooms.** Every knob with modes was switched
+  and measured, on the effects' own code:
+  - **One click of the pedal's knob is one choice** in Spool, Hydra and Spiral (Div), Rewire
+    (Route) and Tonic (Mode, Order). They were spread over 0 to 100, with 13 to 50 clicks for
+    each. **A patch saved before opens at the first choice**, as with Rooms: choose it again
+    and save. The editor puts patch files, links and library patches right by itself.
+  - **No click when switching:** Spool fades to a new Div or Time like a second tape head,
+    Hydra closes its slice first, Chopdly fades its grains in and out, Chimera's mouth glides
+    to a new Move, and Carillon (Scale), Deform (Mode), Osc (Wave, Mode)
+    and Rewire (Route) fade too.
+  - **No silence at a guitar's level:** the bit crushers of Tonic, Rewire and Mangle counted
+    in steps of full scale and rounded a quiet signal to nothing at high settings. A step is
+    now never more than half the signal's own recent peak. Tonic's Crush at Amount 100 was
+    also a square wave some 35 dB louder than the rest; it now follows the signal.
+  - With nothing switched and no crusher at its coarsest, Spool, Hydra, Spiral, Carillon,
+    Osc and Chopdly are bit for bit as before, and the others all but the same. New versions: Spool
+    1.04, Hydra 1.02, Spiral 1.02, Rewire 1.01, Tonic 0.02, Mangle 9.01, Carillon 0.09,
+    Chopdly 1.07, Chimera 0.06, Deform 0.07, Osc 0.02. Measured, not judged by ear
+    yet.
+- **Rooms: a description of each mode.** The line under its faders says what the chosen mode
+  sounds like, and what Freq and Depth do in that one: damping and size in Room, the cut and
+  the threshold in Gate. It changes with the mode, in *Try it* and on a phone too.
 - **Rooms 2.01: Freq at 100 with Depth at 0 or 1 no longer breaks the sound.** The
   filter behind Peak and Gong was unstable at just those settings and ran away to
   not-a-number, which spoiled every mode but Gong and lasted after Freq was turned back.

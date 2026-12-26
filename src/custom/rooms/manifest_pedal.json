@@ -6,14 +6,14 @@
   "gid_comment": "0x08 = Delay category -> SONAME prefix ZDL_DLY_. Grouped under DLY with the rest of the pack.",
   "fxid": 472,
   "fxid_comment": "0x01D8. Gain-structure fix (was inaudibly quiet). Bumped from 471 so the pedal loads the fixed binary fresh.",
-  "fxid_version": "2.01",
+  "fxid_version": "2.10",
   "flags_byte": 1,
   "params": [
     {
       "name": "Mode",
-      "max": 100,
+      "max": 5,
       "default": 0,
-      "comment": "params[5]. Reverb character: 0-16 ROOM, 17-33 DIGIT, 34-50 PEAK, 51-66 GATE, 67-83 WAVE, 84-100 GONG."
+      "comment": "params[5]. Reverb character, one step each: ROOM, DIGIT, PEAK, GATE, WAVE, GONG. Before 2.10 they were spread over 0-100."
     },
     {
       "name": "Time",
@@ -25,7 +25,7 @@
       "name": "Freq",
       "max": 100,
       "default": 45,
-      "comment": "params[7]. Per-mode frequency parameter (damping / crush-rate / filter freq / gate-time / LFO rate / gong pitch)."
+      "comment": "params[7]. Per-mode frequency parameter (damping / crush-rate / filter freq / how short the gate is / LFO rate / gong pitch)."
     },
     {
       "name": "Depth",

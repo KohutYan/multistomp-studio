@@ -39,7 +39,7 @@ TAPEECHO4_CODE_SECTION(TAPEECHO4_AUDIO_FUNC)
 #define ZDL_PTR(type, word) ((type)(uintptr_t)(word))
 
 #define TAPEECHO4_MAGIC 0x54453434u
-#define TAPEECHO4_VERSION 4u
+#define TAPEECHO4_VERSION 5u           /* 5: the two delays a change fades between */
 #define TAPEECHO4_CLEAR_STEP 1024u
 #define TAPEECHO4_DELAY_SAMPLES 65536u
 #define TAPEECHO4_DELAY_MASK (TAPEECHO4_DELAY_SAMPLES - 1u)
@@ -79,7 +79,9 @@ typedef struct TapeEcho4State {
     float springDelay[TAPEECHO4_SPRING_SAMPLES];
     uint32_t springIndex;
     float springDamp;
-    float prevDelay;
+    float curDelay;             /* what plays, in samples; 0: nothing yet */
+    float nextDelay;            /* what it is fading to ... */
+    float fade;                 /* ... and how far it has come, 0..1 */
     uint32_t fpdL;
     uint32_t fpdR;
 } TapeEcho4State;
@@ -175,7 +177,9 @@ static inline void te4_finish_init(TapeEcho4State *st)
     st->firIndex = 0u;
     st->springIndex = 0u;
     st->springDamp = 0.0f;
-    st->prevDelay = 22050.0f;
+    st->curDelay = 0.0f;
+    st->nextDelay = 0.0f;
+    st->fade = 0.0f;
     st->fpdL = 0x1234567u;
     st->fpdR = 0x89ABCDFu;
     st->initialized = 1u;
@@ -203,11 +207,15 @@ static inline void te4_clear_chunk(TapeEcho4State *st)
 TAPEECHO4_ALWAYS_INLINE(te4_division)
 static inline float te4_division(float divNorm)
 {
-    if (divNorm < 0.16666667f) return 0.25f;
-    if (divNorm < 0.33333334f) return 0.33333334f;
-    if (divNorm < 0.5f) return 0.5f;
-    if (divNorm < 0.6666667f) return 0.75f;
-    if (divNorm < 0.8333333f) return 1.0f;
+    /* The knob's six steps, stored as step / 100. Above them a value from before
+     * 1.04, when the six were spread over 0-100. */
+    int step = (int)(divNorm * 100.0f + 0.5f);
+    if (step > 5) step = (int)(divNorm * 6.0f);
+    if (step < 1) return 0.25f;
+    if (step < 2) return 0.33333334f;
+    if (step < 3) return 0.5f;
+    if (step < 4) return 0.75f;
+    if (step < 5) return 1.0f;
     return 1.5f;
 }
 
@@ -287,10 +295,12 @@ static inline float te4_spring_tank(TapeEcho4State *st, float input)
 
 TAPEECHO4_ALWAYS_INLINE(te4_process_sample)
 static inline void te4_process_sample(TapeEcho4State *st, float *sampleL, float *sampleR,
-                                      float baseDelay, float feedback, float flutter,
+                                      float curDelay, float nextDelay, float fade,
+                                      float feedback, float flutter,
                                       float wow, float wear, float drive,
                                       float spring, float mix)
 {
+    float baseDelay = curDelay + (nextDelay - curDelay) * fade;
     float inputL = *sampleL;
     float inputR = *sampleR;
     float dryL = inputL;
@@ -328,10 +338,16 @@ static inline void te4_process_sample(TapeEcho4State *st, float *sampleL, float 
     float modL = transportMod;
     float modR = transportMod;
 
-    float delayL = te4_clampf(baseDelay + modL, TAPEECHO4_MIN_DELAY_F, TAPEECHO4_MAX_DELAY_F);
-    float delayR = te4_clampf(baseDelay + modR, TAPEECHO4_MIN_DELAY_F, TAPEECHO4_MAX_DELAY_F);
+    float delayL = te4_clampf(curDelay + modL, TAPEECHO4_MIN_DELAY_F, TAPEECHO4_MAX_DELAY_F);
+    float delayR = te4_clampf(curDelay + modR, TAPEECHO4_MIN_DELAY_F, TAPEECHO4_MAX_DELAY_F);
     float wetL = te4_read_delay(st->delayL, st->writeIndex, delayL);
     float wetR = te4_read_delay(st->delayR, st->writeIndex, delayR);
+    if (fade > 0.0f) {          /* a new time: a second head at it, faded to */
+        float headL = te4_clampf(nextDelay + modL, TAPEECHO4_MIN_DELAY_F, TAPEECHO4_MAX_DELAY_F);
+        float headR = te4_clampf(nextDelay + modR, TAPEECHO4_MIN_DELAY_F, TAPEECHO4_MAX_DELAY_F);
+        wetL += (te4_read_delay(st->delayL, st->writeIndex, headL) - wetL) * fade;
+        wetR += (te4_read_delay(st->delayR, st->writeIndex, headR) - wetR) * fade;
+    }
 
     /* The FIR carries Galaxy's baseline head/tape response. Wear adds an
      * adjustable age layer: progressively more bass cut and treble loss. */
@@ -427,14 +443,37 @@ void TAPEECHO4_AUDIO_FUNC(unsigned int *ctx)
     baseDelay = te4_clampf(baseDelay, TAPEECHO4_MIN_DELAY_F, TAPEECHO4_MAX_DELAY_F);
     float feedback = spool_feedback(feedNorm);
 
+    /* A new Div or Time used to move the head at once, with a click every time. A big
+     * step is faded to over 23 ms; a small one (a clock that breathes) is followed. */
+    if (st->curDelay <= 0.0f) st->curDelay = baseDelay;
+    if (st->fade >= 1.0f) { st->curDelay = st->nextDelay; st->fade = 0.0f; }
+    float curDelay = st->curDelay, fade = st->fade, slide = 0.0f, fadeStep = 0.0f;
+    if (fade == 0.0f) {
+        float d = baseDelay - curDelay;
+        st->nextDelay = curDelay;
+        if (d > 32.0f || d < -32.0f) { st->nextDelay = baseDelay; fadeStep = 0.0009765625f; }
+        else if (d != 0.0f) {
+            slide = te4_clampf(d, -0.4f, 0.4f) * 0.125f;
+        }
+    } else {
+        fadeStep = 0.0009765625f;
+    }
+    float nextDelay = st->nextDelay;
+
     int i;
     for (i = 0; i < 8; i++) {
         float sL = fxBuf[i];
         float sR = fxBuf[i + 8];
-        te4_process_sample(st, &sL, &sR, baseDelay, feedback, flutter, wow, wear, drive, spring, mix);
+        fade += fadeStep;
+        curDelay += slide;
+        te4_process_sample(st, &sL, &sR, curDelay, nextDelay, fade, feedback, flutter, wow, wear, drive, spring, mix);
         fxBuf[i] = sL;
         fxBuf[i + 8] = sR;
     }
+    st->fade = fade;
+    /* the last bit of a slide lands on the time itself */
+    if (slide != 0.0f && baseDelay - curDelay < 0.05f && curDelay - baseDelay < 0.05f) curDelay = baseDelay;
+    st->curDelay = curDelay;
 }
 
 int ZDL_GetLabel_0(unsigned int value, char *out)

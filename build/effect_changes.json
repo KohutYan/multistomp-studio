@@ -29,6 +29,10 @@
    {
     "version": "0.08",
     "text": "Its screen moves again. Same sound."
+   },
+   {
+    "version": "0.09",
+    "text": "A new Scale with fewer notes no longer clicks."
    }
   ],
   "Chimera": [
@@ -43,6 +47,10 @@
    {
     "version": "0.05",
     "text": "Its screen redraws less often on Zoom's own firmware too, so the pedal's buttons keep answering. Same sound."
+   },
+   {
+    "version": "0.06",
+    "text": "The mouth glides to a new Move instead of jumping there with a click."
    }
   ],
   "Chopdly": [
@@ -57,6 +65,10 @@
    {
     "version": "1.06",
     "text": "Its screen redraws less often on Zoom's own firmware too, so the pedal's buttons keep answering. Same sound."
+   },
+   {
+    "version": "1.07",
+    "text": "Turning Stretch on or off no longer clicks."
    }
   ],
   "Cloud": [
@@ -85,6 +97,10 @@
    {
     "version": "0.06",
     "text": "Its screen redraws less often on Zoom's own firmware too, so the pedal's buttons keep answering. Same sound."
+   },
+   {
+    "version": "0.07",
+    "text": "Changing Mode no longer clicks."
    }
   ],
   "Dissolve": [
@@ -150,6 +166,11 @@
     "version": "1.01",
     "text": "Time can follow the patch's tempo or MIDI clock (SYNC), or be set in milliseconds. Tempos over 100 work; they used to play at 40 BPM.",
     "knob": "Tempo is now Time: 0 is SYNC, 1 to 201 is 40 to 240 BPM, above that milliseconds. A tempo saved in a patch now plays 39 BPM faster (80 becomes 119): set it again."
+   },
+   {
+    "version": "1.02",
+    "text": "A new Div no longer clicks.",
+    "knob": "Div has eight steps now, one for each note length. The pedal opens a patch saved before in Grain: choose it again and save it."
    }
   ],
   "LFO": [
@@ -188,10 +209,29 @@
     "text": "Its screen redraws less often on Zoom's own firmware too, so the pedal's buttons keep answering. Same sound."
    }
   ],
+  "Mangle": [
+   {
+    "version": "9.01",
+    "text": "Crush at 100 no longer silences the repeats of a guitar."
+   }
+  ],
+  "Osc": [
+   {
+    "version": "0.02",
+    "text": "A new Wave or Mode fades in instead of clicking."
+   }
+  ],
   "Oxide": [
    {
     "version": "1.01",
     "text": "Drive keeps the level more even, and the starting settings are quieter."
+   }
+  ],
+  "Rewire": [
+   {
+    "version": "1.01",
+    "text": "High Bits no longer silences a guitar, and a new Route no longer clicks.",
+    "knob": "Route has five steps now, one for each order. The pedal opens a patch saved before in BDRCS: choose it again and save it."
    }
   ],
   "Ring": [
@@ -212,6 +252,11 @@
    {
     "version": "2.01",
     "text": "Freq at 100 with Depth at 0 or 1 no longer breaks the sound. In Peak, Freq 100 now sounds like 99; the rest is as before."
+   },
+   {
+    "version": "2.10",
+    "text": "Gate and Digit work at any loudness: they no longer crackle or go silent on a quiet signal. Modes change smoothly.",
+    "knob": "Mode has six steps now, one for each mode. The pedal opens a patch saved before in Room: choose its mode again and save it."
    }
   ],
   "Scope": [
@@ -261,6 +306,11 @@
     "version": "1.01",
     "text": "Time can follow the patch's tempo or MIDI clock (SYNC), or be set in milliseconds. Tempos over 100 work; they used to play at 40 BPM.",
     "knob": "Tempo is now Time: 0 is SYNC, 1 to 201 is 40 to 240 BPM, above that milliseconds. A tempo saved in a patch now plays 39 BPM faster (80 becomes 119): set it again."
+   },
+   {
+    "version": "1.02",
+    "text": "Div goes one step a click. Same sound.",
+    "knob": "Div has eight steps now, one for each note length. The pedal opens a patch saved before in 1/32: choose it again and save it."
    }
   ],
   "Spool": [
@@ -268,6 +318,11 @@
     "version": "1.03",
     "text": "Time can follow the patch's tempo or MIDI clock (SYNC), or be set in milliseconds. Tempos over 100 work; they used to play at about 42 BPM.",
     "knob": "Tempo is now Time: 0 is SYNC, 1 to 201 is 40 to 240 BPM, above that milliseconds. A tempo saved in a patch now plays 39 BPM faster (80 becomes 119): set it again."
+   },
+   {
+    "version": "1.04",
+    "text": "A new Div or Time fades in, like a tape head set to another place. It clicked every time.",
+    "knob": "Div has six steps now, one for each note length. The pedal opens a patch saved before in 1/16: choose it again and save it."
    }
   ],
   "Stasis": [
@@ -279,6 +334,13 @@
    {
     "version": "1.02",
     "text": "Capture 1 passes the live sound; it was silent."
+   }
+  ],
+  "Tonic": [
+   {
+    "version": "0.02",
+    "text": "Crush no longer falls silent at high Amount, nor jumps to a very loud square wave at 100.",
+    "knob": "Mode has four steps now and Order two. The pedal opens a patch saved before in Decim and Fwd: choose them again and save it."
    }
   ]
  }

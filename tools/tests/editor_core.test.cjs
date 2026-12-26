@@ -1477,7 +1477,7 @@ test("effect updates: every version told of is real, in order, and the last is t
   // The effects whose Tempo became Time: the DB agrees that the knob has that name now
   const db = JSON.parse(text("tools/effects_db.json")).custom;
   for (const name of ["Spool", "Spiral", "Hydra"]) {
-    assert.match(told[name].at(-1).knob, /^Tempo is now Time/);
+    assert.ok(told[name].some(c => /^Tempo is now Time/.test(c.knob)));
     assert.ok(db.find(x => x.name === name).params.some(p => p.name === "Time" && p.fmt === "sync_bpm_ms"));
   }
 });
@@ -1556,6 +1556,7 @@ test("help.json: every effect has a line, every knob a text, and all of them fit
   for (const e of Object.values(file.effects)) {
     said.push(["", e.is]);
     read(e.knobs);
+    for (const rows of Object.values(e.modes || {})) Object.values(rows).forEach(read);
   }
   assert.ok(said.length > 1000);
   for (const [name, text] of said) {
@@ -1565,6 +1566,35 @@ test("help.json: every effect has a line, every knob a text, and all of them fit
     assert.match(text, /[.]$/, text);
     assert.doesNotMatch(text, /[–—]| - | {2}/, text);
   }
+});
+
+test("Rooms: what it is and what its knobs do follow the mode", () => {
+  const help = core.readHelp(readTools("help.json")),
+    rooms = readTools("effects_db.json").custom.find(e => e.name === "Rooms"),
+    [mode, time, , depth] = rooms.params;
+  const names = mode.choices.map(c => {
+    const values = [c.value, 55, 45, 45, 50],
+      is = core.modeHelp(help, rooms, values);
+    assert.equal(is.label, c.label);
+    assert.deepEqual(core.knobHelp(help, rooms, mode, false, values), { name: c.label, text: is.is });
+    assert.equal(core.knobHelp(help, rooms, time, false, values).text, core.knobHelp(help, rooms, time, false).text);
+    return core.knobHelp(help, rooms, depth, false, values).name;
+  });
+  assert.deepEqual(names, ["Room size", "Crunch", "Resonance", "Threshold", "Wobble", "Ring"]);
+  assert.equal(core.modeHelp(help, rooms, [58]).label, "Gate", "a patch from before the six steps");
+  assert.match(core.knobHelp(help, rooms, depth, false).text, /Room bigger/, "no values: all the modes at once");
+  assert.equal(core.modeHelp(help, { name: "Spool", params: [] }, [0]), null);
+  // Every mode that is described is one the effect has
+  const db = readTools("effects_db.json");
+  for (const [name, e] of Object.entries(readTools("help.json").effects))
+    for (const [knob, rows] of Object.entries(e.modes || {}))
+      assert.deepEqual(
+        Object.keys(rows),
+        [...db.custom, ...db.stock]
+          .find(x => x.name === name)
+          .params.find(p => p.name === knob)
+          .choices.map(c => c.label)
+      );
 });
 
 test("the database shows what the pedal's screen shows (build/value_labels.json)", () => {

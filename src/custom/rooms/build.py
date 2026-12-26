@@ -10,7 +10,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import os
 import subprocess
 import sys
 from pathlib import Path
@@ -46,15 +45,8 @@ def main() -> None:
                         help="destination for an isolated hardware-test build")
     parser.add_argument("--materialize-init", action=argparse.BooleanOptionalAction, default=True,
                         help="enable the corrected init for hardware validation")
-    parser.add_argument("--discrete-mode-pilot", action="store_true",
-                        help="build separate Rooms6 probe with six Mode positions")
     args = parser.parse_args()
     manifest = json.loads((HERE / "manifest_pedal.json").read_text())
-    if args.discrete_mode_pilot:
-        manifest.update(effect_name="Rooms6", fxid=490, fxid_version="0.01")
-        manifest["params"][0].update(max=5, default=0)
-        args.output_dir = ROOT / "build" / "probes"
-        os.environ["ZDL_SELECTOR_LABELS"] = "1"
     write_param_header(manifest, HERE / "rooms_params.h", "ROOMS")
 
     src_c = HERE / "rooms.c"
@@ -71,7 +63,6 @@ def main() -> None:
         [
             str(CL6X),
             *CFLAGS,
-            *(["--define=ROOMS_DISCRETE_MODE=1"] if args.discrete_mode_pilot else []),
             f"--define=ROOMS_AUDIO_FUNC={audio_func}",
             "-c",
             str(src_c),
@@ -85,7 +76,7 @@ def main() -> None:
         p = HERE / junk
         if p.exists():
             p.unlink()
-    stack_check(CL6X, [*CFLAGS, *(["--define=ROOMS_DISCRETE_MODE=1"] if args.discrete_mode_pilot else []), f"--define=ROOMS_AUDIO_FUNC={audio_func}"], src_c, HERE)
+    stack_check(CL6X, [*CFLAGS, f"--define=ROOMS_AUDIO_FUNC={audio_func}"], src_c, HERE)
 
     cfg = LinkerConfig(
         effect_name=effect_name,

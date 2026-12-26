@@ -50,7 +50,7 @@ MANGLE_CODE_SECTION(MANGLE_AUDIO_FUNC)
 #define ZDL_PTR(type, word) ((type)(uintptr_t)(word))
 
 #define MG_MAGIC   0x4D414E47u        /* 'MANG' */
-#define MG_VERSION 5u                 /* multi-character blendable build */
+#define MG_VERSION 6u                 /* multi-character blendable build */
 
 #define MG_BUF        65536u          /* delay ring, ~1.49 s (power of 2) */
 #define MG_MASK       (MG_BUF - 1u)
@@ -80,6 +80,7 @@ typedef struct MangleState {
     uint32_t shCnt;                   /* crush sample-hold counter */
     float    lpZ;                     /* crush low-pass state */
     uint32_t fpd;                     /* anti-denormal dither (xorshift) */
+    float    level;                   /* what comes into the crusher, its recent peak */
 } MangleState;
 
 static inline float mg_abs(float x) { return x < 0.0f ? -x : x; }
@@ -134,6 +135,18 @@ static inline void mg_crush_scale(int bits, float *mul, float *inv)
     *inv = cvt.f;
 }
 
+/* 1/x for x > 0, without a divide */
+static inline float mg_rcp(float x)
+{
+    union { float f; uint32_t u; } c;
+    c.f = x;
+    c.u = 0x7EF311C7u - c.u;
+    float y = c.f;
+    y = y * (2.0f - x * y);
+    y = y * (2.0f - x * y);
+    return y * (2.0f - x * y);
+}
+
 void MANGLE_AUDIO_FUNC(unsigned int *ctx)
 {
     float *params = ZDL_PTR(float *, ctx[1]);
@@ -172,6 +185,7 @@ void MANGLE_AUDIO_FUNC(unsigned int *ctx)
         st->shCnt = 0u;
         st->lpZ = 0.0f;
         st->fpd = 0x2468ACE1u;
+        st->level = 0.0f;
     }
     if (st->fpd == 0u) st->fpd = 0x2468ACE1u;   /* never let the dither die */
 
@@ -201,6 +215,12 @@ void MANGLE_AUDIO_FUNC(unsigned int *ctx)
     int bits = 8 - (int)(crush * 5.0f);
     float cMul = 256.0f, cInv = 0.00390625f;
     mg_crush_scale(bits, &cMul, &cInv);
+    /* Those are steps of full scale, and the echo of a guitar is far below it: at 100
+     * nothing was left. A step is never more than half its recent peak. */
+    float level = st->level;
+    float coarsest = level * 0.5f;
+    if (coarsest < 1.0e-5f) coarsest = 1.0e-5f;
+    if (cInv > coarsest) { cInv = coarsest; cMul = mg_rcp(coarsest); }
     float lpCoef = 0.95f - 0.85f * crush;                 /* more crush = darker feedback */
 
     /* Tremolo -> depth + a fixed ~4.5 Hz rate. */
@@ -231,6 +251,10 @@ void MANGLE_AUDIO_FUNC(unsigned int *ctx)
         float t = tap * trem;
 
         /* crush: sample-hold -> quantise -> darken -> soft-clip, blended in */
+        {
+            float at = mg_abs(t);
+            level += (at - level) * (at > level ? 0.02f : 0.0002f);
+        }
         shCnt++;
         if (shCnt >= shN) { shReg = t; shCnt = 0u; }
         float q = (float)((int)(shReg * cMul + (shReg >= 0.0f ? 0.5f : -0.5f))) * cInv;
@@ -272,5 +296,6 @@ void MANGLE_AUDIO_FUNC(unsigned int *ctx)
     st->shReg = shReg;
     st->shCnt = shCnt;
     st->lpZ = lpZ;
+    st->level = level > 1.0e-18f ? level : 0.0f;
     st->fpd = fpd;
 }

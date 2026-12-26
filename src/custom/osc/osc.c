@@ -23,7 +23,8 @@
 #include "osc_tables.h"
 
 #define OSC_MAGIC   0x4F534331u                    /* 'OSC1' */
-#define OSC_VERSION 1u
+#define OSC_VERSION 2u           /* 2: Wave and Mode fade */
+#define OSC_FADE 0.00390625f     /* 1/256 a sample, 6 ms: 32 callbacks exactly */
 #define C1_INC      7.4157e-4f                     /* 32.7032 Hz / 44100 */
 #define K_RES       0.9f                           /* the filter's damping: a little resonance (Q ~1.1) */
 #define LV_K        0.02f                          /* level smoothing a sample: ~1 ms */
@@ -43,6 +44,10 @@ typedef struct {
     float lv, sub;         /* the level and the sub's level now */
     float env;             /* Gate: the playing's peak follower */
     float ic1, ic2;        /* the filter's state */
+    uint32_t wave, waveTo; /* the wave that plays, and the one it is fading to */
+    float wf;              /* how far, 0..1 */
+    float lvR;             /* Ring's level now (lv is the others') */
+    float kDry, kRing, kAdd, kGate;   /* what of each a Mode is made of, 0..1 */
 } OscState;
 
 INLINE(osc_step)
@@ -107,6 +112,25 @@ static inline float osc_pulse(float t, float duty, float dt, float rdt)
     return (t < duty ? 1.0f : -1.0f) + osc_blep(t, dt, rdt) - osc_blep(t2, dt, rdt);
 }
 
+INLINE(osc_wave)
+static inline float osc_wave(uint32_t wave, float t, float inc, float rdt)
+{
+    float o;
+    if (wave == W_SINE) o = osc_sine(t);
+    else if (wave == W_TRI) { o = t - 0.5f; o = 1.0f - 4.0f * (o < 0.0f ? -o : o); }
+    else if (wave == W_SAW) o = 2.0f * t - 1.0f - osc_blep(t, inc, rdt);
+    else if (wave == W_SQR) o = osc_pulse(t, 0.5f, inc, rdt);
+    else o = osc_pulse(t, 0.25f, inc, rdt) + 0.5f;
+    return o;
+}
+
+/* one sample's step from k towards 0 or 1 */
+INLINE(osc_ramp)
+static inline float osc_ramp(float k, float to)
+{
+    return k < to ? k + OSC_FADE : k > to ? k - OSC_FADE : k;
+}
+
 #pragma CODE_SECTION(Fx_DLY_Osc, ".audio")
 void Fx_DLY_Osc(uintptr_t *ctx)
 {
@@ -129,6 +153,7 @@ void Fx_DLY_Osc(uintptr_t *ctx)
         st->magic = OSC_MAGIC; st->version = OSC_VERSION; st->on = 0;
         st->ph = 0.0f; st->sp = 0.0f; st->p = -1.0f; st->g = 0.0f;
         st->lv = 0.0f; st->sub = 0.0f; st->env = 0.0f; st->ic1 = 0.0f; st->ic2 = 0.0f;
+        st->wf = 0.0f; st->lvR = 0.0f;
     }
     if (params[0] < 0.5f) { st->on = 0; return; }      /* off: the guitar passes untouched */
 
@@ -142,10 +167,19 @@ void Fx_DLY_Osc(uintptr_t *ctx)
         float fine = zoom_param_norm01(params[OSC_FINE_SLOT], OSC_FINE_DEFAULT_NORM);
         uint32_t glide = osc_step(params[OSC_GLIDE_SLOT], 100u);
         float subk = zoom_param_norm01(params[OSC_SUB_SLOT], 0.0f) * 0.6f;
-        float p = (float)(int)(12u * oct + note) + fine - 0.5f, inc, rdt, g, a1, a2, a3, lvt, wg;
+        float p = (float)(int)(12u * oct + note) + fine - 0.5f, inc, rdt, g, a1, a2, a3, lvt, wg, wgTo;
+        float toDry = mode == M_SOLO ? 0.0f : 1.0f, toRing = mode == M_RING ? 1.0f : 0.0f;
+        float toAdd = mode == M_RING ? 0.0f : 1.0f, toGate = mode == M_GATE ? 1.0f : 0.0f;
         int ti;
 
-        if (!st->on) { st->on = 1u; st->lv = 0.0f; }   /* just switched on: fade in */
+        if (!st->on) {                                 /* just switched on: fade in, already in the mode */
+            st->on = 1u; st->lv = 0.0f; st->lvR = 0.0f;
+            st->wave = st->waveTo = wave; st->wf = 0.0f;
+            st->kDry = toDry; st->kRing = toRing; st->kAdd = toAdd; st->kGate = toGate;
+        }
+        /* a new Wave or Mode is faded to: at once, it clicked */
+        if (st->wf >= 1.0f) { st->wave = st->waveTo; st->wf = 0.0f; }
+        if (st->wf == 0.0f) st->waveTo = wave;
         if (st->p < 0.0f || glide == 0u) st->p = p;    /* a jump, or the first note */
         else st->p = p + (st->p - p) * OSC_GLIDE[glide];
         inc = C1_INC * osc_exp2(st->p * (1.0f / 12.0f));
@@ -161,18 +195,18 @@ void Fx_DLY_Osc(uintptr_t *ctx)
         a2 = g * a1;
         a3 = g * a2;
 
-        wg = OSC_WAVE_GAIN[wave];                      /* about the same loudness for every wave */
-        lvt = mode == M_RING ? level : level * level * 0.35f;
+        wg = OSC_WAVE_GAIN[st->wave];                  /* about the same loudness for every wave */
+        wgTo = OSC_WAVE_GAIN[st->waveTo];
+        lvt = level * level * 0.35f;
 
         for (i = 0; i < 8u; ++i) {
             float l = fx[i], r = fx[i + 8u], t = st->ph, o, v1, v2, v3, a, sub = 0.0f;
             /* ---- the wave */
-            if (wave == W_SINE) o = osc_sine(t);
-            else if (wave == W_TRI) { o = t - 0.5f; o = 1.0f - 4.0f * (o < 0.0f ? -o : o); }
-            else if (wave == W_SAW) o = 2.0f * t - 1.0f - osc_blep(t, inc, rdt);
-            else if (wave == W_SQR) o = osc_pulse(t, 0.5f, inc, rdt);
-            else o = osc_pulse(t, 0.25f, inc, rdt) + 0.5f;
-            o *= wg;
+            o = osc_wave(st->wave, t, inc, rdt) * wg;
+            if (st->waveTo != st->wave) {
+                st->wf += OSC_FADE;
+                o += (osc_wave(st->waveTo, t, inc, rdt) * wgTo - o) * st->wf;
+            }
             /* ---- the sub, one octave down */
             st->sub += (subk - st->sub) * LV_K;
             if (st->sub > 0.0005f) sub = osc_pulse(st->sp, 0.5f, 0.5f * inc, 2.0f * rdt);
@@ -191,24 +225,33 @@ void Fx_DLY_Osc(uintptr_t *ctx)
             o = v2;
             /* ---- with the guitar */
             st->lv += (lvt - st->lv) * LV_K;
-            if (mode == M_RING) {
-                fx[i] = l + st->lv * (l * o - l);
-                fx[i + 8u] = r + st->lv * (r * o - r);
-                continue;
+            st->lvR += (level - st->lvR) * LV_K;
+            st->kDry = osc_ramp(st->kDry, toDry);
+            st->kRing = osc_ramp(st->kRing, toRing);
+            st->kAdd = osc_ramp(st->kAdd, toAdd);
+            st->kGate = osc_ramp(st->kGate, toGate);
+            {
+                float ring, outL = l * st->kDry, outR = r * st->kDry;
+                if (st->kRing > 0.0f) {                /* the tone times the guitar in place of the guitar */
+                    ring = st->lvR * st->kRing;
+                    outL += ring * (l * o - l);
+                    outR += ring * (r * o - r);
+                }
+                if (st->kGate > 0.0f) {
+                    a = 0.5f * (l + r);
+                    if (a < 0.0f) a = -a;
+                    st->env = a > st->env ? st->env + (a - st->env) * ENV_ATT : st->env * ENV_REL;
+                    a = st->env * 8.0f - 0.02f;        /* a picked note ~1, the hiss below 0 */
+                    if (a < 0.0f) a = 0.0f;
+                    if (a > 1.0f) a = 1.0f;
+                    if (st->kGate < 1.0f) a = 1.0f + (a - 1.0f) * st->kGate;
+                    o *= a;
+                }
+                o *= st->lv;
+                if (st->kAdd < 1.0f) o *= st->kAdd;
+                fx[i] = outL + o;
+                fx[i + 8u] = outR + o;
             }
-            if (mode == M_SOLO) { o *= st->lv; fx[i] = o; fx[i + 8u] = o; continue; }
-            if (mode == M_GATE) {
-                a = 0.5f * (l + r);
-                if (a < 0.0f) a = -a;
-                st->env = a > st->env ? st->env + (a - st->env) * ENV_ATT : st->env * ENV_REL;
-                a = st->env * 8.0f - 0.02f;            /* a picked note ~1, the hiss below 0 */
-                if (a < 0.0f) a = 0.0f;
-                if (a > 1.0f) a = 1.0f;
-                o *= a;
-            }
-            o *= st->lv;
-            fx[i] = l + o;
-            fx[i + 8u] = r + o;
         }
     }
 }

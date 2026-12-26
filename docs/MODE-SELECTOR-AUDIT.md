@@ -1,5 +1,11 @@
 # Mode selector audit — 2026-09-14
 
+> **Since 2026-12-27 every selector here has one step a choice in the release itself:** Rooms Mode
+> (2.10), Spool Div (1.04), Hydra Div and Spiral Div (1.02), Rewire Route (1.01), Tonic Mode and
+> Order (0.02). The Rooms6 pilot below is history. The pedal sets a stored value above a knob's
+> end to 0 when it loads the patch; `was`, `oldMax` and `since` in the effect list
+> (`build/selector_metadata.py`) let the editor translate old patches and show older builds.
+
 Audited the active build manifests and DSP of all 22 release effects. Older
 unused manifests describe Klang Mode and Corrupt Harm; neither exists in the
 current releases. These must not become controls in PE.

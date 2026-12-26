@@ -19,6 +19,14 @@ Names are compared without case, spaces and punctuation, so `F.B`, `f.b` and `FB
 where the knob has two positions: a switch, not a level. An effect has `is`, one sentence about its sound, and `like`,
 the real device it was modeled on, only where Zoom or the effect's author names one.
 
+An effect whose knobs change with its mode has `modes` as well: the name of the knob that chooses, and for each of its
+positions `is`, what the effect sounds like there, and the knobs that do something else there. The line shows them
+while that mode is chosen; the texts under `knobs` serve where no value is known, such as the library's tooltips.
+
+```json
+"modes": { "Mode": { "Gate": { "is": "A full reverb that is cut off as your note fades.", "Depth": ["Threshold", "When it is cut."] } } }
+```
+
 ## How to write one
 
 - What you **hear** when you turn the knob, then what more or less of it does, then positions that are special (0 is
