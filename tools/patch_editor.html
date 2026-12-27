@@ -1064,14 +1064,19 @@ function fxStepsAsInstalled(versions){
     });
   }
 }
+// A value kept from before the steps (a patch, a preset, a favorite): the step it meant. Any other value as it is.
+function stepValue(q,v){
+  const c=q&&q.oldMax&&v>q.max&&(q.choices||[]).find(c=>c.was&&v>=c.was[0]&&v<=c.was[1]);
+  return c?c.value:v;
+}
 // A patch from before the steps, on its way to the pedal: the pedal sets a value above the knob's end to 0 when it
 // loads the patch (MS-70CDR, 2026-12-26), so the step that was meant is written instead.
 function stepRaw(raw){
   if(raw.length!==146||raw[4]!==0x28)return raw;
   const p=decodePatch(raw);let changed=false;
   for(const f of p.fx)((BYID[f[1]>>>0]||{}).params||[]).forEach((q,k)=>{
-    const c=q.oldMax&&f[k+2]>q.max&&(q.choices||[]).find(c=>c.was&&f[k+2]>=c.was[0]&&f[k+2]<=c.was[1]);
-    if(c){f[k+2]=c.value;changed=true;}
+    const v=stepValue(q,f[k+2]);
+    if(v!==f[k+2]){f[k+2]=v;changed=true;}
   });
   return changed?encodePatch(p,Array.from(raw)):raw;
 }
@@ -1457,6 +1462,14 @@ async function materialize(){
   }finally{
     syncing=false;
   }
+}
+// setPatchTempo changes the patch here; the pedal has no live message for the tempo, so it gets the patch again.
+// Waits for what is already under way: a tempo typed during a write must not stay in the editor only.
+async function tempoToPedal(){
+  if(!midiOut||READ_ONLY||!patch||patch.g1)return;
+  const until=performance.now()+4000;
+  while((midiActionActive||busy||syncing)&&performance.now()<until) await sleep(15);
+  return midiAction(materialize)();
 }
 function editEnable(){                             // called before any live edit
   const t=performance.now();
@@ -3783,7 +3796,7 @@ function presetLoad(s,e,values){
   // knob is released after its move: left unreleased it took its next real drag for the same gesture and
   // that drag could not be undone.
   undoBatch(()=>e.params.forEach((pd,k)=>{
-    const kn=(KNOBREG[s]||[])[k], v=values[k];
+    const kn=(KNOBREG[s]||[])[k], v=stepValue(pd,values[k]);
     if(!kn||typeof v!=="number"||!kn._setNorm)return;
     kn._setNorm(Math.max(0,Math.min(pd.max||100,v))/(pd.max||100));
     if(kn._release)kn._release();
@@ -3946,7 +3959,7 @@ function putBlock(s,blk){
     const ne=BYID[blk.id], vals=Array.isArray(blk.values)?blk.values:[];
     f[1]=blk.id>>>0;f[0]=blk.on===0?0:1;
     for(let k=0;k<9;k++){
-      const pd=ne?ne.params[k]:{max:2047,default:0}, v=vals[k];
+      const pd=ne?ne.params[k]:{max:2047,default:0}, v=stepValue(pd,vals[k]);
       f[k+2]=!pd?0:Math.max(0,Math.min(pd.max||100,typeof v==="number"&&isFinite(v)?Math.round(v):(pd.default||0)));
     }
   }
@@ -4032,6 +4045,21 @@ async function setSlotBlocks(list){
   }
   for(const [s,blk] of todo)log(blk?`placed ${BYID[blk.id]?BYID[blk.id].name:"effect 0x"+(blk.id>>>0).toString(16)} with its settings in slot ${s+1}`:`emptied slot ${s+1}`);
   return true;
+}
+// One thing of slot `s` taken over from another patch (Compare): the whole slot (`k` null), its switch (-1) or knob
+// `k`. `from` is that patch's slot. One undo step; false when the slot here cannot take it.
+async function takeSlot(s,from,k=null){
+  const f=patch&&patch.fx[s];
+  if(!f||!from)return false;
+  const id=from[1]>>>0;
+  if(k==null)return setSlotBlocks([[s,id?{id,on:from[0]?1:0,values:Array.from(from).slice(2,11)}:null]]);
+  if(!id||f[1]>>>0!==id)return false;
+  if(k<0)return setSlotBlocks([[s,{...slotBlock(s),on:from[0]?1:0}]]);
+  // A knob goes the way a hand moves it: live where the pedal takes that, so a delay keeps its repeats
+  const params=BYID[id]?BYID[id].params:Array.from({length:9},()=>({max:2047})), values=[];
+  values[k]=from[k+2]|0;
+  presetLoad(s,{params},values);
+  return f[k+2]===stepValue(params[k],values[k]);
 }
 function setSlotBlock(s,blk){
   if(!blk||!blk.id)return Promise.resolve(false);

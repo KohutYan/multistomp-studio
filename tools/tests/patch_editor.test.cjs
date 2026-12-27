@@ -876,7 +876,7 @@ test('presets: save a slot’s knobs under a name, load them back, Default gives
   patch:{fx:[[1,e.id,70,20]]},KNOBREG:[[knob(0),knob(1)]],liveEditable:()=>false,autoApplyMaybe:()=>applied++,
   banner:t=>notes.push(t),prompt:()=>'Big wash',confirm:()=>true,editingBlocked:()=>false,
   fxStart:()=>null,undoBatch:f=>{batches++;return f();}});
- vm.runInContext(['presetStore','presetWrite','presetList','presetLoad','presetBar'].map(fn).join('\n')+';var presetPicked=[];const PRESET_KEY="pe_presets_v1";',c);
+ vm.runInContext(['stepValue','presetStore','presetWrite','presetList','presetLoad','presetBar'].map(fn).join('\n')+';var presetPicked=[];const PRESET_KEY="pe_presets_v1";',c);
  const bar=c.presetBar(0,e);const [pick,save,del]=bar.children;
  save.onclick();
  assert.deepEqual(JSON.parse(store.pe_presets_v1).Aurora,[{name:'Big wash',values:[70,20]}]);
@@ -1293,7 +1293,7 @@ test("Rooms' Mode in six steps: an old patch is put right on its way to the peda
  const entry=JSON.parse(fs.readFileSync(require('node:path').join(__dirname,'../effects_db.json'),'utf8')).custom.find(e=>e.name==='Rooms');
  assert.ok(src.includes(JSON.stringify(entry.params[0])),'the copy in the page is the same');
  const c=context({DEVID:97,DB:{custom:[entry]},BYID:{[entry.id]:entry}});
- vm.runInContext([codec,fn('emptyPatch'),fn('stepRaw'),fn('fxStepsAsInstalled'),fn('selectorIndex')].join('\n'),c);
+ vm.runInContext([codec,fn('emptyPatch'),fn('stepValue'),fn('stepRaw'),fn('fxStepsAsInstalled'),fn('selectorIndex')].join('\n'),c);
  const dump=mode=>{const p=c.emptyPatch();p.name='Old';p.fx[1]=[1,entry.id,mode,55,45,45,50,0,0,0,0];return Array.from(c.encodePatch(p));};
  const sent=mode=>c.decodePatch(c.stepRaw(dump(mode))).fx[1][2];
  for(const [old,step] of [[8,0],[16,0],[17,1],[42,2],[51,3],[58,3],[75,4],[100,5],[0,0],[3,3],[5,5]])assert.equal(sent(old),step,'Mode '+old);
@@ -1315,7 +1315,7 @@ test('every knob that became steps: old patches are put right, and an older buil
  const all=JSON.parse(fs.readFileSync(require('node:path').join(__dirname,'../effects_db.json'),'utf8')).custom.filter(e=>e.params.some(p=>p.since));
  assert.deepEqual(all.map(e=>e.name).sort(),['Hydra','Rewire','Rooms','Spiral','Spool','Tonic']);
  const c=context({DEVID:97,DB:{custom:all},BYID:Object.fromEntries(all.map(e=>[e.id,e]))});
- vm.runInContext([codec,fn('emptyPatch'),fn('stepRaw'),fn('fxStepsAsInstalled'),fn('selectorIndex')].join('\n'),c);
+ vm.runInContext([codec,fn('emptyPatch'),fn('stepValue'),fn('stepRaw'),fn('fxStepsAsInstalled'),fn('selectorIndex')].join('\n'),c);
  for(const e of all)for(const [k,q] of e.params.entries()){
   if(!q.since)continue;
   assert.ok(src.includes(JSON.stringify(q)),e.name+': the copy in the page is the same');

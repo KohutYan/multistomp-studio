@@ -236,6 +236,18 @@ dated. Effects in [dist/](dist/) carry their own version in the file
   device it is modeled on (`carbon copy`, `dd20`, `strymon`) and by its sound, after those
   whose name matches, and show why. The search on the Patches page and in the patch list
   finds patches by the effects in them, now in the library too.
+- **Compare can take a change over.** It only showed what differs between two patches. Now, with
+  the patch being edited on one side, every difference has a **Take**: one knob, a slot's
+  switch or the tempo gets the other patch's value, and **Take slot** brings an effect with all
+  its knobs, or empties the slot. So one bad move goes back to what is stored while the good
+  ones stay, and a reverb comes out of an old backup without the rest of its patch. Each is one
+  step of Undo, also in the window; nothing stored changes until you save.
+- **A tempo typed in the status bar reaches the pedal at once.** It changed only in the editor,
+  and the pedal kept the old one until the next write of the patch. Tapping it there without
+  MIDISTOMP had the same fault; Stage mode did not.
+- **Presets, favorites and copied slots from before Mode had steps give the right mode.** With
+  Rooms 2.10 and the other effects whose modes became one click each, a preset saved earlier
+  went to the last mode, whatever it had been saved with. They are read as patches are now.
 - **An effect can start the way you like it.** **Start…** beside a slot's presets takes the
   knobs as they are now: from then on the effect comes into a slot with them instead of the
   factory settings. It works for every effect in the editor. For this project's effects the

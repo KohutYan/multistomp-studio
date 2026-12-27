@@ -53,7 +53,8 @@ the other pedals and [What has been tested](#what-has-been-tested) for the limit
   the pedal itself.
 - **Save as…** keeps a variation without touching the original: the nearest empty place is offered, and a full one shows
   what it would replace.
-- **Compare** the patch with the stored one, another patch or a file, knob by knob.
+- **Compare** the patch with the stored one, another patch or a file, knob by knob, and **Take** what you want from
+  it: one knob back to where it was stored, or a whole slot out of an old backup.
 - **Unplugged?** The patch stays on screen and the editor picks up again when the pedal is back.
 - **Stage mode**: the whole screen for playing live, with the patch name, six large switches, tap tempo and the
   next patch. Works with keyboards and Bluetooth page turners.

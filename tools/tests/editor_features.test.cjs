@@ -994,6 +994,77 @@ test("setSlotBlocks changes several slots as one edit, and a null block empties 
   assert.equal(await run(ctx, "setSlotBlock(0,null)"), false, "one block still needs to be a block");
 });
 
+test("tempoToPedal writes the patch with its new tempo, after what is under way", async () => {
+  const { ctx } = bootEditorVm();
+  run(ctx, "loadDemoPatch()");
+  run(ctx, "setPatchTempo(133)");
+  await run(ctx, "tempoToPedal()"); // nothing connected: nothing to do, and no error
+  const sent = fakePedal(ctx),
+    wrote = () => sent.filter(m => m[4] === 0x28).map(m => run(ctx, `decodePatch(${JSON.stringify(Array.from(m))}).tempo`));
+  await run(ctx, "tempoToPedal()");
+  assert.deepEqual(wrote(), [133]);
+  run(ctx, "midiAction(()=>sleep(60))();setPatchTempo(90)");
+  await run(ctx, "tempoToPedal()");
+  assert.deepEqual(wrote(), [133, 90], "it waited for the action before it");
+  run(ctx, "READ_ONLY=true;setPatchTempo(100)");
+  await run(ctx, "tempoToPedal()");
+  assert.equal(wrote().length, 2, "never to a pedal that is only read");
+});
+
+test("takeSlot takes a slot, its switch or one knob from another patch, one undo step each", async () => {
+  const { ctx } = bootEditorVm();
+  run(ctx, "loadDemoPatch()");
+  const sent = fakePedal(ctx);
+  const fx = () => JSON.parse(run(ctx, "JSON.stringify(patch.fx)")),
+    steps = () => run(ctx, "undoStack.length"),
+    before = fx(),
+    other = before.map(f => f.slice());
+  other[0][2] = before[0][2] - 7;
+  other[0][3] = before[0][3] + 5;
+  other[1][0] = 0;
+  other[2] = other[0].slice();
+  other[3] = Array(11).fill(0);
+  ctx.other = other;
+
+  assert.equal(await run(ctx, "takeSlot(0,other[0],0)"), true);
+  assert.equal(fx()[0][2], other[0][2]);
+  assert.equal(fx()[0][3], before[0][3], "the other knob that differs stays");
+  assert.equal(steps(), 1);
+  assert.ok(sent.some(m => m[4] === 0x31 && m[5] === 0 && m[6] === 2 && m[7] === other[0][2]), "heard at once");
+
+  assert.equal(await run(ctx, "takeSlot(1,other[1],-1)"), true);
+  assert.deepEqual(fx()[1], [0, ...before[1].slice(1)], "only the switch");
+  assert.equal(await run(ctx, "takeSlot(2,other[2])"), true);
+  assert.deepEqual(fx()[2], other[2], "the effect with all its knobs");
+  assert.equal(await run(ctx, "takeSlot(3,other[3])"), true);
+  assert.deepEqual(fx()[3], Array(11).fill(0), "an empty slot too");
+  assert.equal(steps(), 4);
+
+  assert.equal(await run(ctx, "takeSlot(1,other[0],0)"), false, "a knob of another effect fits nowhere");
+  assert.equal(steps(), 4);
+  for (let i = 0; i < 4; i++) await run(ctx, "doUndo()");
+  assert.deepEqual(fx(), before);
+});
+
+test("a knob that became steps: a favorite, a preset and Take from before it give the mode they meant", async () => {
+  const { ctx } = bootEditorVm();
+  run(ctx, "loadDemoPatch()");
+  run(ctx, 'var rooms=DB.custom.find(e=>e.name==="Rooms"),mode=rooms.params.findIndex(p=>p.name==="Mode"),step=rooms.params[mode].choices[3];');
+  assert.ok(run(ctx, "step.was[0]>rooms.params[mode].max"), "the old number lies beyond the steps");
+  run(ctx, "var old=rooms.params.map(p=>p.default||0);old[mode]=step.was[0];");
+  const now = () => run(ctx, "patch.fx[0][mode+2]"),
+    want = run(ctx, "step.value");
+  await run(ctx, "setSlotBlocks([[0,{id:rooms.id,on:1,values:old}]])");
+  assert.equal(now(), want, "a favorite, or a copied slot");
+  await run(ctx, "setSlotEffect(0,rooms)");
+  assert.notEqual(now(), want);
+  run(ctx, "presetLoad(0,rooms,old)");
+  assert.equal(now(), want, "a preset");
+  await run(ctx, "setSlotEffect(0,rooms)");
+  assert.equal(await run(ctx, "takeSlot(0,[1,rooms.id,...old],mode)"), true);
+  assert.equal(now(), want, "one knob of another patch");
+});
+
 test("blockRoom moves the effects aside, loses none and keeps their order", () => {
   const { ctx } = bootEditorVm();
   const all = JSON.parse(run(ctx, `JSON.stringify([4,5,6].flatMap(N=>Array.from({length:2**N},(_,bits)=>Array.from({length:N},(_,i)=>!!(bits>>i&1)))
