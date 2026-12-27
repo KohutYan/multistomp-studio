@@ -36,7 +36,7 @@ multistomp-studio/
 │
 ├── tools/                     Web app, MIDI engine, browser DSP compilers, test suites
 │   ├── editor.html            MultiStomp Studio entrypoint (loads SHELL_MODULES + patch_editor.html)
-│   ├── editor/                Modular Studio Shell (39 JS modules + editor.css)
+│   ├── editor/                Modular Studio Shell (40 JS modules + editor.css)
 │   ├── patch_editor.html      Core Engine: Web MIDI, SysEx, 146B/134B/105B patch codec, USB ZDL installer
 │   ├── fx_visuals.js          Real-time HTML5 Canvas animations for effects (inspector & shop)
 │   ├── nam_loader.js          In-browser NAM (A2 Lite) -> .ZDL binary compiler
@@ -121,6 +121,7 @@ multistomp-studio/
 | `saveas.js` | Save as…: the patch being edited into any place on the pedal, the nearest empty one offered first. The engine's `storePatchAs` reads what the place holds before it writes. |
 | `restore.js` | Restore a backup: the patches of a bank file that differ from the pedal's, with what differs, and a tick for each to write back. The engine's `restoreBank` reads both sides and says `pe:restore`; `restorePatches` writes the ticked ones, reads each back and keeps MIDISTOMP's mixer where the effects are the same. |
 | `keep.js` | Keep in Favorites: the dialog behind the star, one slot or several as a piece of a chain. The engine's `blockRoom` plans where everything goes when a piece is put in, `insertBlocks` does it. |
+| `ownstart.js` | How an effect starts: the knobs as they are now instead of the factory's, for every slot it is put into. The engine keeps them (`fxStart`), `fsFetchIndexed` puts them into the file of this project's effects at every install and update, `fsStartWrite` writes that file on request. |
 | `search.js` | Search by what is inside: effects by the real device and by their sound (`help.json`, `shop.json`), patches by the effects in them. The sidebar, the slot's picker, the Patches page and the patch pop-over ask it. |
 | `level.js` | Even loudness: reads MIDISTOMP's loudness meter patch by patch while you play, then stores each patch's Master. The engine's `levelRead`, `levelLive` and `levelStore` do the reading and the careful store. |
 | `ab.js` | Stored \| Edited: which of the two the pedal plays, and the B key. The engine's `abSwitch` keeps the edits while the stored patch plays. |

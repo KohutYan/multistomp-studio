@@ -1100,6 +1100,40 @@ rebuildById();
 window.addEventListener('storage',ev=>{if(ev.key==='namlite-captures-v1'||ev.key==='cabir-cabs-v1'){if(syncNamCaptureNames())render();}});
 window.addEventListener('focus',()=>{if(syncNamCaptureNames())render();});
 
+/* How an effect starts when it is put into a slot: the knob positions of one's own, kept in this browser. They are
+   used here for any effect; for this project's they also go into the file whenever it is written to the pedal, as
+   the pictures do (fsFetchIndexed). {effect ID: {knobs: [[name, max], ...], values}}; `pedal`: what the file last
+   written from here starts with, when that is not its factory setting. */
+const FX_START="pe-fx-start-v1";
+function fxStarts(){try{const o=JSON.parse(localStorage.getItem(FX_START)||"{}");return o&&typeof o==="object"&&!Array.isArray(o)?o:{};}catch(e){return {};}}
+// The values for these knobs, or null. One that is new, renamed or has another range since starts as in the factory,
+// and one that became steps at the step it was.
+function fxStart(e,params=e.params){
+  const s=fxStarts()[e.id>>>0];
+  if(!s||!Array.isArray(s.values)||!Array.isArray(s.knobs))return null;
+  return params.map(p=>{
+    const i=s.knobs.findIndex(k=>Array.isArray(k)&&k[0]===p.name), v=i<0?NaN:s.values[i], max=i<0?0:s.knobs[i][1];
+    if(!Number.isInteger(v)||v<0)return p.default??0;
+    if(max===p.max)return Math.min(v,p.max);
+    const step=p.oldMax===max&&(p.choices||[]).find(c=>c.was&&v>=c.was[0]&&v<=c.was[1]);
+    return step?step.value:p.default??0;
+  });
+}
+function fxStartStore(id,change){
+  const all=fxStarts(), s={...all[id>>>0]};
+  change(s);
+  if(s.values||s.pedal)all[id>>>0]=s;else delete all[id>>>0];
+  try{localStorage.setItem(FX_START,JSON.stringify(all));return true;}
+  catch(e){banner("This browser didn't keep the start: its storage is off or full.");return false;}
+}
+// values: null goes back to the factory's
+function fxStartSave(e,values){
+  return fxStartStore(e.id,s=>{
+    if(values){s.knobs=e.params.map(p=>[p.name,p.max]);s.values=e.params.map((p,k)=>Math.max(0,Math.min(p.max||100,values[k]|0)));}
+    else{delete s.knobs;delete s.values;}
+  });
+}
+
 /* ---------- MIDI ------------------------------------------------------- */
 // Learned from the identity reply, not assumed. Defaults to the MS-70CDR, which
 // is the only model this editor's byte tables were mapped against.
@@ -3766,22 +3800,23 @@ function presetBar(s,e){
     pick.textContent="";
     const ph=document.createElement("option");ph.value="";ph.textContent="Presets";ph.disabled=true;pick.appendChild(ph);
     const d=document.createElement("option");d.value="\u0000default";d.textContent="Default";pick.appendChild(d);
+    if(fxStart(e)){const m=document.createElement("option");m.value="\u0000start";m.textContent="My start";pick.appendChild(m);}
     for(const p of presetList(e).sort((a,b)=>a.name.localeCompare(b.name))){const o=document.createElement("option");o.value=p.name;o.textContent=p.name;pick.appendChild(o);}
     const cur=presetPicked[s]&&presetPicked[s].fx===e.id?presetPicked[s].name:"";
     pick.value=[...pick.options].some(o=>o.value===cur)?cur:"";
-    del.hidden=!pick.value||pick.value==="\u0000default";
+    del.hidden=!pick.value||pick.value[0]==="\u0000";
     del.title=pick.value?`Delete the preset “${pick.value}”`:"";
   };
   pick.onchange=()=>{
     const name=pick.value;
-    const values=name==="\u0000default"?e.params.map(p=>p.default??0):(presetList(e).find(p=>p.name===name)||{}).values;
+    const values=name==="\u0000default"?e.params.map(p=>p.default??0):name==="\u0000start"?fxStart(e):(presetList(e).find(p=>p.name===name)||{}).values;
     if(!values)return;
     presetPicked[s]={fx:e.id,name};
     presetLoad(s,e,values);fill();
   };
   save.onclick=()=>{
     if(!patch||!patch.fx[s])return;
-    const was=presetPicked[s]&&presetPicked[s].fx===e.id&&presetPicked[s].name!=="\u0000default"?presetPicked[s].name:"";
+    const was=presetPicked[s]&&presetPicked[s].fx===e.id&&presetPicked[s].name[0]!=="\u0000"?presetPicked[s].name:"";
     const raw=prompt(`Name this ${e.name} preset:`,was);
     if(raw==null)return;
     const name=raw.replace(/[\u0000-\u001f]/g,"").trim().slice(0,40);
@@ -3794,7 +3829,7 @@ function presetBar(s,e){
     banner(`Saved the ${e.name} preset “${name}”. It loads in any slot running ${e.name}, in this browser.`);
   };
   del.onclick=()=>{
-    const name=pick.value;if(!name||name==="\u0000default")return;
+    const name=pick.value;if(!name||name[0]==="\u0000")return;
     if(!confirm(`Delete the ${e.name} preset “${name}”?`))return;
     const all=presetStore();all[e.name]=presetList(e).filter(p=>p.name!==name);
     if(!all[e.name].length)delete all[e.name];
@@ -3868,7 +3903,11 @@ async function setSlotEffect(s,ne,{keepParams=false}={}){
   pushUndo();
   const f=patch.fx[s];
   f[1]=ne?ne.id:0;
-  if(!keepParams){for(let k=0;k<9;k++)f[k+2]=ne&&ne.params[k]?ne.params[k].default:0;f[0]=ne?1:0;}
+  if(!keepParams){
+    const start=ne&&fxStart(ne)||ne&&ne.params.map(p=>p.default??0)||[];
+    for(let k=0;k<9;k++)f[k+2]=start[k]??0;
+    f[0]=ne?1:0;
+  }
   for(let k=0;k<11;k++) markDirty(s,k);
   render();
   // Effect-TYPE change: write the whole patch to the edit buffer, then
@@ -6330,11 +6369,8 @@ function zdlCoverB64(data){
     return btoa(bin);
   }catch{return null;}
 }
-// Parse a .ZDL's 0x30-byte SonicStomp descriptor table (effect name, knobs, max, default, DSP cost) and RLE cover, matching build/extract_effect_db.py.
-function zdlParseEffect(data){
-  if(!data)return null;
-  const b=data instanceof Uint8Array?data:Uint8Array.from(data);
-  const info=fsInfo(b);if(!info)return null;
+// The effect's table in a .ZDL: 0x30 bytes each for OnOff, the effect itself and its knobs. {at, entries}, or null.
+function zdlTable(b){
   const v=new DataView(b.buffer,b.byteOffset,b.byteLength);
   const sig=[0x4f,0x6e,0x4f,0x66,0x66,0];
   let entries=null,at=-1;
@@ -6351,17 +6387,36 @@ function zdlParseEffect(data){
       }
       if(!valid)break;
       const maxv=v.getUint32(off+0x0c,true),defv=v.getUint32(off+0x10,true),fl=v.getUint32(off+0x2c,true);
-      list.push({name:nm,max:maxv,default:defv,flags:fl});
+      list.push({name:nm,max:maxv,default:defv,flags:fl,off});
       off+=0x30;
       if(fl&4){ok=true;break;}
       if(list.length>12)break;
     }
     if(ok&&list.length>=2&&list[1].max===0xffffffff&&list[1].name){entries=list;at=i;break;}
   }
-  if(!entries)return null;
+  return entries&&{at,entries,knobs:entries.slice(2).filter(e=>e.name&&e.max!==0xffffffff)};
+}
+/* A copy of the file whose effect starts with these knob positions: the pedal takes them from this table when the
+   effect is put into a slot. The knobs must be the ones the values are for (their number and ranges); every other
+   byte stays. */
+function zdlWithStart(data,params,values){
+  const out=Uint8Array.from(data), t=zdlTable(out), v=new DataView(out.buffer);
+  if(!t||t.knobs.length!==params.length||t.knobs.some((k,i)=>k.max!==params[i].max))throw new Error("Its file has other knobs.");
+  t.knobs.forEach((k,i)=>{
+    if(!Number.isInteger(values[i])||values[i]<0||values[i]>k.max)throw new Error("A value is out of range.");
+    v.setUint32(k.off+0x10,values[i],true);
+  });
+  return Array.from(out);
+}
+// Parse a .ZDL's 0x30-byte SonicStomp descriptor table (effect name, knobs, max, default, DSP cost) and RLE cover, matching build/extract_effect_db.py.
+function zdlParseEffect(data){
+  if(!data)return null;
+  const b=data instanceof Uint8Array?data:Uint8Array.from(data);
+  const info=fsInfo(b);if(!info)return null;
+  const table=zdlTable(b);if(!table)return null;
+  const {at,entries}=table, v=new DataView(b.buffer,b.byteOffset,b.byteLength);
   const rawCost=v.getFloat32(at+0x30+0x28,true);
-  const params=[];
-  for(const e of entries.slice(2))if(e.name&&e.max!==0xffffffff)params.push({name:e.name,max:e.max,default:e.default});
+  const params=table.knobs.map(e=>({name:e.name,max:e.max,default:e.default}));
   return {
     name:entries[1].name,
     fxid:info.fxid,
@@ -6869,7 +6924,7 @@ async function fsInstall_(name,data,{stock=false,customFile=false,confirmed=fals
     if(!existing.info||existing.info.gid!==info.gid||existing.info.fxid!==info.fxid)throw new Error("The pedal's "+existing.name+" is a different effect; not replacing it.");
     fsProg("Reading the pedal's "+existing.name,existing.size);
     const current=await fsRead(existing.name,256,fsProgAdd);
-    if(current.length===data.length&&current.every((b,i)=>b===data[i])){fsSay(existing.name+" is already this exact build.");return true;}
+    if(current.length===data.length&&current.every((b,i)=>b===data[i])){fsStartNote(info,data);fsSay(existing.name+" is already this exact build.");return true;}
     fsRoomCheck(existing.name,data.length,existing.size);
     if(!confirmed&&!confirm("Replace "+existing.name+" "+existing.info.version+" with "+info.version+" ("+data.length+" bytes)? Don't touch the pedal or the cable."+note))return false;
     fsOffer(current,"pedal-"+existing.name);
@@ -6900,8 +6955,16 @@ async function fsInstall_(name,data,{stock=false,customFile=false,confirmed=fals
     fsSay(file+" installed and read back identical. Power-cycle the pedal, then find it in its category.");
     if(!rescan)fsFiles.files.push({name:file,size:data.length,info});
   }
+  fsStartNote(info,data);
   if(rescan)await fsScan();
   return true;
+}
+// Remembers how a file just written starts, to say in the start's window whether the pedal has it too.
+function fsStartNote(info,data){
+  const fx=DB.custom.find(d=>d.id>>>0===fsPatchId(info)), t=fx&&zdlTable(Uint8Array.from(data));
+  if(!t||!fsStartFile(fx))return;
+  const now=t.knobs.map(k=>k.default), own=now.some((v,k)=>v!==((fx.stepsNow||fx.params)[k]||{}).default);
+  if(own||fxStarts()[fx.id>>>0])fxStartStore(fx.id,s=>{if(own)s.pedal=now;else delete s.pedal;});
 }
 // zoom: one of Zoom's own effects (fsZoomOf), from the separate list; it must
 // also be in the pedal's effect list, so files the pedal keeps for itself stay.
@@ -7011,20 +7074,33 @@ async function fsPicStart(file){
   return {cover:await fsCover("nam"),name:e.name,pic,own:fsPicLit(file,pic.area)};
 }
 // Write an effect the pedal already has again, with its picture as it is now. True once the pedal holds it.
-async function fsPicWrite_(file){
+async function fsPicWrite_(file,what=fsPics()[file.toUpperCase()]?"with your picture":"with its original picture"){
   const e=fsIndexed(file);
   if(!fsFiles)await fsScan_();
   const p=fsFiles.files.find(f=>f.name.toUpperCase()===file.toUpperCase());
   if(!p||!p.info||p.info.gid!==e.gid||p.info.fxid!==e.fxid)throw new Error("The pedal doesn't hold "+e.name+".");
-  if(!confirm("Write "+e.name+" to the pedal with "+(fsPics()[file.toUpperCase()]?"your picture":"its original picture")+"?"
+  if(!confirm("Write "+e.name+" to the pedal "+what+"?"
      +(p.info.version!==e.version?" This also changes it from version "+p.info.version+" to "+e.version+".":"")
      +"\n\nIt is read back to check. Don't touch the pedal or the cable until it's done, then power-cycle the pedal."))return false;
   return fsInstall(e.file,await fsFetchIndexed(e),{confirmed:true});
 }
 const fsPicWrite=file=>fsJobRun(null,()=>fsPicWrite_(file));
-// An effect from dist/ as it is written to the pedal: with the picture of one's own, if there is one.
+// The effect in dist/ behind one in the list here, or null: only these files are changed to start otherwise.
+const fsStartFile=e=>(fsIndex||[]).find(i=>fsPatchId(i)===e.id>>>0)||null;
+// The same for how it starts.
+async function fsStartWrite_(e){
+  await fsLoadIndex();
+  const i=fsStartFile(e);
+  if(!i)throw new Error(e.name+" is not one of this project's effects; its file is not changed.");
+  return fsPicWrite_(i.file,fxStart(e)?"so that it starts with your knobs":"so that it starts with its factory settings");
+}
+function fsStartWrite(e){return fsJobRun(null,()=>fsStartWrite_(e));}
+// An effect from dist/ as it is written to the pedal: with the start and the picture of one's own, if there are any.
 async function fsFetchIndexed(e){
-  const data=await fsFetchDist(e);
+  let data=await fsFetchDist(e);
+  const fx=DB.custom.find(d=>d.id>>>0===fsPatchId(e)), params=fx&&(fx.stepsNow||fx.params), start=fx&&fxStart(fx,params);
+  if(start)try{data=zdlWithStart(data,params,start);}
+  catch(err){banner("Your start for "+e.name+" was left out: "+err.message+" The effect starts as in the factory.");}
   if(!fsPics()[e.file.toUpperCase()])return data;
   try{
     const lit=fsPicLit(e.file,CoverArt.effectPicture(data).area);

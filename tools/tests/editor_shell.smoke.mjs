@@ -921,6 +921,86 @@ export default async function smoke() {
         updateActionState();
       }
 
+      // How an effect starts (ownstart.js): the knobs now, in the editor and, for our own, in the file on the pedal
+      {
+        const kept = [
+            patch.fx.map(f => [...f]),
+            midiOut,
+            fsInstalled,
+            window.fsStartWrite,
+            localStorage.getItem("pe-fx-start-v1")
+          ],
+          spool = Object.values(BYID).find(x => x.name === "Spool" && !x.legacy),
+          hall = Object.values(BYID).find(x => x.name === "Hall"),
+          dlg = q("#ownStartDialog"),
+          pedalText = () => q("#ownStartPedal").textContent,
+          open = async (e, values) => {
+            patch.fx[0] = [1, e.id, ...Array.from({ length: 9 }, (_, i) => values?.[i] ?? e.params[i]?.default ?? 0)];
+            q('.chain-node[data-slot="0"]').click();
+            render();
+            await wait(120);
+            qa("#slots .slot")[0].querySelector(".own-start-btn").click();
+          };
+        localStorage.removeItem("pe-fx-start-v1");
+        await fsLoadIndex();
+        await open(spool, [272, 4, 45]);
+        const rows = [...dlg.querySelectorAll("tbody tr")];
+        check("the window shows how it starts and how it is now", dlg.open && rows.length === 9, rows.length);
+        check(
+          "and marks what differs, in the pedal's own words",
+          rows.filter(x => x.className === "differs").length === 2 && /Time.*SYNC.*225 ms/.test(rows[0].textContent),
+          rows[0].textContent
+        );
+        q("#ownStartGo").click();
+        check(
+          "one press keeps it",
+          window.fxStart(spool)[0] === 272 && q("#ownStartGo").disabled && !q("#ownStartBack").hidden
+        );
+        check(
+          "without a pedal it says when the file gets it",
+          /when you install or update/.test(pedalText()),
+          pedalText()
+        );
+        check(
+          "the presets have it",
+          [...qa("#slots .slot")[0].querySelectorAll(".preset-bar option")].some(o => o.textContent === "My start")
+        );
+        dlg.close();
+        // On a pedal that has the effect it can be written there
+        midiOut = { state: "connected", send() {} };
+        fsInstalled = new Set([spool.id >>> 0, hall.id >>> 0]);
+        const wrote = [];
+        window.fsStartWrite = async e => (wrote.push(e.name), true);
+        await open(spool, [272, 4, 45]);
+        check(
+          "the pedal still starts as in the factory",
+          /still starts with the factory/.test(pedalText()),
+          pedalText()
+        );
+        q("#ownStartWrite").click();
+        for (let i = 0; i < 40 && !wrote.length; i++) await wait(50);
+        check("and is written on request", !dlg.open && wrote.join() === "Spool", wrote.join());
+        await wait(200);
+        await open(hall, [1]);
+        check(
+          "Zoom's own files are left alone",
+          q("#ownStartWrite").hidden && /as its maker set it/.test(pedalText()),
+          pedalText()
+        );
+        dlg.close();
+        await open(spool, [272, 4, 45]);
+        q("#ownStartBack").click();
+        check("back to the factory's", window.fxStart(spool) === null && q("#ownStartBack").hidden);
+        dlg.close();
+        [, midiOut, fsInstalled, window.fsStartWrite] = kept;
+        if (kept[4] === null) localStorage.removeItem("pe-fx-start-v1");
+        else localStorage.setItem("pe-fx-start-v1", kept[4]);
+        patch.fx.splice(0, 6, ...kept[0]);
+        render();
+        updateActionState();
+        await wait(100);
+      }
+
       // Restore a backup (restore.js): only what differs is listed, only what is ticked is written
       {
         const kept = [library.slice(), libraryRaw.slice(), window.restorePatches],

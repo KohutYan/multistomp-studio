@@ -34,6 +34,7 @@ const CORE = [
   "./editor/saveas.js",
   "./editor/restore.js",
   "./editor/keep.js",
+  "./editor/ownstart.js",
   "./editor/level.js",
   "./editor/stage.js",
   "./editor/start.js",
