@@ -155,7 +155,7 @@ Airwindows' lush Galactic reverb, its wet path boosted for pedal levels.
 
 A multi-mode reverb after the DBA Rooms: Room, Digit, Peak, Gate, Wave and Gong, with Freq and Depth reused per mode.
 
-<sub>Mode, Time, Freq, Depth, Mix</sub>
+<sub>Mode, Time, Freq, Depth, Mix, Thresh</sub>
 
 </td>
 </tr>

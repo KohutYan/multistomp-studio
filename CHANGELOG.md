@@ -28,6 +28,11 @@ dated. Effects in [dist/](dist/) carry their own version in the file
   has the older Rooms, the editor shows its Mode as before.
   Room, Peak, Wave and Gong at rest are bit for bit the same (compared on the pedal's own
   machine code in an emulator). The effect takes about a tenth more of the processor.
+- **Rooms 2.11: a threshold for Gate.** Gate compared the playing only with its own recent
+  peak, so after a rest anything opened it, even a brushed string. The new sixth knob,
+  Thresh, sets how hard you must play: about 4 dB for every 10, from any touch at 0 to a hard
+  hit at 100. It starts at 40; a patch saved before has 0 there and plays as it did. Depth
+  still sets when the reverb is cut. The other modes don't use it.
 - **Eleven more effects freed of what was wrong in Rooms.** Every knob with modes was switched
   and measured, on the effects' own code:
   - **One click of the pedal's knob is one choice** in Spool, Hydra and Spiral (Div), Rewire

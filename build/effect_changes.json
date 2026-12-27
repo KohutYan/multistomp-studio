@@ -257,6 +257,10 @@
     "version": "2.10",
     "text": "Gate and Digit work at any loudness: they no longer crackle or go silent on a quiet signal. Modes change smoothly.",
     "knob": "Mode has six steps now, one for each mode. The pedal opens a patch saved before in Room: choose its mode again and save it."
+   },
+   {
+    "version": "2.11",
+    "text": "A sixth knob, Thresh, sets how hard you must play before Gate opens. In patches saved before it is 0: as sensitive as it was."
    }
   ],
   "Scope": [

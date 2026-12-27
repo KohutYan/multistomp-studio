@@ -703,7 +703,7 @@ export default async function smoke() {
         await wait(50);
         check("choosing another says what that one is", /cut off as your note fades/.test(words()), words());
         point(row("Depth").querySelector(".kslider"), "pointerover");
-        check("and its knobs have their own words there", /^Threshold/.test(words()), words());
+        check("and its knobs have their own words there", /^Cut point/.test(words()), words());
         patch.fx.splice(0, kept.length, ...kept);
         render();
         await wait(100);

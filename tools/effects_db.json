@@ -5450,6 +5450,11 @@
      "name": "Mix",
      "max": 100,
      "default": 50
+    },
+    {
+     "name": "Thresh",
+     "max": 100,
+     "default": 40
     }
    ],
    "cost": 20.0,

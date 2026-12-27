@@ -6,7 +6,7 @@
   "gid_comment": "0x08 = Delay category -> SONAME prefix ZDL_DLY_. Grouped under DLY with the rest of the pack.",
   "fxid": 472,
   "fxid_comment": "0x01D8. Gain-structure fix (was inaudibly quiet). Bumped from 471 so the pedal loads the fixed binary fresh.",
-  "fxid_version": "2.10",
+  "fxid_version": "2.11",
   "flags_byte": 1,
   "params": [
     {
@@ -38,6 +38,12 @@
       "max": 100,
       "default": 50,
       "comment": "params[9]. Dry/wet. Default 40 so it's audible on load (custom effects read params as 0 until a knob is touched, so this default is the on-load value). Push it up; high mix + high Time/Depth lets PEAK/GONG self-oscillate."
+    },
+    {
+      "name": "Thresh",
+      "max": 100,
+      "default": 40,
+      "comment": "params[10]. GATE only: how loud a note must be to open it, -56 to -14 dBFS. 0 is off (before 2.11 there was no such knob, and its place in a saved patch holds 0)."
     }
   ],
   "audio_nop": false,

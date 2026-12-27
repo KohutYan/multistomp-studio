@@ -11,6 +11,7 @@ PEDAL_NAMES={
  'Howl':{'Annihil':'Anhil'},
  'Mangle':{'Feedbk':'Feed','Tremolo':'Trem'},
  'Oxide':{'Flutter':'Flutr','FlutSpd':'FlSpd','HeadBmp':'HBump','Output':'Out'},
+ 'Rooms':{'Thresh':'Thrsh'},
  'Shatter':{'Chance':'Chnce'},
  'Spiral':{'Feedbk':'Feed'},
  'Spool':{'Flutter':'Flutr','Spring':'Sprng'},
