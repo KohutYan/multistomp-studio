@@ -1698,7 +1698,8 @@
         "Time": "How long the reverb rings. Gate cuts it off when the playing fades; in Gong, Depth stretches it.",
         "Freq": ["Frequency", "Turned up: Room darker, Digit rougher, Gate shorter, Peak and Gong higher in pitch, Wave wobbles faster."],
         "Depth": "Turned up: Room bigger, Digit coarser, Peak and Gong ring louder, Gate cuts sooner, Wave wobbles more.",
-        "Mix": "Balance of guitar and reverb: 0 is only your guitar, 100 only the reverb."
+        "Mix": "Balance of guitar and reverb: 0 is only your guitar, 100 only the reverb.",
+        "Thresh": ["Threshold", "For Gate only: how hard you must play before the reverb opens. 0 lets every touch in."]
       },
       "modes": {
         "Mode": {
@@ -1720,7 +1721,8 @@
           "Gate": {
             "is": "A full reverb that is cut off as your note fades, instead of dying away by itself.",
             "Freq": ["Cut", "How fast it is cut: low lets it ring for about half a second more, high snaps it shut."],
-            "Depth": ["Threshold", "When it is cut: low waits until the note has almost faded, high cuts soon after the pick."]
+            "Depth": ["Cut point", "When it is cut: low waits until the note has almost faded, high cuts soon after the pick."],
+            "Thresh": ["Threshold", "How hard you must play before the reverb opens. 0 lets every touch in, 100 only a hard hit."]
           },
           "Wave": {
             "is": "The reverb drifts in and out of tune like a worn tape, while your guitar stays steady.",

@@ -103,6 +103,24 @@ test('Rooms sounds the same in Gate and Digit however softly one plays', () => {
   assert.ok(loud(rooms([4, 90, 60, 45, 100], stops, 2), 70560) > 1e-3);
 });
 
+test('Thresh sets how hard one must play to open Gate, and 0 leaves it as it was', () => {
+  const pluck = g => i => (i < 8820 ? 0 : g * Math.sin((2 * Math.PI * 196 * i) / 44100) * Math.exp(-(i - 8820) / 12000));
+  // The quietest note, in dB, that is heard at all in Gate
+  const opens = thresh => {
+    for (let db = -72; db < 0; db += 3) {
+      const play = mode => loud(rooms([mode, 55, 45, 45, 100, thresh], pluck(10 ** (db / 20)), 0.7), 17000, 25000);
+      if (play(3) > 0.3 * play(4)) return db;
+    }
+    return 0;
+  };
+  const at = [0, 20, 40, 60, 80, 100].map(opens);
+  assert.ok(at[0] < -60, 'off: any touch');
+  assert.ok(at[2] > -45 && at[2] < -30, 'where it starts: ' + at[2]);
+  for (let i = 1; i < at.length; i++) assert.ok(at[i] >= at[i - 1] + 4, at.join());
+  // Nothing else listens to it
+  for (const mode of [0, 1, 2, 4, 5]) assert.deepEqual(rooms([mode, 55, 45, 45, 100, 0], tone, 0.3), rooms([mode, 55, 45, 45, 100, 100], tone, 0.3));
+});
+
 test('Rooms takes a Mode saved over 0-100 for the mode it was', () => {
   for (const [old, step] of [[8, 0], [25, 1], [42, 2], [58, 3], [75, 4], [92, 5]])
     assert.deepEqual(rooms([old, 55, 45, 45, 100], tone, 0.3), rooms([step, 55, 45, 45, 100], tone, 0.3));

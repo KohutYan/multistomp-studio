@@ -1580,7 +1580,7 @@ test("Rooms: what it is and what its knobs do follow the mode", () => {
     assert.equal(core.knobHelp(help, rooms, time, false, values).text, core.knobHelp(help, rooms, time, false).text);
     return core.knobHelp(help, rooms, depth, false, values).name;
   });
-  assert.deepEqual(names, ["Room size", "Crunch", "Resonance", "Threshold", "Wobble", "Ring"]);
+  assert.deepEqual(names, ["Room size", "Crunch", "Resonance", "Cut point", "Wobble", "Ring"]);
   assert.equal(core.modeHelp(help, rooms, [58]).label, "Gate", "a patch from before the six steps");
   assert.match(core.knobHelp(help, rooms, depth, false).text, /Room bigger/, "no values: all the modes at once");
   assert.equal(core.modeHelp(help, { name: "Spool", params: [] }, [0]), null);

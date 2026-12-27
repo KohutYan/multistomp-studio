@@ -5,7 +5,7 @@
  * allpass diffusers) feeds six selectable "room" characters. TIME is the global
  * decay; FREQ and DEPTH are reinterpreted per mode; MIX blends dry/wet.
  *
- * 5 knobs:
+ * 6 knobs:
  *   Mode  (params[5]) - 0 ROOM · 1 DIGIT · 2 PEAK · 3 GATE · 4 WAVE · 5 GONG
  *   Time  (params[6]) - reverb decay (all modes)
  *   Freq  (params[7]) - per-mode: damping / crush-rate / filter freq /
@@ -13,6 +13,7 @@
  *   Depth (params[8]) - per-mode: size / bit-depth / resonance / threshold /
  *                       mod-depth / regen
  *   Mix   (params[9]) - dry/wet
+ *   Thresh (params[10]) - GATE only: how loud the playing must be to open it
  *
  * SAFE-DSP (docs/SAFE-DSP-RULES.md):
  *   - NO `switch` and no dense int if/else: the mode is selected BRANCHLESSLY
@@ -148,7 +149,7 @@ static inline float rm_rcp(float x)
 #endif
 }
 
-/* e^(8x) for |x| <= 0.45: the series, then three squarings */
+/* e^(8x) for |x| <= 0.6: the series, then three squarings */
 static inline float rm_exp8(float x)
 {
     float e = 1.0f + x * (1.0f + x * (0.5f + x * (0.16666667f + x * 0.041666667f)));
@@ -217,6 +218,7 @@ void ROOMS_AUDIO_FUNC(unsigned int *ctx)
     float freq  = zoom_param_norm01(params[ROOMS_FREQ_SLOT],  ROOMS_FREQ_DEFAULT_NORM);
     float depth = zoom_param_norm01(params[ROOMS_DEPTH_SLOT], ROOMS_DEPTH_DEFAULT_NORM);
     float mix   = zoom_param_norm01(params[ROOMS_MIX_SLOT],   ROOMS_MIX_DEFAULT_NORM);
+    float thresh = zoom_param_norm01(params[ROOMS_THRESH_SLOT], ROOMS_THRESH_DEFAULT_NORM);
 
     /* MODE: the knob's six steps, stored as step / 100. Above them a value from before
      * 2.10, when the six were spread over 0-100. */
@@ -336,8 +338,15 @@ void ROOMS_AUDIO_FUNC(unsigned int *ctx)
     float keyPeak = st->keyPeak * 0.99994f;            /* falls 3 dB a second */
     if (st->keyEnv > keyPeak) keyPeak = st->keyEnv;
     st->keyPeak = keyPeak;
-    if (keyPeak < 0.004f) keyPeak = 0.004f;            /* the noise of a pickup opens nothing */
+    if (keyPeak < 0.004f) keyPeak = 0.004f;
     float gateThr = 0.0158f * rm_exp8(0.4319f * depth) * keyPeak;
+    /* DEPTH alone lets anything in after a rest, when there is no recent peak to compare
+     * with: a brushed string opened it. THRESH is a level of its own, -56 to -14 dBFS for
+     * the note's peak; once open, the gate stays until 6 dB below it. 0 is off, and is what
+     * a patch saved before this knob holds. */
+    float opens = 0.0f;
+    if (thresh > 0.004f) opens = 0.0016f * rm_exp8(0.6045f * thresh);
+    float stays = opens * 0.5f;
     float shortN = 1.0f - freq;
     uint32_t holdN = 880u + (uint32_t)(int)(shortN * shortN * 22000.0f);   /* 20 .. 520 ms */
     float gateRel = 0.0045f - 0.0043f * shortN;        /* shuts in 5 .. 110 ms */
@@ -438,7 +447,7 @@ void ROOMS_AUDIO_FUNC(unsigned int *ctx)
         env *= 0.99924f;                               /* 30 ms */
         if (key > env) env = key;
         if (hold > 0u) hold--;
-        if (env > gateThr) hold = holdN;
+        if (env > gateThr && env > (hold > 0u ? stays : opens)) hold = holdN;
         gate += (hold > 0u) ? (1.0f - gate) * 0.02f : -gate * gateRel;
         if (gate < 1.0e-5f) gate = 0.0f;
         float wGate = wet * gate;
