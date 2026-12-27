@@ -4,7 +4,7 @@
    "is this there" in plain terms. Nothing is cached: every read is the engine's value at that moment. */
 (function (root) {
   "use strict";
-  /* global fxStart, fxStarts, fxStartSave, fsStartFile, fsStartWrite, restoresSame, restorePatches, unsavedNote, fsArtStart, fsUseArt, fsPics, fsPicStart, fsPicSave, fsPicWrite, LINK, connectPedal, unsavedEdits, materialize, likelyProg, midiIn, send, reread, bufferDiffersFromStored, blockRoom, insertBlocks, setSlotBlocks, MOD, modSync, patch, BYID, DB, LLIB, MST, PEDAL_ID, READ_ONLY, curProg, library, libraryRaw, midiOut, fsInstalled, fsExternalFx, fsIndex, fsStockOwn, fsStockTake, fsGivenFile, fsLoadIndex, fsInstallMany, fsInstall, fsFiles, fsRoom, fsBlocks, fsZoomOf, fsOurs, fsPatchId, fsRemove, fsRemoveMany, fsUpdatable, fsNews, fsInstallIndexed, loadStoredPatch, storePatchAs, abSide, abSwitch, soloKept, soloSlot, soloReal, mstReadSoon, levelRam, levelRead, levelLive, levelStore, levelReach, mayLeavePatch, libSwap, libRename, libDelete, llFolder, llSave, llWriteToSlot, llSaveFromPedal, llLoadToEditor, renderLocalLib, mstVal, mstZones, bankSize, banner, bytesFromB64, decodePatch, encodePatch, rawPatch, rawFromPedal, patchToUrlHash, dspBudget, editingBlocked, formatKnobVal, KNOB_NOTES, compatChecks, ms60bWide, fwLabel, midiAction, mstMax, mstMove, mstOn, mstPan, mstSet, mstStereo, openFxPicker, render, setActiveSlot, setSlotBlock, setSlotEffect, slotBlock, slotSwap */
+  /* global fxStart, fxStarts, fxStartSave, fsStartFile, fsStartWrite, restoresSame, restorePatches, unsavedNote, fsArtStart, fsUseArt, fsPics, fsPicStart, fsPicSave, fsPicWrite, LINK, connectPedal, unsavedEdits, materialize, likelyProg, midiIn, send, reread, bufferDiffersFromStored, blockRoom, insertBlocks, setSlotBlocks, MOD, modSync, patch, BYID, DB, LLIB, MST, PEDAL_ID, READ_ONLY, curProg, library, libraryRaw, midiOut, fsInstalled, fsExternalFx, fsIndex, fsStockOwn, fsStockTake, fsGivenFile, fsLoadIndex, fsInstallMany, fsInstall, fsFiles, fsRoom, fsBlocks, fsZoomOf, fsOurs, fsPatchId, fsRemove, fsRemoveMany, fsUpdatable, fsNews, fsInstallIndexed, loadStoredPatch, storePatchAs, abSide, abSwitch, soloKept, soloSlot, soloReal, mstReadSoon, levelRam, levelRead, levelLive, levelStore, levelReach, mayLeavePatch, libSwap, libRename, libDelete, llFolder, llSave, llWriteToSlot, llSaveFromPedal, llLoadToEditor, renderLocalLib, mstVal, mstZones, bankSize, banner, bytesFromB64, decodePatch, encodePatch, rawPatch, rawFromPedal, patchToUrlHash, dspBudget, editingBlocked, formatKnobVal, KNOB_NOTES, compatChecks, ms60bWide, fwLabel, midiAction, mstMax, mstMove, mstOn, mstPan, mstSet, mstStereo, openFxPicker, render, setActiveSlot, setSlotBlock, setSlotEffect, doUndo, slotBlock, stepRaw, takeSlot, slotSwap, tempoToPedal */
   const read = get => {
     try {
       return get();
@@ -273,6 +273,15 @@
     get setSlotEffect() {
       return read(() => setSlotEffect);
     },
+    get undoEdit() {
+      return read(() => doUndo);
+    },
+    get stepRaw() {
+      return read(() => stepRaw);
+    },
+    get takeSlot() {
+      return read(() => takeSlot);
+    },
     get slotBlock() {
       return read(() => slotBlock);
     },
@@ -354,6 +363,9 @@
     },
     get fsInstallIndexed() {
       return read(() => fsInstallIndexed);
+    },
+    get tempoToPedal() {
+      return read(() => tempoToPedal);
     },
     // What the engine puts on window for the shell
     get loadDemoPatch() {

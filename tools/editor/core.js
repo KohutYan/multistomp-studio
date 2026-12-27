@@ -386,7 +386,8 @@
 
   // Two patches, slot by slot. `effectOf(id)` returns the effect ({name, params}) or null for an id the
   // editor does not know; `formatKnobVal` is the engine's formatter. Each row is same / empty / changed /
-  // added / removed / replaced; a changed row lists what differs, with both positions as 0..1 for drawing.
+  // added / removed / replaced; a changed row lists what differs, with both positions as 0..1 for drawing and
+  // `k`, the knob it is (-1: the switch).
   function diffPatches(a, b, { effectOf = () => null, formatKnobVal = null } = {}) {
     const nameOf = id => {
       if (!id) return "Empty";
@@ -410,7 +411,7 @@
       else if (ea !== eb) row.kind = !ea ? "added" : !eb ? "removed" : "replaced";
       else {
         if (!!fa[0] !== !!fb[0])
-          row.changes.push({ name: "On / Off", a: fa[0] ? "On" : "Off", b: fb[0] ? "On" : "Off" });
+          row.changes.push({ k: -1, name: "On / Off", a: fa[0] ? "On" : "Off", b: fb[0] ? "On" : "Off" });
         const e = effectOf(ea);
         (e ? e.params : RAW_PARAMS).forEach((pd, k) => {
           const va = fa[k + 2] | 0,
@@ -421,6 +422,7 @@
             tb = valueText(pd, vb, formatKnobVal);
           // Two stored numbers may read the same (a list's last word stands for all beyond it): show them then
           row.changes.push({
+            k,
             name: pd.name,
             a: ta === tb ? `${ta} (${va})` : ta,
             b: ta === tb ? `${tb} (${vb})` : tb,

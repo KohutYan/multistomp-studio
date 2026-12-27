@@ -1625,6 +1625,7 @@ export default async function smoke() {
     // Patch diff
     const base = Uint8Array.from(encodePatch(patch, null));
     patch.fx[0][2] = patch.fx[0][2] > 0 ? patch.fx[0][2] - 1 : 1;
+    render();
     q("#diffBtn").click();
     await wait(120);
     check("compare opens", q("#diffDialog").open);
@@ -1638,6 +1639,45 @@ export default async function smoke() {
     q("#diffSwap").click();
     await wait(60);
     check("swap keeps the same difference", q("#diffSum").textContent === "1 slot differs · 1 knob");
+    // Take: the difference goes into the patch being edited, whichever side that is on
+    const mine = patch.fx[0][2],
+      theirs = decodePatch(Array.from(base)).fx[0][2],
+      take = () => q("#diffBody .diff-take");
+    check(
+      "one difference has one Take",
+      qa(".diff-take").length === 1 && /before\.syx/.test(q("#diffNote").textContent),
+      q("#diffNote").textContent
+    );
+    take().click();
+    await wait(150);
+    check("Take sets the knob to the other patch's value", patch.fx[0][2] === theirs, patch.fx[0][2]);
+    check("and nothing differs any more", /^Identical/.test(q("#diffSum").textContent) && !take());
+    check("Undo has the focus then", document.activeElement === q("#diffUndo"));
+    q("#diffUndo").click();
+    await wait(250);
+    check("Undo in the window takes it back", patch.fx[0][2] === mine && !!take() && q("#diffUndo").hidden);
+    const slot3 = patch.fx[2].slice();
+    patch.fx[2] = Array(11).fill(0);
+    render();
+    await wait(60);
+    check(
+      "the window follows a change made meanwhile",
+      q("#diffSum").textContent === "2 slots differ · 1 knob",
+      q("#diffSum").textContent
+    );
+    const whole = qa(".diff-take").find(b => b.textContent === "Take slot");
+    // Two quick clicks: the second waits for the first
+    whole.click();
+    take().click();
+    await wait(400);
+    check(
+      "Take slot brings the effect with its knobs, and a quick second Take is not lost",
+      JSON.stringify(patch.fx[2]) === JSON.stringify(slot3) && patch.fx[0][2] === theirs,
+      JSON.stringify(patch.fx[2])
+    );
+    q("#diffA").value = q("#diffB").value = "cur";
+    q("#diffA").onchange();
+    check("the same patch on both sides offers nothing to take", !take());
     q("#diffDialogClose").click();
     await wait(40);
     check("compare closes", !q("#diffDialog").open);
@@ -1790,6 +1830,19 @@ async function stageChecks({ check, wait, q, qa }) {
     );
     await wait(400);
     q(".stage-leave").click();
+
+    // The tempo outside Stage mode: typed in the status bar, or taken over in Compare
+    q("#bpmInput").value = "133";
+    q("#bpmInput").dispatchEvent(new Event("change"));
+    check("a tempo typed in reaches the pedal", await until(() => decodePatch(buffer).tempo === 133));
+    await until(() => !window.EditorEngine.editingBlocked()); // the write is still being finished
+    q("#diffBtn").click();
+    const tempoTake = qa("#diffBody .diff-take").find(b => /tempo/.test(b.title));
+    check("Compare offers the stored tempo", !!tempoTake && /92/.test(tempoTake.title), tempoTake?.title);
+    tempoTake?.click();
+    check("Take on the tempo reaches the pedal", await until(() => decodePatch(buffer).tempo === 92));
+    await until(() => q("#diffNote").textContent.startsWith("Taken"));
+    q("#diffDialogClose").click();
 
     // Edits made before: no question in the way, but the screen says they are at stake
     patch.fx[0][2] = patch.fx[0][2] ? 0 : 9;

@@ -394,9 +394,12 @@
     bpmTap.type = "button";
     bpmTap.textContent = "TAP";
     bpmInput.onchange = () => {
-      if (E.setPatchTempo) E.setPatchTempo(+bpmInput.value);
+      if (!E.setPatchTempo) return;
+      E.setPatchTempo(+bpmInput.value);
+      E.tempoToPedal();
     };
-    let tapTimes = [];
+    let tapTimes = [],
+      tapSent = 0;
     bpmTap.onclick = () => {
       const now = performance.now();
       tapTimes = tapTimes.filter(t => now - t < 2200);
@@ -406,6 +409,9 @@
         const bpm = Math.max(40, Math.min(250, Math.round(60000 / avg)));
         bpmInput.value = String(bpm);
         if (E.setPatchTempo) E.setPatchTempo(bpm);
+        // MIDISTOMP keeps time from the taps themselves; Zoom's firmware gets the patch once the tapping stops
+        clearTimeout(tapSent);
+        if (!(E.mstOn && E.mstOn())) tapSent = setTimeout(() => E.tempoToPedal(), 700);
       }
       if ($("tapTempo") && !$("tapTempo").hidden) $("tapTempo").click();
     };

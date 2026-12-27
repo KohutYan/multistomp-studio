@@ -182,10 +182,10 @@ test("every kind of slot change is told apart", () => {
     ["changed", "changed", "replaced", "removed", "added", "empty"]
   );
   assert.deepEqual(d.rows[0].changes, [
-    { name: "Depth", a: "80", b: "20", pa: 0.8, pb: 0.2 },
-    { name: "Mode", a: "Mono", b: "Wide", pa: 0, pb: 1 }
+    { k: 0, name: "Depth", a: "80", b: "20", pa: 0.8, pb: 0.2 },
+    { k: 2, name: "Mode", a: "Mono", b: "Wide", pa: 0, pb: 1 }
   ]);
-  assert.deepEqual(d.rows[1].changes, [{ name: "On / Off", a: "On", b: "Off" }]);
+  assert.deepEqual(d.rows[1].changes, [{ k: -1, name: "On / Off", a: "On", b: "Off" }]);
   assert.deepEqual([d.rows[2].a, d.rows[2].b], ["Cho", "Dly"]);
   assert.deepEqual([d.rows[3].a, d.rows[3].b], ["Dly", "Empty"]);
   assert.deepEqual(d.meta, [

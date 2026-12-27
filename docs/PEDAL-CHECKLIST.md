@@ -101,3 +101,4 @@ NAM and cab pictures can be checked the same way the next time you install a cap
 - [ ] **WRITES** **Start…** on one of this project's effects, **Write to the pedal**, power-cycle: added on the pedal itself, the effect starts with those knobs; a patch saved before is as it was
 - [ ] **WRITES** Patches, ⋯, **Restore a backup…**: change a knob in one patch and save it, then restore only that one from a backup made before. It is as it was, the others stay
 - [ ] **WRITES** **Save as…** over a patch that is not empty: it is replaced, the others stay
+- [ ] **Compare** after turning a knob in slot 2 and one in slot 5: **Take** on each brings the stored sound back, slot 5 within a second. **Take slot** from another patch plays at once, **Undo** in the window gives the old effect back

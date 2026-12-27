@@ -4139,10 +4139,10 @@ input[type="file"]::file-selector-button:hover {
   gap: var(--sp-2);
   padding: var(--sp-1) var(--sp-3) var(--sp-1) 82px;
   border-top: 1px solid color-mix(in srgb, var(--line) 55%, transparent);
-  font-family: var(--mono);
   font-size: var(--fs-small);
 }
 .diff-knob > span {
+  font-family: var(--mono);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -4207,6 +4207,38 @@ input[type="file"]::file-selector-button:hover {
 .diff-bar.none::before {
   display: none;
 }
+/* Take: a column of its own, there only while the patch being edited is on one side */
+.diff-body.taking .diff-row {
+  grid-template-columns: 64px minmax(0, 1fr) 18px minmax(0, 1fr) 82px 78px;
+}
+.diff-body.taking .diff-knob {
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.8fr) minmax(70px, 1.5fr) minmax(0, 0.8fr) 78px;
+}
+.diff-take {
+  justify-self: end;
+  min-height: 26px;
+  padding: 0 var(--sp-2);
+  font-size: var(--fs-small);
+  white-space: nowrap;
+}
+.diff-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  min-height: var(--ctl);
+  margin-top: var(--sp-3);
+}
+.diff-foot p {
+  margin: 0;
+  font-size: var(--fs-small);
+  color: var(--text-secondary);
+}
+.diff-foot button {
+  flex: none;
+  min-height: var(--ctl);
+  padding: 0 var(--sp-4);
+}
 #editStatus {
   cursor: pointer;
 }
@@ -4215,7 +4247,7 @@ input[type="file"]::file-selector-button:hover {
 }
 @media (max-width: 640px) {
   .diff-row {
-    grid-template-columns: 44px minmax(0, 1fr) 14px minmax(0, 1fr);
+    grid-template-columns: 56px minmax(0, 1fr) 14px minmax(0, 1fr);
     row-gap: 2px;
   }
   .diff-tag {
@@ -4228,6 +4260,24 @@ input[type="file"]::file-selector-button:hover {
   }
   .diff-knob {
     padding-left: var(--sp-3);
+  }
+  .diff-body.taking .diff-row {
+    grid-template-columns: 56px minmax(0, 1fr) 14px minmax(0, 1fr) auto;
+  }
+  .diff-body.taking .diff-knob {
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.8fr) minmax(40px, 1fr) minmax(0, 0.8fr) auto;
+  }
+  .diff-body.taking .diff-row .diff-tag {
+    grid-column: 2/5;
+    grid-row: 2;
+  }
+  /* What was taken, and Undo, stay in sight under the list */
+  .diff-body {
+    max-height: 40vh;
+  }
+  .diff-take {
+    min-height: 36px;
+    padding: 0 var(--sp-3);
   }
 }
 
