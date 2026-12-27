@@ -875,7 +875,7 @@ test('presets: save a slot’s knobs under a name, load them back, Default gives
  const c=context({document:{createElement:mk},localStorage:{getItem:k=>store[k]??null,setItem:(k,v)=>{store[k]=v;}},
   patch:{fx:[[1,e.id,70,20]]},KNOBREG:[[knob(0),knob(1)]],liveEditable:()=>false,autoApplyMaybe:()=>applied++,
   banner:t=>notes.push(t),prompt:()=>'Big wash',confirm:()=>true,editingBlocked:()=>false,
-  undoBatch:f=>{batches++;return f();}});
+  fxStart:()=>null,undoBatch:f=>{batches++;return f();}});
  vm.runInContext(['presetStore','presetWrite','presetList','presetLoad','presetBar'].map(fn).join('\n')+';var presetPicked=[];const PRESET_KEY="pe_presets_v1";',c);
  const bar=c.presetBar(0,e);const [pick,save,del]=bar.children;
  save.onclick();
@@ -1057,7 +1057,7 @@ test('third-party .ZDLs on the pedal: zdlParseEffect decodes real knobs/cost/cov
   line('const URO_MODES='),fn('fxWithSteps'),fn('rebuildById'),'rebuildById();',
   fn('fsInfo'),
   line('const fsRetired='),line('const fsLocal='),line('const fsProbeName='),fn('fsProbe'),fn('fsOurs'),line('const fsMaybeOurs='),fn('fsZoomOf'),
-  line('const ZDL_CATS='),fn('zdlCoverB64'),fn('zdlParseEffect'),line('const fsIsThirdParty='),
+  line('const ZDL_CATS='),fn('zdlCoverB64'),fn('zdlTable'),fn('zdlParseEffect'),line('const fsIsThirdParty='),
   'let fsInstalled=null,fsHeadsFor=null;',
   line('const fsHeadsKey='),line('const fsKeepHead='),fn('fsHeadsLoad'),fn('fsHeadsSave'),line('const fsPatchId='),
   fn('fsHead'),fn('fsSetInstalled'),fn('effectOptions'),

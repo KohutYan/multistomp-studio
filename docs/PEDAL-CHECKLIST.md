@@ -98,5 +98,6 @@ NAM and cab pictures can be checked the same way the next time you install a cap
 - [ ] Rooms 2.01 with Freq 100 and Depth 0: the sound stays normal, also after turning Freq back
 - [ ] Dissolve 2.01 with Glitch and Mix at 100, Chance and Smear at 0: about half of the short chunks play backwards, without clicks
 - [ ] Type `470` into a delay's Time: heard at once, and the mark and the color go after Save to pedal
+- [ ] **WRITES** **Start…** on one of this project's effects, **Write to the pedal**, power-cycle: added on the pedal itself, the effect starts with those knobs; a patch saved before is as it was
 - [ ] **WRITES** Patches, ⋯, **Restore a backup…**: change a knob in one patch and save it, then restore only that one from a backup made before. It is as it was, the others stay
 - [ ] **WRITES** **Save as…** over a patch that is not empty: it is replaced, the others stay

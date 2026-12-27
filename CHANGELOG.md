@@ -231,6 +231,13 @@ dated. Effects in [dist/](dist/) carry their own version in the file
   device it is modeled on (`carbon copy`, `dd20`, `strymon`) and by its sound, after those
   whose name matches, and show why. The search on the Patches page and in the patch list
   finds patches by the effects in them, now in the library too.
+- **An effect can start the way you like it.** **Start…** beside a slot's presets takes the
+  knobs as they are now: from then on the effect comes into a slot with them instead of the
+  factory settings. It works for every effect in the editor. For this project's effects the
+  same window can write it into the effect's file on the pedal, so one added on the pedal
+  itself starts that way too; an update keeps it. Zoom's files are not changed, and saved
+  patches stay as they are. **Default** among the presets is still the factory's, **My start**
+  is yours. Tried on an MS-70CDR with Spool.
 - **Restore only what you choose.** Restoring a backup used to write every patch of the file
   over the pedal's. Now it first reads the pedal and lists the patches that differ, with
   what differs in each, and writes back only the ones you tick. Each is read back to check,

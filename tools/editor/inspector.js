@@ -306,6 +306,7 @@
           }
           syncScrollFade(kn.querySelector(":scope>.knob-scroll"));
           if (S.mountKnobHelp) S.mountKnobHelp(card, idx);
+          if (S.mountOwnStart) S.mountOwnStart(card, idx);
         }
       });
       // The view switch sits in the selected slot's header, in either view (not among the block tools:

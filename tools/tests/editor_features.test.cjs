@@ -582,6 +582,52 @@ test("a backup from before Rooms' Mode had steps is restored as the mode it was,
   assert.equal(run(ctx, "restoresSame(withMode(58),withMode(0))"), false, "the pedal opened it in Room");
 });
 
+test("a start of one's own: used for a new slot, followed when an effect's knobs change, and gone on request", async () => {
+  const { ctx } = bootEditorVm();
+  run(ctx, "loadDemoPatch();render=()=>{};globalThis.spool=DB.custom.find(e=>e.name==='Spool');globalThis.delay=DB.stock.find(e=>e.name==='Delay');");
+  const added = (slot, name) => (run(ctx, `setSlotEffect(${slot},${name})`), JSON.parse(run(ctx, `JSON.stringify(patch.fx[${slot}].slice(2,2+${name}.params.length))`)));
+  const factory = added(4, "spool");
+  assert.deepEqual(factory, JSON.parse(run(ctx, "JSON.stringify(spool.params.map(p=>p.default))")));
+  run(ctx, "fxStartSave(spool,[272,2,45,35,25,55,35,0,50])");
+  assert.deepEqual(added(5, "spool"), [272, 2, 45, 35, 25, 55, 35, 0, 50]);
+  // Zoom's effects too, here in the editor
+  run(ctx, "fxStartSave(delay,delay.params.map(p=>p.max))");
+  assert.deepEqual(added(3, "delay"), JSON.parse(run(ctx, "JSON.stringify(delay.params.map(p=>p.max))")));
+  // Saved when Div was 0-100, and with a knob that is gone since: Div at its step, the rest as it was
+  run(ctx, `localStorage.setItem(FX_START,JSON.stringify({[spool.id]:{knobs:[["Time",425],["Div",100],["Old",100],["Feed",100]],values:[300,40,7,60]}}))`);
+  const now = JSON.parse(run(ctx, "JSON.stringify(fxStart(spool))"));
+  assert.deepEqual(now, [300, 2, 60, ...factory.slice(3)]);
+  run(ctx, "fxStartSave(spool,null)");
+  assert.equal(run(ctx, "fxStart(spool)"), null);
+  assert.equal(run(ctx, "localStorage.getItem(FX_START)"), "{}");
+  assert.deepEqual(added(4, "spool"), factory);
+  // Damaged storage is no start
+  for (const bad of ["[]", "nonsense", `{"${run(ctx, "spool.id")}":{"values":5}}`]) {
+    ctx.__bad = bad;
+    run(ctx, "localStorage.setItem(FX_START,__bad)");
+    assert.equal(run(ctx, "fxStart(spool)"), null, bad);
+  }
+});
+
+test("a start of one's own in an effect's file: only the knobs' own words change, in every effect of dist/", () => {
+  const { ctx } = bootEditorVm();
+  const fs = require("node:fs"), path = require("node:path"), dist = path.join(__dirname, "../../dist");
+  const index = JSON.parse(fs.readFileSync(path.join(dist, "index.json"), "utf8")).effects;
+  for (const e of index) {
+    ctx.__e = e;
+    ctx.__file = Array.from(fs.readFileSync(path.join(dist, e.file)));
+    run(ctx, "globalThis.fx=DB.custom.find(d=>d.id>>>0===fsPatchId(__e));globalThis.mine=fx.params.map((p,k)=>(p.default+1+k)%(p.max+1));globalThis.out=zdlWithStart(__file,fx.params,mine);");
+    const [out, mine, read, was] = JSON.parse(run(ctx, "JSON.stringify([out,mine,zdlParseEffect(out).params.map(p=>p.default),fx.params.map(p=>p.default)])"));
+    assert.deepEqual(read, mine, e.name);
+    assert.equal(out.length, ctx.__file.length);
+    assert.ok(out.filter((b, i) => b !== ctx.__file[i]).length <= 2 * mine.length, e.name + ": nothing else");
+    ctx.__was = was;
+    assert.deepEqual(JSON.parse(run(ctx, "JSON.stringify(zdlWithStart(out,fx.params,__was))")), ctx.__file, e.name + ": and back, byte for byte");
+  }
+  assert.throws(() => run(ctx, "zdlWithStart(__file,fx.params.slice(1),mine.slice(1))"), /other knobs/);
+  assert.throws(() => run(ctx, "zdlWithStart(__file,fx.params,mine.map(()=>99999))"), /out of range/);
+});
+
 test("without the page around it Restore asks once, about what differs", async () => {
   const { ctx } = bootEditorVm();
   midistompOn5(ctx);

@@ -286,6 +286,8 @@
         acts.appendChild(b);
         if (own) meta.appendChild(el("span", "shop-chip quiet", "Your picture"));
       }
+      if (E.fxStarts && (E.fxStarts()[card.id >>> 0] || {}).values)
+        meta.appendChild(el("span", "shop-chip quiet", "Your start"));
       if (status === "off") {
         const b = el("button", "primary", "Install");
         b.type = "button";

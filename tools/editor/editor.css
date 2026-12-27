@@ -7622,6 +7622,61 @@ html:not(.phone) .mw-nav svg {
   white-space: normal;
 }
 
+/* How an effect starts (ownstart.js) */
+#ownStartDialog {
+  width: min(460px, 94vw);
+  box-sizing: border-box;
+}
+#ownStartDialog .bank-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+#ownStartDialog .bank-head h2 {
+  margin: 0;
+  font-size: var(--fs-name);
+}
+#ownStartDialog p {
+  margin: 0;
+  line-height: 18px;
+}
+.own-start {
+  width: 100%;
+  margin: var(--sp-3) 0;
+  border-collapse: collapse;
+  font: 500 var(--fs-body) var(--mono);
+}
+.own-start th,
+.own-start td {
+  padding: var(--sp-1) var(--sp-2);
+  border-bottom: 1px solid var(--line);
+  text-align: right;
+}
+.own-start th:first-child {
+  text-align: left;
+}
+.own-start thead th,
+.own-start tr:not(.differs) td {
+  color: var(--muted);
+}
+.own-start thead th {
+  font-size: var(--fs-small);
+}
+.own-start tbody th {
+  font-weight: 500;
+}
+.own-start-pedal {
+  margin-top: var(--sp-4);
+}
+.own-start-pedal:has(p:empty) {
+  display: none;
+}
+.own-start-pedal button {
+  margin-top: var(--sp-3);
+  min-height: var(--ctl);
+}
+
 /* Restore a backup (restore.js) */
 #restoreDialog {
   width: min(680px, 94vw);
