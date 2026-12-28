@@ -1,4 +1,4 @@
-/* Loop v0.03: a looper for stock firmware (screen: MS-70CDR 2.10).
+/* Loop v0.08: a looper for stock firmware (screen: MS-70CDR 2.10).
  *
  * The footswitch is the looper's button. Pressing it flips the effect on/off
  * (params[0]); every flip is a press, and the loop plays whether the effect
@@ -31,6 +31,11 @@
  * the looper is empty, from the first press while recording, locked to the
  * loop while it plays, silent when stopped.
  *
+ * No clicks (0.08): where the playback jumps (the loop's own seam, stop, start,
+ * undo), the output goes on from the last sample and slides over in a few ms;
+ * the overdub fades in and out the same way, so its edges aren't recorded as
+ * clicks. The recording itself holds what was played, to the sample.
+ *
  * Screen (zvis): state, time (with Beats set: the BPM when empty, else bar
  * and beat), the loop's waveform and a playhead. */
 #include <stdint.h>
@@ -39,7 +44,7 @@
 
 extern unsigned int _Fx_DLY_Loop_Info[];
 
-#define MAGIC      0x4C4F4F32u                 /* 'LOO2' (0.02 layout) */
+#define MAGIC      0x4C4F4F33u                 /* 'LOO3' (0.08 layout) */
 #define FXID       467u
 #define REC_BYTES  52u                         /* 4 blocks x (12 bytes of mantissas + 1 shift byte) */
 #define DOUBLE_WIN 2480u                       /* 0.45 s of callbacks: a second press inside = double */
@@ -48,6 +53,9 @@ extern unsigned int _Fx_DLY_Loop_Info[];
 #define OV_H       10
 #define NOPOS      0xFFFFu
 #define SR_X60     2646000.0f                  /* 44100 * 60: samples a beat = this / BPM */
+#define SLIDE      0.985f                      /* the slide over a jump, per sample, twice (~1.5 ms each) */
+#define RAMP       0.04f                       /* Loop and Dry follow their knobs, per block (~5 ms) */
+#define DUB_STEP   0.00390625f                 /* the overdub's fade, per sample: 256 samples, 6 ms */
 #define CLK_DECAY  0.9975f                     /* click envelope per sample: ~9 ms */
 #define CLK_C      1.9708433f                  /* 2 cos(2 pi 1200 / 44100): the beat click */
 #define CLK_S      0.1701263f                  /* sin(2 pi 1200 / 44100) */
@@ -69,6 +77,9 @@ typedef struct {
     unsigned pass, lap, dub, pstart, newpass, undo_ok, presses, win, prev, on, kundo, klong;
     unsigned ovcol, step, colk, colk_rec;
     float lvl, dry, fade;
+    float glvl, gdry, dg;            /* the levels in use, on their way to the knobs; the overdub's fade */
+    float last, r1, r2;              /* the last loop sample sent, and what is left of a jump */
+    unsigned seam, was;              /* the next block doesn't follow the last one; what played then */
     /* quantize: q (beats a bar, 0 = off) and the beat in samples, both taken at
      * record start; target = blocks to record before closing (0 = none). */
     unsigned q, qk, target, tstop, beat, bib, due;   /* due: close the recording at the next callback's start */
@@ -276,6 +287,7 @@ static inline void single_press(LoopState *st)
         st->mode = DUB; st->dub = 1;
         if (!st->pass) {
             unsigned c;
+            st->dg = 0.0f;
             st->pass = 1; st->lap = 0; st->pstart = st->pos; st->undo_ok = 0; st->ovcol = NOPOS; st->newpass = 1;
             for (c = 0; c < (unsigned)ZV_W; ++c) st->ov[st->cur ^ 1u][c] = st->ov[st->cur][c];   /* the new take starts as the old */
         }
@@ -354,6 +366,7 @@ void Fx_DLY_Loop(uintptr_t *ctx)
         st->undo_ok = 0; st->presses = 0; st->win = 0; st->prev = READY; st->newpass = 0; st->step = 0;
         st->on = onv >= 0.5f; st->kundo = 0xFFu; st->klong = 0xFFu; st->ovcol = NOPOS; st->colk = 0;
         st->lvl = 1.0f; st->dry = 1.0f; st->fade = 1.0f;
+        st->glvl = -1.0f; st->gdry = 1.0f; st->dg = 0.0f; st->last = 0.0f; st->r1 = 0.0f; st->r2 = 0.0f; st->seam = 0; st->was = 0;
         st->q = 0; st->qk = 0; st->target = 0; st->tstop = 0; st->due = 0; st->beat = 0xFFFFFFFFu; st->bib = 0;
         st->kbpm = 120.0f; st->qbeat = SR_X60 / 120.0f; st->qinv = 120.0f / SR_X60;
         st->gs = 0.0f; st->ce = 0.0f; st->cs1 = 0.0f; st->cs2 = 0.0f; st->cc = CLK_C; st->clk = 0.0f;
@@ -447,6 +460,13 @@ void Fx_DLY_Loop(uintptr_t *ctx)
         if (st->mode == READY && on) { st->gs += 8.0f; if (st->gs >= bar) st->gs -= bar; }
     }
 
+    if (st->glvl < 0.0f) { st->glvl = st->lvl; st->gdry = st->dry; }
+    {   /* what this block plays: nothing, or a place in one of the buffers */
+        unsigned plays = st->len && (st->mode == PLAY || st->mode == DUB), src = st->pass && st->lap ? st->cur ^ 1u : st->cur;
+        unsigned is = plays ? 0x80000000u | (src << 30) | st->pos : 0u;
+        st->seam = is != st->was;                 /* st->was holds the block that would have been next */
+        st->was = !plays ? 0u : is + 1u;
+    }
     if (st->mode == REC && !st->due) {
         enc_block(rec_at(st, st->cur, st->pos), st->pos & 3u, in);
         ov_put(st, st->cur, (st->pos * st->colk_rec) >> 16, in);
@@ -457,21 +477,39 @@ void Fx_DLY_Loop(uintptr_t *ctx)
         dec_block(rec_at(st, st->pass && st->lap ? dst : st->cur, st->pos), st->pos & 3u, y);
         if (st->pass) {
             float w[8];
-            for (i = 0; i < 8u; ++i) w[i] = st->dub ? y[i] * st->fade + in[i] : y[i];
+            for (i = 0; i < 8u; ++i) {
+                float g = st->dg + (st->dub ? DUB_STEP : -DUB_STEP);
+                if (g > 1.0f) g = 1.0f;
+                if (g < 0.0f) g = 0.0f;
+                st->dg = g;
+                w[i] = y[i] * (1.0f + (st->fade - 1.0f) * g) + in[i] * g;
+            }
             enc_block(rec_at(st, dst, st->pos), st->pos & 3u, w);
             ov_put(st, dst, (st->pos * st->colk) >> 16, w);
         }
         if (++st->pos >= st->len) st->pos = 0;
         if (st->pass && st->pos == st->pstart) {
+            if (!st->lap && st->was) st->was ^= 0x40000000u;   /* the new take goes on where the old one was: no jump */
             if (st->dub) st->lap = 1;          /* still overdubbing: next lap in place */
             else { st->cur = dst; st->pass = 0; st->undo_ok = 1; if (st->mode == STOP) st->pos = 0; }
         }
         if (st->mode == STOP) for (i = 0; i < 8u; ++i) y[i] = 0.0f;
     }
-    for (i = 0; i < 8u; ++i) {
-        float p = y[i] * st->lvl + ck[i];
-        fx[i] = fx[i] * st->dry + p;
-        fx[i + 8] = fx[i + 8] * st->dry + p;
+    {
+        float gl = st->glvl, gd = st->gdry, dl = (st->lvl - gl) * (RAMP * 0.125f), dd = (st->dry - gd) * (RAMP * 0.125f);
+        float r1 = st->r1, r2 = st->r2, v = st->last;
+        if (st->seam) { r1 = v - y[0] * gl; r2 = r1; }    /* go on from the last sample */
+        for (i = 0; i < 8u; ++i) {
+            float p;
+            gl += dl; gd += dd;
+            v = y[i] * gl + r2;
+            r1 *= SLIDE; r2 += (r1 - r2) * (1.0f - SLIDE);
+            p = v + ck[i];
+            fx[i] = fx[i] * gd + p;
+            fx[i + 8] = fx[i + 8] * gd + p;
+        }
+        if (r2 < 1.0e-7f && r2 > -1.0e-7f) { r1 = 0.0f; r2 = 0.0f; }
+        st->glvl = gl; st->gdry = gd; st->r1 = r1; st->r2 = r2; st->last = v;
     }
 
     /* the screen */

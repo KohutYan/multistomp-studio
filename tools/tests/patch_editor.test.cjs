@@ -104,6 +104,7 @@ test('Read all on Connect: an edit buffer matching none of the fifty goes back, 
  }
 });
 
+const SPREAD_MODES=src.match(/^const SPREAD_MODES=[\s\S]*?^};$/m)[0];
 const silentPedal=(over={})=>{
  const codec=src.slice(src.indexOf('const BITS='),src.indexOf('function emptyPatch'));
  const sent=[];const c=context({DEVID:97,midiOut:{},READ_ONLY:false,curProg:null,PEDAL_ID:{fw:'M205'},library:[],libraryRaw:[],badBank:[],badLogged:new Set(),
@@ -1024,7 +1025,7 @@ test('an effect that shares an ID with a reserved NAM slot keeps its name until 
    DB:{custom:[{name:'NAMLite \u2014 capture 18',id,namSlot:18,namNamed:!!named,cost:194}],stock:[],others:[]},
    localStorage:{getItem:k=>store[k]??null,setItem(){}}});
   vm.runInContext(['const BYID={};let fsExternalFx=[],fsKnownFx=[],fsInstalled=null,fsReadError="",busy=false,busySince=0;const fsMaybeOurs=()=>false;const SNAP_KEY=()=>"pe-snapshot-v1:"+DEVID;',
-   line('const URO_MODES='),fn('fxWithSteps'),fn('rebuildById'),'rebuildById();',line('const fsHeadsKey='),line('const fsKeepHead='),line('const fsPatchId='),fn('fsHeadsLoad'),
+   SPREAD_MODES,fn('fxWithSteps'),fn('rebuildById'),'rebuildById();',line('const fsHeadsKey='),line('const fsKeepHead='),line('const fsPatchId='),fn('fsHeadsLoad'),
    fn('fsRemember'),fn('fsSetInstalled'),fn('fsReadInstalled'),'globalThis.api={BYID,fsRemember,fsSetInstalled,fsReadInstalled};'].join('\n'),c);
   return c.api;
  };
@@ -1054,7 +1055,7 @@ test('third-party .ZDLs on the pedal: zdlParseEffect decodes real knobs/cost/cov
   line('const DB='),
   src.slice(src.indexOf('(function expandGeneratedSlots()'),src.indexOf('})();',src.indexOf('(function expandGeneratedSlots()'))+5),
   'const BYID={};let fsExternalFx=[];',
-  line('const URO_MODES='),fn('fxWithSteps'),fn('rebuildById'),'rebuildById();',
+  SPREAD_MODES,fn('fxWithSteps'),fn('rebuildById'),'rebuildById();',
   fn('fsInfo'),
   line('const fsRetired='),line('const fsLocal='),line('const fsProbeName='),fn('fsProbe'),fn('fsOurs'),line('const fsMaybeOurs='),fn('fsZoomOf'),
   line('const ZDL_CATS='),fn('zdlCoverB64'),fn('zdlTable'),fn('zdlParseEffect'),line('const fsIsThirdParty='),
@@ -1330,7 +1331,7 @@ test('every knob that became steps: old patches are put right, and an older buil
  }
 });
 test("Uroboros' modes have names: over the author's 0-100, as twelve steps, and for a value saved before the steps",()=>{
- const c=context();vm.runInContext([src.match(/^const URO_MODES=.*$/m)[0],fn('fxWithSteps'),fn('selectorIndex')].join('\n'),c);
+ const c=context();vm.runInContext([SPREAD_MODES,fn('fxWithSteps'),fn('selectorIndex')].join('\n'),c);
  const uro=(max,o={})=>({name:'Uroboros',gid:8,fxid:501,params:[{name:'Mode',max,default:0},{name:'Repeat',max:100}],...o});
  const wide=c.fxWithSteps(uro(100)).params[0].choices, names=Array.from(wide,x=>x.label);
  assert.deepEqual(names,['1','2','3','2+3','1 R','2 R','3 R','1+2 R','2+3 R','1+3 R','123 R','Rev']);
@@ -1342,4 +1343,13 @@ test("Uroboros' modes have names: over the author's 0-100, as twelve steps, and 
  for(let i=0;i<12;i++){assert.equal(p.choices[i].value,i);assert.equal(c.selectorIndex(p.choices,i),i);}
  assert.equal(names[c.selectorIndex(p.choices,44)],'2 R','an old patch');assert.equal(p.oldMax,100);
  for(const other of [uro(100,{name:'Gooey'}),uro(100,{fxid:7}),uro(50)])assert.equal(c.fxWithSteps(other),other,'nothing else is touched');
+ // Dustfall and Gatsby from the same pack: two knobs each, as the author has them and as steps
+ const fx=(name,fxid,params)=>({name,gid:8,fxid,params:params.map(([name,max])=>({name,max,default:0}))});
+ const dust=c.fxWithSteps(fx('Dustfall',504,[['Mode',100],['Amp',100],['Mix',100]])).params;
+ assert.deepEqual(Array.from(dust[0].choices,x=>[x.label,x.from,x.to,x.value].join()),['Hall,0,32,16','Sprng,33,66,50','BBD,67,100,84']);
+ assert.deepEqual(Array.from(dust[1].choices,x=>x.label),['Neutr','Murk','Open']);assert.equal(dust[2].choices,undefined);
+ const gats=c.fxWithSteps(fx('Gatsby',502,[['Voice',1],['Type',3],['Width',100]])).params;
+ assert.deepEqual(Array.from(gats[1].choices,x=>[x.label,x.value,...x.was].join()),['Sum,0,4,25','Invrt,1,26,50','Bounc,2,51,75','Sweep,3,76,100']);
+ assert.equal(gats[0].oldMax,100);assert.equal(gats[2].choices,undefined);
+ const dj=fx('DJFilter',502,[['Type',100]]);assert.equal(c.fxWithSteps(dj),dj,'the other effect with that ID');
 });

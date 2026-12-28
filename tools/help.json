@@ -862,13 +862,13 @@
     "Dustfall": {
       "is": "Dirty reverb in two layers: a clean one and one that breaks up.",
       "knobs": {
-        "Mode": "0 to 33 is a dark hall, 34 to 67 a spring, 68 and up a dark analog echo.",
+        "Mode": "What the clean layer is: a dark hall, a spring or a dark analog echo (BBD).",
         "Decay": "How long the reverb or echo rings out.",
         "Level": "How loud the clean layer is next to your dry sound.",
         "Drive": "How much the second layer distorts.",
         "Sag": "The second layer sputters like a dying battery.",
         "Mix": "Balance of the clean and the dirty layer.",
-        "Amp": "Color at the end: neutral to 33, dark and heavy to 67, bright and biting above.",
+        "Amp": "Color at the end. Murk is dark and heavy, Open bright and biting. Both are a good deal louder than Neutr.",
         "Volume": "How loud it all comes out."
       }
     },
@@ -1036,12 +1036,13 @@
       "is": "Two tape machines: one adds warmth, the other lags behind for doubling and flanging.",
       "knobs": {
         "Sat": ["Saturation", "How hard the tape is driven, from clean to dirty."],
-        "Voice": ["Tape type", "Below 50 a studio reel, from 50 a cassette."],
+        "Voice": ["Tape type", "Reel sounds like a studio machine, Cass like a cassette."],
         "Tone": "Tone of the tape. 50 is neutral.",
         "Level": "How loud the tape is. 50 is unchanged.",
         "Lag": "How far the second machine is behind: a flanger at the bottom, then doubling, then an echo.",
         "Blend": "Balance of the two machines. 50 is even, best for flanging.",
-        "Wobble": "Uneven tape speed, so the pitch wavers."
+        "Wobble": "Uneven tape speed, so the pitch wavers.",
+        "Type": "How the two machines meet: added up, one turned over, left against right, or sweeping past each other."
       }
     },
     "GenLoss": {

@@ -60,6 +60,10 @@ def run(lib, x, events, knobs, arena_kb=705):
     return out
 
 
+SLIDE = 110                                             # blocks (20 ms) after a jump in which the output slides over
+DUB_FADE = 256                                          # samples an overdub fades in and out over
+
+
 def blk(t):
     return int(t * SR) // BLK
 
@@ -74,12 +78,12 @@ def long_take(lib, long_mode, seconds):
     x[P1 * BLK:P2 * BLK] = (0.25 * rng.standard_normal((P2 - P1) * BLK)).astype(np.float32)
     y = run(lib, x, [(P1, "press"), (P2, "press")], [100, 0, 100, 0, 1 if long_mode else 0])   # Dry 0: only the loop
     xb, yb = x.reshape(-1, BLK), y.reshape(-1, BLK)
-    # where did the loop close? the first block after P1 that plays back block P1's audio
+    # where did the loop close? the first block after P1 that plays back a block of the take, past the slide at its start
     rec = xb[P1:P2]
-    k0 = next(k for k in range(P1 + 1, nb) if np.abs(yb[k] - rec[0]).max() < 1e-3 and np.abs(yb[k]).max() > 0)
+    k0 = next(k for k in range(P1 + SLIDE + 1, nb) if np.abs(yb[k] - rec[SLIDE]).max() < 1e-3 and np.abs(yb[k]).max() > 0) - SLIDE
     L = k0 - P1
     exp = np.array([rec[(k - k0) % L] for k in range(k0, nb)])
-    err = np.abs(yb[k0:] - exp).max()
+    err = np.abs(yb[k0:] - exp)[[(k - k0) % L >= SLIDE for k in range(k0, nb)]].max()
     print(f"{'Long' if long_mode else 'normal'} take of {seconds} s: loop {L * BLK / SR:.2f} s, worst error {err:.2e}")
     return err < 1e-3
 
@@ -106,7 +110,8 @@ def quantize(lib):
         exp = np.zeros_like(yb)
         for k in range(start, nb):
             exp[k] = rec[(k - P1) % L]                    # in time with the first press
-        err = np.abs(yb - exp).max()
+        steady = [k < start or (k - start >= SLIDE and (k - P1) % L >= SLIDE) for k in range(nb)]
+        err = np.abs(yb - exp)[steady].max()
         good = err < 1e-3
         ok &= good
         print(f"  {label:34s} {n} x {beats} beats at {bpm} BPM = {L} blocks; worst {err:.2e} {'ok' if good else 'FAIL'}")
@@ -171,7 +176,7 @@ def main():
     loopA = xb[P1:P2].copy()
     loopAB = loopA.copy()
     for k in range(P3, P4):                               # the overdub lands at loop position (k - P2) % L
-        loopAB[(k - P2) % L] += xb[k]
+        loopAB[(k - P2) % L] += xb[k] * np.minimum(1, (np.arange(BLK) + 1 + (k - P3) * BLK) / DUB_FADE)
     exp = xb.copy()
     pass_end = P3 + L                                     # one full lap after the overdub began
     for k in range(P2, nb := len(xb)):
@@ -186,6 +191,9 @@ def main():
             src = loopAB
         exp[k] += src[j]
     err = np.abs(yb - exp)
+    jumps = [P2, U1, U2, S2, G, C2, C3, C4, *range(P2, S2, L), *range(G, C2, L)]
+    for k in jumps:
+        err[k:k + SLIDE] = 0                                # sliding over
     worst = err.max()
     print(f"loop {L * BLK / SR:.2f} s; worst error {worst:.2e} (12-bit block float: ~2e-4 expected)")
     for name, lo, hi in [("record", P1, P2), ("play", P2, P3), ("overdub", P3, pass_end), ("play A+B", pass_end, U1),

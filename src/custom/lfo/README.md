@@ -12,7 +12,7 @@ Needs firmware 2.10 or MIDISTOMP. On other firmware it does nothing.
 
 | Knob | What it does |
 | --- | --- |
-| Slot | Off, or the slot (1-6) of the effect to move |
+| Slot | Off, or the slot (1-6) of the effect to move. A new Slot or Knob counts once it has stood still for a quarter of a second |
 | Knob | Which of that effect's knobs, 1-9 |
 | Depth | How far: 100 moves the knob over its whole range |
 | Rate | 0.05 Hz to 20 Hz (50 = 1 Hz). Not used while Sync follows a tempo |
