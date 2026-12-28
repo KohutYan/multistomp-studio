@@ -166,7 +166,7 @@
    "group": "Delays and loopers",
    "text": "A looper on the footswitch: record, play, overdub, stop, clear, undo and redo, with tempo quantize and a click. About 5 s, or about 23 s in the experimental Long mode.",
    "file": "Loop.ZDL",
-   "version": "0.07",
+   "version": "0.08",
    "id": 1076232976,
    "cost": 8.0,
    "knobs": [
@@ -901,7 +901,7 @@
    "group": "Modulators and synth",
    "text": "An envelope that each note you pick starts, moving one knob of one of these effects in another slot: a filter that opens on every note, a reverb that swells after each chord. Your sound passes through untouched.",
    "file": "ADSR.ZDL",
-   "version": "0.02",
+   "version": "0.03",
    "id": 5505808,
    "cost": 6.0,
    "knobs": [
@@ -925,7 +925,7 @@
    "group": "Modulators and synth",
    "text": "Moves one knob of one of these effects in another slot, with no computer connected: seven shapes, free or in time with MIDISTOMP, and it can snap to a scale. Your sound passes through untouched.",
    "file": "LFO.ZDL",
-   "version": "0.04",
+   "version": "0.05",
    "id": 5374736,
    "cost": 6.0,
    "knobs": [

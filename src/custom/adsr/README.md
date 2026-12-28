@@ -14,7 +14,7 @@ the pedal.
 
 | Knob | What it does |
 | --- | --- |
-| Slot | Off, or the slot (1-6) of the effect to move |
+| Slot | Off, or the slot (1-6) of the effect to move. A new Slot or Knob counts once it has stood still for a quarter of a second |
 | Knob | Which of that effect's knobs, 1-9 |
 | Depth | How far the envelope's peak moves the knob: 100 = its whole range |
 | Attack | Rise to the peak: 0.5 ms to 2 s |

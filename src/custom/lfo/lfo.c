@@ -50,7 +50,7 @@ extern unsigned int _Fx_DLY_LFO_Info[];
 #define LFO_FRAME_CBS 0u
 #endif
 #define LFO_MAGIC   0x4C464F31u                    /* 'LFO1' */
-#define LFO_VERSION 2u
+#define LFO_VERSION 3u
 #define LFO_FXID    425u
 #define SLOT0       0x11F03000u
 #define SLOTSZ      212u
@@ -66,6 +66,9 @@ extern unsigned int _Fx_DLY_LFO_Info[];
  * delay lines keep the cache cold, LFO's and ADSR's per-callback reads crackled (2026-12-02). */
 #define TICK        4u
 #define TICKF       4.0f
+/* Updates (0.25 s) a new Slot or Knob must stand still before its knob is taken: turned on the pedal, the
+ * selector steps through every slot and knob between, and each was moved for a moment on the way. */
+#define SETTLE      345u
 #define RECHECK     1024u                          /* updates between full checks of a slot that passed one */
 
 #define LFO_IN_RAM(a) (((a) >= 0xC0000000u && (a) < 0xC8000000u) || ((a) >= 0x11800000u && (a) < 0x11840000u) \
@@ -85,6 +88,7 @@ typedef struct {
     uint32_t clk, starts, cbs;      /* the transport: clock count, Starts, callbacks since the count moved */
     uint32_t dfx, dw;               /* NOT OURS: the slot record's ID word and the arena's first word, shown */
     uint32_t tick;                  /* callbacks, for TICK */
+    uint32_t sel, settle;           /* Slot and Knob as last seen, and updates until they count (SETTLE) */
     uint32_t cslot, cfx, cidx, cage;/* the last slot that passed the full check: its ID word, table index, updates left */
     float base, wrote, range;       /* the knob's own value, the value written last, its maximum */
     float ph, ra, rb, u;            /* phase 0..1, random from / to, the plot's value 0..1 */
@@ -328,7 +332,7 @@ void Fx_DLY_LFO(uintptr_t *ctx)
         st->tslot = NONE; st->tknob = 1u; st->tidx = NONE; st->writing = 0;
         st->status = ST_OFF; st->sslot = 0; st->rng = 0x2545F491u; st->seg = 0; st->hpos = 0; st->step = 0; st->idle = 0;
         st->tempo = 0; st->bpm100 = 12000u; st->clk = 0; st->starts = 0; st->cbs = 0;
-        st->tick = 0; st->cslot = NONE; st->cfx = 0; st->cidx = NONE; st->cage = 0;
+        st->sel = NONE; st->settle = 0; st->tick = 0; st->cslot = NONE; st->cfx = 0; st->cidx = NONE; st->cage = 0;
         st->base = 0.0f; st->wrote = 0.0f; st->range = 1.0f;
         st->ph = 0.0f; st->ra = 0.0f; st->rb = 0.0f; st->u = 0.5f;
         for (i = 0; i < HIST; ++i) st->hist[i] = (unsigned char)((TOP + BOT) / 2);
@@ -383,7 +387,10 @@ void Fx_DLY_LFO(uintptr_t *ctx)
 
         /* ---- the knob: one target check a callback (each call site is a copy of it: keep one) */
         {
-            uint32_t want = !st->fw || !on || !slot ? NONE : slot - 1u, idx = NONE;
+            uint32_t sel = slot * 16u + k, want, idx = NONE;
+            if (sel != st->sel) { st->settle = st->sel == NONE ? 0u : SETTLE; st->sel = sel; }
+            else if (st->settle) st->settle--;
+            want = !st->fw || !on || !slot || st->settle ? NONE : slot - 1u;
             int moving = st->writing && (want != st->tslot || k != st->tknob);   /* put the old knob back first */
             uint32_t ts = moving ? st->tslot : want, tk = moving ? st->tknob : k;
             volatile float *v = ts != NONE ? lfo_target(st, ts, tk, own, &idx) : (volatile float *)0;
@@ -392,7 +399,7 @@ void Fx_DLY_LFO(uintptr_t *ctx)
                 st->writing = 0;
                 st->u = 0.5f + 0.5f * w;
             } else if (want == NONE) {
-                st->status = st->fw ? ST_OFF : ST_FW;
+                if (!st->settle || !slot) st->status = st->fw ? ST_OFF : ST_FW;
                 st->u = 0.5f + 0.5f * w;
             } else {
                 if (st->writing && idx != st->tidx) st->writing = 0;   /* another effect there now: it has its own values */

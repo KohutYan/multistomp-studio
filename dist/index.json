@@ -5,13 +5,17 @@
    "name": "ADSR",
    "gid": 8,
    "fxid": 426,
-   "version": "0.02",
-   "bytes": 28318,
-   "sha256": "7604723b253d0a378d6e35f300d0a5a9c26d029b7b4c36e59797a7c273bcb027",
+   "version": "0.03",
+   "bytes": 28382,
+   "sha256": "1959e6214a669fb40b837093f2c2bc49309a5d78f7dac4fac8c020baacf10e8d",
    "changes": [
     {
      "version": "0.02",
      "text": "Its screen redraws less often on Zoom's own firmware too, so the pedal's buttons keep answering. Same sound."
+    },
+    {
+     "version": "0.03",
+     "text": "Moves the mode knobs of Rooms, Hydra, Spiral, Rewire and Tonic within their range. Turning Slot or Knob leaves the knobs in between alone."
     }
    ]
   },
@@ -429,9 +433,9 @@
    "name": "LFO",
    "gid": 8,
    "fxid": 425,
-   "version": "0.04",
-   "bytes": 31558,
-   "sha256": "4e4bad205a03845036826c66b750cedf81609835b84a47ee41401c38d2ea9dc5",
+   "version": "0.05",
+   "bytes": 31698,
+   "sha256": "8d0964ae5979ade1dff1faa6e0575d410603f00fdc73d6cb8cb962bdbb4e95ab",
    "changes": [
     {
      "version": "0.02",
@@ -444,6 +448,10 @@
     {
      "version": "0.04",
      "text": "Its screen redraws less often on Zoom's own firmware too, so the pedal's buttons keep answering. Same sound."
+    },
+    {
+     "version": "0.05",
+     "text": "Moves the mode knobs of Rooms, Hydra, Spiral, Rewire and Tonic within their range. Turning Slot or Knob leaves the knobs in between alone."
     }
    ]
   },
@@ -452,9 +460,9 @@
    "name": "Loop",
    "gid": 8,
    "fxid": 467,
-   "version": "0.07",
-   "bytes": 31182,
-   "sha256": "20912cdab7603d3440a9beaa3c5d176da2ee0bf8c4347bfa79810ec112492b96",
+   "version": "0.08",
+   "bytes": 32046,
+   "sha256": "bcf32654c1749e98cab609d600ba4147454856f32b9445ce196dd5327d825d20",
    "changes": [
     {
      "version": "0.03",
@@ -475,6 +483,10 @@
     {
      "version": "0.07",
      "text": "Its screen redraws less often on Zoom's own firmware too, so the pedal's buttons keep answering. Same sound."
+    },
+    {
+     "version": "0.08",
+     "text": "No click at the loop's seam, on stop, start and Undo, or at the edges of an overdub."
     }
    ]
   },

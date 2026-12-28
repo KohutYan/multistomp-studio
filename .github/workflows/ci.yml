@@ -44,7 +44,7 @@ jobs:
         run: npm run test:smoke
 
       - name: Run hermetic Python ZDL linker tests
-        run: python3 -m unittest build/tests/test_init_materialize.py build/tests/test_parameter_safety.py build/tests/test_selector_metadata.py build/tests/test_screen_ids.py
+        run: python3 -m unittest build/tests/test_init_materialize.py build/tests/test_parameter_safety.py build/tests/test_selector_metadata.py build/tests/test_screen_ids.py build/tests/test_modulator_targets.py
 
       - name: The browser's copies of the effects match their code
         run: python3 build/make_listen.py --check

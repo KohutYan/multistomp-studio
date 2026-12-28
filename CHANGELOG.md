@@ -52,6 +52,19 @@ dated. Effects in [dist/](dist/) carry their own version in the file
     1.04, Hydra 1.02, Spiral 1.02, Rewire 1.01, Tonic 0.02, Mangle 9.01, Carillon 0.09,
     Chopdly 1.07, Chimera 0.06, Deform 0.07, Osc 0.02. Measured, not judged by ear
     yet.
+- **LFO 0.05 and ADSR 0.03: they know today's knobs of the other effects.** Both carry a table of
+  the effects they may move, and it was older than Rooms 2.10 and the effects freed after it.
+  Moving Rooms' Mode, Hydra's or Spiral's Div or Rewire's Route, they went far past the last mode
+  and mostly stayed there; Tonic and Rooms' Thresh they did not move at all, nor the new long times
+  of Hydra and Spiral. A test now compares the table in the files with the effects.
+  Turning Slot or Knob on the pedal also moved every knob it passed on the way, for a moment:
+  a new choice now counts once it has stood still for a quarter of a second. ADSR hears a guitar
+  at a normal level as it is, so its Sens stays.
+- **Loop 0.08: no clicks.** The loop's own seam, stopping, starting again and Undo cut the sound at
+  once, with a click about 20 dB below the music; now the sound slides over in a few milliseconds
+  and the click is 25 to 35 dB quieter. An overdub fades in and out over 6 ms, so its edges are not
+  recorded as clicks. The recording still holds what you played, to the sample. Measured on the
+  computer; not heard on a pedal yet, like LFO's and ADSR's fix.
 - **Rooms: a description of each mode.** The line under its faders says what the chosen mode
   sounds like, and what Freq and Depth do in that one: damping and size in Room, the cut and
   the threshold in Gate. It changes with the mode, in *Try it* and on a phone too.

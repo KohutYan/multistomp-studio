@@ -2,7 +2,8 @@
 build uses the shared LineSel edit handlers (a knob is stored as value x 0.01) and whose state
 starts with a 4-letter tag. The modulators compile this table in and check the OS slot record's
 effect ID and that tag before every write; build/extract_effect_db.py marks the same effects
-(lfoTarget) for the editor's cables. Rebuild the modulators after adding an effect."""
+(lfoTarget) for the editor's cables. Rebuild the modulators after adding an effect or changing one's knobs or
+tag; build/tests/test_modulator_targets.py fails until then."""
 import json
 import re
 from pathlib import Path

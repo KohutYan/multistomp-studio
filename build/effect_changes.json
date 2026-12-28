@@ -5,6 +5,10 @@
    {
     "version": "0.02",
     "text": "Its screen redraws less often on Zoom's own firmware too, so the pedal's buttons keep answering. Same sound."
+   },
+   {
+    "version": "0.03",
+    "text": "Moves the mode knobs of Rooms, Hydra, Spiral, Rewire and Tonic within their range. Turning Slot or Knob leaves the knobs in between alone."
    }
   ],
   "Aurora": [
@@ -185,6 +189,10 @@
    {
     "version": "0.04",
     "text": "Its screen redraws less often on Zoom's own firmware too, so the pedal's buttons keep answering. Same sound."
+   },
+   {
+    "version": "0.05",
+    "text": "Moves the mode knobs of Rooms, Hydra, Spiral, Rewire and Tonic within their range. Turning Slot or Knob leaves the knobs in between alone."
    }
   ],
   "Loop": [
@@ -207,6 +215,10 @@
    {
     "version": "0.07",
     "text": "Its screen redraws less often on Zoom's own firmware too, so the pedal's buttons keep answering. Same sound."
+   },
+   {
+    "version": "0.08",
+    "text": "No click at the loop's seam, on stop, start and Undo, or at the edges of an overdub."
    }
   ],
   "Mangle": [

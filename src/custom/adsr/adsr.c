@@ -33,7 +33,7 @@
 extern unsigned int _Fx_DLY_ADSR_Info[];
 
 #define ADS_MAGIC   0x41445331u                    /* 'ADS1' */
-#define ADS_VERSION 2u
+#define ADS_VERSION 3u
 #define ADS_FXID    426u
 #define SLOT0       0x11F03000u
 #define SLOTSZ      212u
@@ -47,6 +47,9 @@ extern unsigned int _Fx_DLY_ADSR_Info[];
  * per-callback work crackled (2026-12-02). The picks still see every block: its peak is kept until the next
  * update. The times below are per update. */
 #define TICK        4u
+/* Updates (0.25 s) a new Slot or Knob must stand still before its knob is taken: turned on the pedal, the
+ * selector steps through every slot and knob between, and each was moved for a moment on the way. */
+#define SETTLE      345u
 #define RECHECK     1024u                          /* updates between full checks of a slot that passed one */
 #define PLOT_CBS    11u                            /* a plot point every 11 updates: ~1 s across */
 #define HOLDOFF     55u                            /* updates (40 ms) between two picks */
@@ -70,6 +73,7 @@ typedef struct {
     uint32_t stage, hold, armed;    /* the envelope's stage; callbacks until a pick may start it again; settled since */
     uint32_t dfx, dw;               /* NOT OURS: the slot record's ID word and the arena's first word, shown */
     uint32_t tick;                  /* callbacks, for TICK */
+    uint32_t sel, settle;           /* Slot and Knob as last seen, and updates until they count (SETTLE) */
     uint32_t cslot, cfx, cidx, cage;/* the last slot that passed the full check: its ID word, table index, updates left */
     float pk4;                      /* the input's peak since the last update */
     float base, wrote, range;       /* the knob's own value, the value written last, its maximum */
@@ -221,7 +225,7 @@ void Fx_DLY_ADSR(uintptr_t *ctx)
         st->tslot = NONE; st->tknob = 1u; st->tidx = NONE; st->writing = 0;
         st->status = ST_OFF; st->sslot = 0; st->hpos = 0; st->step = 0; st->pcb = 0; st->mark = 0;
         st->stage = EN_IDLE; st->hold = 0; st->armed = 1u; st->dfx = 0; st->dw = 0;
-        st->tick = 0; st->cslot = NONE; st->cfx = 0; st->cidx = NONE; st->cage = 0; st->pk4 = 0.0f;
+        st->sel = NONE; st->settle = 0; st->tick = 0; st->cslot = NONE; st->cfx = 0; st->cidx = NONE; st->cage = 0; st->pk4 = 0.0f;
         st->base = 0.0f; st->wrote = 0.0f; st->range = 1.0f;
         st->fast = 0.0f; st->slow = 0.0f; st->env = 0.0f; st->u = 0.0f;
         for (i = 0; i < HIST; ++i) st->hist[i] = (unsigned char)BOT;
@@ -287,7 +291,10 @@ void Fx_DLY_ADSR(uintptr_t *ctx)
 
         /* ---- the knob: one target check a callback (each call site is a copy of it: keep one) */
         {
-            uint32_t want = !st->fw || !on || !slot ? NONE : slot - 1u, idx = NONE;
+            uint32_t sel = slot * 16u + k, want, idx = NONE;
+            if (sel != st->sel) { st->settle = st->sel == NONE ? 0u : SETTLE; st->sel = sel; }
+            else if (st->settle) st->settle--;
+            want = !st->fw || !on || !slot || st->settle ? NONE : slot - 1u;
             int moving = st->writing && (want != st->tslot || k != st->tknob);   /* put the old knob back first */
             uint32_t ts = moving ? st->tslot : want, tk = moving ? st->tknob : k;
             volatile float *v = ts != NONE ? ads_target(st, ts, tk, own, &idx) : (volatile float *)0;
@@ -296,7 +303,7 @@ void Fx_DLY_ADSR(uintptr_t *ctx)
                 st->writing = 0;
                 st->u = e;
             } else if (want == NONE) {
-                st->status = st->fw ? ST_OFF : ST_FW;
+                if (!st->settle || !slot) st->status = st->fw ? ST_OFF : ST_FW;
                 st->u = e;
             } else {
                 if (st->writing && idx != st->tidx) st->writing = 0;   /* another effect there now: it has its own values */
