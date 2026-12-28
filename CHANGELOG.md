@@ -208,6 +208,9 @@ dated. Effects in [dist/](dist/) carry their own version in the file
   (Tempo became Time in Spool, Spiral and Hydra), the card and the question before the
   update say so and name the stored patches that use the effect. The lines are in
   `build/effect_changes.json`; a new version without one fails `dist_index.py --check`.
+- **Dustfall's and Gatsby's modes have names** in the editor, as Uroboros' do: Dustfall's Mode
+  and Amp, Gatsby's Voice and Type. In the author's files they lie spread over 0 to 100. The
+  lines under their faders say what each does.
 - **Uroboros' modes have names** in the editor: which of its three heads play, and
   whether the spring reverb is on, instead of a number from 0 to 100. The value chosen
   is the middle of each mode's stretch: near its edges the effect can play either mode.
