@@ -741,6 +741,95 @@ test("the stored patch and the edits play in turn, and no way out of it loses th
   }
 });
 
+test("Same level plays the louder of Stored and Edited quieter, and that Master is never stored", async () => {
+  const start = () => {
+    const { ctx } = bootEditorVm();
+    levelPedal(ctx);
+    // A write of the patch gives it the Master it is stored with, as MIDISTOMP does
+    run(ctx, `const w=send;send=(m,b)=>{if(m[4]===0x28){ram.live[6]=ram.live[19]=ram.master;(globalThis.after=[]).length=0;}else after.push(b?"behind":m[4]===0x32?"store":m[1]);return w(m,b);};globalThis.after=[];
+      Object.assign(mstVal,{master:100});mstKnown.master=true;pushUndo();patch.fx[0][2]+=7;updateActionState();`);
+    const levels = (stored, edited) => `({stored:{base:100,right:100,play:${stored}},edited:{base:100,right:100,play:${edited}}})`;
+    return { ctx, on: (s, e) => run(ctx, `abLevelOn(${levels(s, e)})`), master: () => run(ctx, "ram.live[6]"), its: async () => (await run(ctx, "levelLive()"))[6] };
+  };
+  {
+    const { ctx, on, master, its } = start();
+    assert.equal(on(100, 76), true);
+    assert.equal(master(), 76);
+    assert.equal(await its(), 100, "to the rest of the editor the patch has its own Master");
+    await run(ctx, "abSwitch()");
+    assert.equal(master(), 100, "the stored one plays as it is");
+    await run(ctx, "abSwitch()");
+    assert.equal(master(), 76);
+    assert.equal(run(ctx, "after[0]"), "behind", "the Master follows the write with no gap");
+    assert.equal(run(ctx, "mstVal.master"), 100);
+    assert.equal(run(ctx, "mstEdits.size"), 0, "it is no change to the patch");
+    await run(ctx, "materialize()");
+    assert.equal(master(), 76, "and it stays through any other write");
+    await run(ctx, "abLevelOff()");
+    assert.deepEqual([master(), run(ctx, "abLevels")], [100, null]);
+  }
+  {
+    // The stored side may be the louder one
+    const { ctx, on, master } = start();
+    on(60, 100);
+    assert.equal(master(), 100);
+    await run(ctx, "abSwitch()");
+    assert.equal(master(), 60);
+    // A change made on it starts from the stored patch: nothing is measured any more
+    run(ctx, "pushUndo();patch.fx[0][2]+=2");
+    assert.deepEqual([master(), run(ctx, "abLevels")], [100, null]);
+  }
+  for (const from of ["edited", "stored"]) {
+    const { ctx, on, master } = start();
+    on(60, 76);
+    if (from === "stored") await run(ctx, "abSwitch()");
+    run(ctx, "globalThis.kept=null;const z=send;send=(m,b)=>{if(m[4]===0x32)kept=ram.live[6];return z(m,b);};confirm=()=>true");
+    await run(ctx, '$("storebtn").onclick()');
+    assert.equal(run(ctx, "kept"), 100, `saved while ${from} plays: with its own Master`);
+    assert.equal(master(), 100);
+  }
+  {
+    // A store by any other way gives the Master back first
+    const { ctx, on, master } = start();
+    on(100, 76);
+    run(ctx, "storeTo(9)");
+    assert.equal(master(), 100);
+    assert.equal(run(ctx, "ram.master"), 100);
+  }
+  {
+    // Master set in the editor, or turned on the pedal, is the user's own again
+    const { ctx, on, master } = start();
+    on(100, 76);
+    run(ctx, 'mstSet("master",40)');
+    assert.deepEqual([master(), run(ctx, "mstVal.master"), run(ctx, "abLevels")], [40, 40, null]);
+    run(ctx, 'mstSet("master",100)');
+    on(100, 76);
+    run(ctx, "ram.live[6]=ram.live[19]=30");
+    await run(ctx, "mstReadLive()");
+    assert.deepEqual([master(), run(ctx, "mstVal.master"), run(ctx, "abLevels")], [30, 30, null]);
+  }
+  {
+    // Another patch, no difference left, or no pedal: it ends by itself
+    const { ctx, on } = start();
+    on(100, 76);
+    run(ctx, "send([0xc0,7])");
+    assert.equal(run(ctx, "abLevels"), null);
+  }
+  {
+    const { ctx, on, master } = start();
+    on(100, 76);
+    run(ctx, "patch.fx[0][2]-=7;updateActionState()");
+    assert.deepEqual([master(), run(ctx, "abLevels")], [100, null]);
+    assert.equal(on(100, 76), false, "nothing to compare, nothing to level");
+  }
+  {
+    const { ctx, on } = start();
+    on(100, 76);
+    run(ctx, 'midiOut.state="disconnected";updateActionState()');
+    assert.equal(run(ctx, "abLevels"), null);
+  }
+});
+
 test("Solo plays one slot alone, and the others come back as they were by every way out", async () => {
   const start = () => {
     const { ctx, els } = bootEditorVm();

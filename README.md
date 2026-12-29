@@ -49,6 +49,7 @@ the other pedals and [What has been tested](#what-has-been-tested) for the limit
 - **Compatibility report** for your pedal, in Settings: what works with it and how fast, as a text to share.
 - **Solo**: hear one slot alone (S), and once more brings the others back as they were.
 - **Stored | Edited**: hear the patch as it is stored and with your changes, back and forth with the B key.
+  **Same level** makes both equally loud meanwhile, so that louder does not pass for better (MIDISTOMP 2.0.5).
 - **Start…** makes the knobs as they are now the ones an effect starts with, here and, for this project's effects, on
   the pedal itself.
 - **Save as…** keeps a variation without touching the original: the nearest empty place is offered, and a full one shows

@@ -1369,6 +1369,23 @@
     };
   }
 
+  // What the meter counted since `was`: its histogram starts again only with another patch or on the pedal. null
+  // when it did start again meanwhile.
+  function histSince(hist, was) {
+    if (hist.some((n, k) => n < was[k])) return null;
+    return hist.map((n, k) => n - was[k]);
+  }
+  // Two sides of a comparison, each { lufs, master, right }, at the loudness of the quieter one: the louder plays
+  // with a lower Master. reach: the Master nearest to a number that can be set. diff: dB that `edited` is louder.
+  function sameLevel(stored, edited, reach = m => m) {
+    const diff = edited.lufs - stored.lufs;
+    const side = (s, over) => {
+      const want = Math.round(s.master * 10 ** (-Math.max(0, over) / 20));
+      return { base: s.master, right: s.right, play: want === s.master ? want : reach(want) };
+    };
+    return { diff, stored: side(stored, -diff), edited: side(edited, diff) };
+  }
+
   /* ---------- Stage mode (stage.js) ---------- */
 
   // The patch to go to from `at`, one way or the other, round the end of the bank. Patches with no effect in
@@ -1640,6 +1657,8 @@
     patchGlance,
     loudness,
     levelPlan,
+    histSince,
+    sameLevel,
     stageStep,
     nearestEmpty,
     tapTempo,
