@@ -236,6 +236,13 @@ dated. Effects in [dist/](dist/) carry their own version in the file
   alone; once more, and the others are back as they were, the ones that were off included.
   Knobs can be turned and effects tried meanwhile. It is no change to the patch: saving,
   Undo, Compare and sharing use the real switches. Tried on an MS-70CDR.
+- **Same level: Stored and Edited equally loud.** Louder almost always sounds better, so a
+  change that only made the patch louder is easily kept. With MIDISTOMP 2.0.5 on an MS-70CDR,
+  **Same level** beside Stored | Edited has the pedal measure one phrase on both, and while you
+  compare, the louder one plays with a lower Master. That Master is never stored: saving, another
+  patch or a click brings the patch's own back. After another change it asks to measure again.
+  The switching was tried on the pedal by reading Master back; the measuring with a guitar was not
+  yet.
 - **Stored | Edited.** While a patch has unsaved changes, two buttons beside its name (or
   the B key) switch what the pedal plays: the patch as it is stored, or with the changes.
   The screen shows the one that plays, and nothing is stored. The changes are kept

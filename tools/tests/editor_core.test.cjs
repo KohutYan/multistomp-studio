@@ -1747,6 +1747,19 @@ test("loudness is worked out from the pedal's histogram as its own page does", (
   assert.equal(core.loudness(hist({})), null);
 });
 
+test("two sides of a comparison come to the loudness of the quieter one", () => {
+  const side = (lufs, master = 100) => ({ lufs, master, right: master });
+  let l = core.sameLevel(side(-24), side(-21.6));
+  assert.ok(Math.abs(l.diff - 2.4) < 1e-9);
+  assert.deepEqual([l.stored.play, l.edited.play, l.edited.base], [100, 76, 100]);
+  l = core.sameLevel(side(-20, 80), side(-26, 120));
+  assert.deepEqual([l.stored.play, l.edited.play], [40, 120], "from the Master each was measured with");
+  l = core.sameLevel(side(-20, 73), side(-20, 73), () => 72);
+  assert.deepEqual([l.stored.play, l.edited.play], [73, 73], "one that stays is not rounded to what can be set");
+  assert.deepEqual(core.histSince([3, 5, 2], [1, 5, 0]), [2, 0, 2]);
+  assert.equal(core.histSince([0, 1], [4, 1]), null, "the pedal began to count anew");
+});
+
 test("Master brings the patches to the loudest level all of them reach, or to one of them", () => {
   const row = (lufs, master = 100, use = true) => ({ lufs, master, use });
   let p = core.levelPlan([row(-20), row(-26), row(-14)]);

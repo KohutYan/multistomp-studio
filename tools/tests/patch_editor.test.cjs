@@ -258,7 +258,7 @@ test('Clear all patches writes an Empty patch into all 50, reads each back, and 
    log:()=>{},banner:t=>{notice=t;},zx:b=>[0xf0,0x52,0,97,...b,0xf7],renderLibrary:()=>{},refreshCurrent:async()=>{},
    readOnce:async k=>{reads.push(k);return c.bank[k];}});
   vm.runInContext(codec+';globalThis.bank=Array.from({length:50},(_,k)=>{const p=emptyPatch();p.name="Old "+k;p.fx[0][1]=5;return encodePatch(p);});\n'
-   +fn('emptyPatch')+'\n'+fn('storeTo')+'\n'+fn('writeRaw')+'\n'+fn('clearBank'),c);
+   +'function abLevelEnd(){}\n'+fn('emptyPatch')+'\n'+fn('storeTo')+'\n'+fn('writeRaw')+'\n'+fn('clearBank'),c);
   await c.clearBank();
   const dumps=sent.filter(m=>m.length===146);
   assert.equal(dumps.length,writes);
@@ -296,7 +296,7 @@ test('after a store, reads wait for the pedal: writes verify, and the current pa
   const settle=src.match(/const STORE_SETTLE=[\s\S]*?(?=function storeTo)/);
   vm.runInContext(codec+';globalThis.bank=Array.from({length:50},(_,k)=>{const p=emptyPatch();p.name="P"+k;p.fx[0][1]=5;return encodePatch(p);});\n'
    +'globalThis.LLIB={folders:[{patches:[]}]};const bytesFromB64=x=>x.slice();\n'+(settle?settle[0]:'')
-   +['emptyPatch','storeTo','writeSlot','writeRaw','readOnce','refreshCurrent','libSwap','libRename','libDelete','llWriteToSlot'].map(fn).join('\n'),c);
+   +'function abLevelEnd(){}\n'+['emptyPatch','storeTo','writeSlot','writeRaw','readOnce','refreshCurrent','libSwap','libRename','libDelete','llWriteToSlot'].map(fn).join('\n'),c);
   c.libraryRaw=c.bank.map(d=>d.slice());c.library=c.bank.map(c.decodePatch);c.patch=c.library[4];
   c.reread=async()=>{const d=await c.awaitDump(1300);if(d)c.patch=c.decodePatch(d);};
   const shown=()=>c.patch.name;

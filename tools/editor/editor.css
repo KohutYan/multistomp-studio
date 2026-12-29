@@ -895,7 +895,9 @@ a {
 }
 /* Stored | Edited (ab.js) */
 .ab-switch {
+  display: flex;
   flex: none;
+  gap: var(--sp-2);
 }
 .ab-switch[hidden] {
   display: none;
@@ -904,9 +906,28 @@ a {
   background: var(--text);
   color: var(--surface);
 }
+/* Both at one loudness (samelevel.js) */
+.ab-level {
+  height: calc(var(--ctl-s) + 2px);
+  min-height: 0;
+  padding: 0 var(--sp-2);
+  font: 600 var(--fs-label) var(--mono);
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.ab-level[hidden] {
+  display: none;
+}
+.ab-switch .ab-level.stale {
+  background: transparent;
+  color: var(--warn);
+}
 .phone .ab-switch {
-  display: flex;
   margin-bottom: var(--sp-3);
+}
+.phone .ab-switch .mode-seg {
+  flex: 2;
 }
 .phone .ab-switch[hidden] {
   display: none;
@@ -7931,6 +7952,47 @@ html:not(.phone) .mw-nav svg {
 .phone .level-more,
 .phone .level-to {
   grid-column: 3 / -1;
+}
+
+/* Stored and Edited at one loudness (samelevel.js) */
+#sameDialog {
+  width: min(480px, 94vw);
+  box-sizing: border-box;
+}
+#sameDialog .bank-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+#sameDialog .bank-head h2 {
+  margin: 0;
+  font-size: var(--fs-name);
+}
+#sameDialog button[hidden] {
+  display: none;
+}
+#sameSay,
+#sameNote {
+  min-height: 54px;
+  margin: 0 0 var(--sp-3);
+  line-height: 18px;
+}
+#sameNote {
+  margin: var(--sp-3) 0 0;
+  color: var(--muted);
+}
+.same-row {
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr) 92px;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: var(--sp-2) var(--sp-3);
+  color: var(--muted);
+}
+.same-row.now {
+  background: var(--surface-raised);
+  color: var(--text);
 }
 
 /* The compatibility report (report.js) */

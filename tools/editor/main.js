@@ -21,6 +21,7 @@
       "drop",
       "diff",
       "ab",
+      "samelevel",
       "blocks",
       "stereo",
       "help",

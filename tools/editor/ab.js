@@ -10,9 +10,12 @@
     if (!E.abSwitch || !status) return;
     const box = document.createElement("div");
     box.id = "abSwitch";
-    box.className = "mode-seg ab-switch";
-    box.setAttribute("role", "group");
-    box.setAttribute("aria-label", "Which one plays");
+    box.className = "ab-switch"; // samelevel.js puts its button beside the two
+    const seg = document.createElement("div");
+    seg.className = "mode-seg";
+    seg.setAttribute("role", "group");
+    seg.setAttribute("aria-label", "Which one plays");
+    box.appendChild(seg);
     const make = (side, text, title) => {
       const b = document.createElement("button");
       b.type = "button";
@@ -21,7 +24,7 @@
       b.onclick = () => {
         if (E.abSide() !== side) E.abSwitch();
       };
-      box.appendChild(b);
+      seg.appendChild(b);
       return b;
     };
     const stored = make("stored", "Stored", "Play the patch as it is stored on the pedal. Your changes are kept"),

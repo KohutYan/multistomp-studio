@@ -866,6 +866,63 @@ export default async function smoke() {
         press("b");
         for (let i = 0; i < 60 && (now() !== "Edited" || midiActionActive); i++) await wait(50);
         check("and B again the changes", now() === "Edited" && patch.fx[k][2] !== old, patch.fx[k].join());
+        check("without MIDISTOMP's meter there is no Same level", q("#abLevel").hidden);
+
+        // Same level (samelevel.js): a stand-in for the meter hears the changes 6 dB louder
+        {
+          const own = [PEDAL_ID, window.levelLive, window.levelRead],
+            hist = Array(704).fill(0),
+            say = () => q("#sameSay").textContent,
+            until = async ok => {
+              for (let i = 0; i < 80 && !ok(); i++) await wait(100);
+            };
+          let open = false;
+          PEDAL_ID = { id: 0x61, model: "MS-70CDR", midistomp: "2.0.5", fw: "M205" };
+          window.levelLive = async () => Object.assign(Array(24).fill(0), { 6: 100, 11: 77, 19: 100 });
+          window.levelRead = async () => {
+            if (open) hist[abSide() === "stored" ? 400 : 460] += 30;
+            return { open, hist: open ? hist.slice() : null };
+          };
+          updateActionState();
+          await wait(20);
+          const btn = q("#abLevel");
+          check("with it the button is there", !btn.hidden && btn.textContent === "Same level");
+          btn.click();
+          await until(() => /MENU > MASTER/.test(say()));
+          check("it plays the stored one first and asks for the MASTER page", now() === "Stored", say());
+          open = true;
+          await until(() => abLevels);
+          check(
+            "it hears both and turns the louder one down",
+            abLevels && abLevels.stored.play === 100 && Math.abs(abLevels.edited.play - 50) <= 1 && now() === "Edited",
+            JSON.stringify(abLevels)
+          );
+          check("and says by how much", /^Edited is 6\.0 dB louder/.test(say()), say());
+          q("#sameDone").click();
+          await wait(50);
+          check(
+            "the button shows that it is on",
+            btn.getAttribute("aria-pressed") === "true" && !q("#sameDialog").open
+          );
+          const v = patch.fx[k][2];
+          patch.fx[k][2] = v + 2;
+          updateActionState();
+          await wait(20);
+          check("another change asks to measure again", btn.textContent === "Level again", btn.textContent);
+          patch.fx[k][2] = v;
+          updateActionState();
+          await wait(20);
+          btn.click();
+          await until(() => !abLevels && !midiActionActive);
+          check("a click turns it off", !abLevels && btn.getAttribute("aria-pressed") === "false");
+          open = false;
+          btn.click();
+          await until(() => /MENU > MASTER/.test(say()));
+          q("#sameClose").click();
+          await until(() => now() === "Edited" && !midiActionActive);
+          check("closed half way, the changes play again", now() === "Edited" && !abLevels, now());
+          [PEDAL_ID, window.levelLive, window.levelRead] = own;
+        }
         patch.fx[k][2] = old;
         [midiOut, curProg, library[4], libraryRaw[4], rawFromPedal] = was;
         render();

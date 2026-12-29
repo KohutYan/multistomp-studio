@@ -1341,8 +1341,11 @@ function updateEditorHeading(){
 function updateActionState(){
   if(!midiOut||midiOut.state==="disconnected"){
     if(soloKept){soloEnd();render();}
+    abLevelEnd(false);
     if(abKept)abGiveBack();
   }
+  // Nothing left to compare: the Master is its own again
+  if(abLevels&&!midiActionActive&&!busy&&!syncing&&!abSide())abLevelEnd();
   updateEditorHeading();
   // The automatic update after a knob move runs in the background: nothing greys out for it.
   const active=(midiActionActive||busy||syncing)&&!quietApply;
@@ -1407,7 +1410,7 @@ let RENAME_CLEAR_COLLECTORS=true;   // diagnostic toggle for the name-garble bug
 // input buffer and drop bytes — dropped bytes in a 146-byte patch write
 // corrupt the WHOLE patch (garbled names, cracking DSP). Big SysEx gets extra
 // room to digest. Uses Web MIDI's timestamp arg so JS never blocks.
-let nextSend=0;
+let nextSend=0, lastSendAt=0;
 // Commands that MODIFY the pedal. Blocked outright in read-only mode: a warning
 // is not enough when the consequence is a scrambled patch on hardware nobody has
 // mapped.
@@ -1422,7 +1425,8 @@ function pcMessage(i){
   let ch=0;try{ch=Math.max(0,(+localStorage.getItem("pe_mst_channel")||1)-1);}catch(e){}
   return [0xc0|ch,pcStartsAt1()?i+1:i];
 }
-function send(bytes){
+// behind: goes out right after the message before it, without the usual gap
+function send(bytes,behind=false){
   // First of all: what was cut off by the cable must stop here, not run on against nothing
   if(actionCancelled&&midiActionActive) throw new Error(midiOut?"Patch changed on the pedal during this operation. Re-read before retrying.":"the pedal was disconnected.");
   if(!midiOut) return;
@@ -1437,12 +1441,13 @@ function send(bytes){
   if(bytes.length===146&&typeof stepRaw==="function")bytes=stepRaw(bytes);
   const now=performance.now();
   if(!(bytes[0]===0xf0&&(bytes[4]===0x31||bytes[4]===0x50)))modQuietUntil=now+MOD_QUIET_MS;   // let a write through first
-  const t=Math.max(now, nextSend);
+  const t=Math.max(now, behind?lastSendAt:nextSend);
   try{ midiOut.send(bytes, t); }
   catch(e){ if(e&&e.name==="InvalidStateError"){ linkDown("lost"); if(midiActionActive)throw new Error("the pedal was disconnected."); return; } throw e; }
   linkSent(bytes);
-  nextSend = t + (bytes.length>=64 ? 22 : 3);   // ms gap after this message
-  if(bytes.length===146&&bytes[4]===0x28) mstStale=true;   // MIDISTOMP's mixer, until mstAfterWrite
+  lastSendAt=t;
+  nextSend = Math.max(behind?nextSend:0, t + (bytes.length>=64 ? 22 : 3));   // ms gap after this message
+  if(bytes.length===146&&bytes[4]===0x28) {mstStale=true; abLevelSent=false;}   // MIDISTOMP's mixer, until mstAfterWrite
   if(bytes.length===146) lastTxPatch=Array.from(bytes);   // keep for byte-level diffing
   midiRec("→",bytes);
   if(TRACE) log("→ "+hex(bytes.slice(0,24))+(bytes.length>24?` …(${bytes.length}B)`:""));
@@ -1465,7 +1470,7 @@ async function materialize(){
     send(zx([0x50])); lastEnable=performance.now(); editModeActive=true;
     await sleep(20);
     rawPatch=encodePatch(patch, rawFromPedal); rawPatch[3]=DEVID;
-    send(rawPatch);
+    send(rawPatch); abLevelSend(true);
     await sleep(160);
     await mstAfterWrite();
     log("sent full patch to pedal ("+(patch.name||"")+")");
@@ -1655,6 +1660,7 @@ async function snapRestore(snap,probed){
   }catch(e){log("quick reconnect: the snapshot was not usable ("+(e.message||e)+"), reading the pedal","warn");return false;}
 }
 window.addEventListener("pagehide",()=>{
+  try{ abLevelEnd(); }catch(e){}
   snapSave();
   try{ if(midiOut&&midiOut.state!=="disconnected"&&PEDAL_ID)sessionStorage.setItem(AUTO_KEY,"1"); }catch(e){}
 });
@@ -2542,7 +2548,7 @@ function sendFullPatch(){
   if(performance.now()-lastEnable>1000){ send(zx([0x50])); lastEnable=performance.now(); }
   editModeActive=true;                       // full patch already carries every value
   rawPatch=encodePatch(patch, rawFromPedal);
-  send(rawPatch);
+  send(rawPatch); abLevelSend(true);
   log("patch sent ("+patch.name+")");
 }
 // A store is a flash write: for up to about two seconds after it the pedal drops a program change and answers
@@ -2553,6 +2559,7 @@ let lastStore=-1e9;
 const storedJustNow=()=>performance.now()-lastStore<STORE_RECENT;
 const storeSettled=()=>sleep(Math.max(0,lastStore+STORE_SETTLE-performance.now()));
 function storeTo(slotNum){
+  abLevelEnd();                                  // what is stored never has the Master of a comparison
   // The G1on stores a patch it is sent while on that patch (ToneLib: program change, then the 134-byte write,
   // answered F0 52 00 63 00 00 F7; issue #13). It has no store command for the editor to send.
   if(g1fam())return;
@@ -4448,6 +4455,7 @@ $("storebtn").onclick=midiAction(async()=>{
 });
 // Stores what is being edited as patch `at` (0-based) and goes there, under `name` when given. Asks nothing.
 async function storePatch(at,name=null){
+  abLevelEnd();
   if(abKept)await abGo();                        // what is saved are the edits, not the stored patch that plays
   soloEnd();                                     // nor the slots that Solo muted
   await waitIdle(3000);
@@ -4613,7 +4621,7 @@ function pushUndo(){
 // patch's (a program change either way, a connect): undoing across that would write the old patch over
 // the new one, name and all.
 function clearUndoHistory(){
-  abKept=null; soloKept=null;
+  abLevelEnd(false); abKept=null; soloKept=null;   // the pedal has loaded the patch again, Master too
   if(!undoStack.length&&!redoStack.length)return;
   undoStack.length=0;redoStack.length=0;updateActionState();
 }
@@ -4702,9 +4710,42 @@ async function abGo(){
   updateActionState();
 }
 const abSwitch=midiAction(abGo);
+/* Same level: louder sounds better, so while the two are compared the louder one plays with a lower Master.
+   {stored, edited}, each {base, play, right}: the Master it has, the one it plays with, and its right side's own.
+   Never stored. The pedal takes a patch's own Master back with every write of the patch, so `play` goes out right
+   behind each write (tried on an MS-70CDR: 36 of 36 stayed). abLevelSent: the pedal has it now. */
+var abLevels=null, abLevelSent=false;
+function abLevelHere(){return abLevels&&abLevels[abKept?"stored":"edited"];}
+function abLevelSend(behind=false){
+  const l=abLevelHere();
+  if(!l||l.play===l.base||!mstOn())return;
+  mstSentAt++; mstSentWhen=performance.now();
+  send([0xb0|mstChannel(),MST.master.cc,mstValue(l.play,150)],behind);
+  abLevelSent=true;
+}
+// giveBack: the pedal still plays the patch, so it gets the Master of its own again
+function abLevelEnd(giveBack=true){
+  const l=abLevelSent&&abLevelHere();
+  abLevels=null; abLevelSent=false;
+  if(!l||!giveBack||!mstOn())return;
+  mstSend(MST.master.cc,mstValue(l.base,150));
+  if(l.right!==l.base)mstSend(MST.mR.cc,mstValue(l.right,150));
+}
+function abLevelOn(levels){
+  abLevelEnd();
+  if(!abSide()||!levelRam())return false;
+  abLevels=levels; abLevelSend(); updateActionState();
+  return true;
+}
+const abLevelOff=midiAction(async()=>{
+  const l=abLevelSent&&abLevelHere();
+  abLevelEnd();
+  if(l&&levelReach(l.base)!==l.base)await materialize();   // not every Master can be set by CC; a write brings it back
+});
 // A change made while the stored patch plays starts from the stored one; the edits stay one more Undo away
 function abLeave(){
   const {bytes}=abKept;
+  abLevelEnd();
   abKept=null;
   undoStack.push(bytes); redoStack.length=0;
   banner("You are changing the stored patch now. Undo twice brings your earlier changes back.");
@@ -5000,6 +5041,7 @@ function mstSendSoon(cc,v){
 function mstTap(){if(!mstOn())return;send([0xb0|mstChannel(),82,127]);send([0xb0|mstChannel(),82,0]);}
 // Set one mixer setting here and on the pedal.
 function mstSet(k,t,{soon=false}={}){
+  if(k==="master"||k==="mR"||k==="out")abLevelEnd();   // another Master than the one that was measured
   const max=mstMax(k), cc=mstValue(t,max), before=mstKnown[k]?mstVal[k]:undefined;
   mstVal[k]=mstSetting(cc,max);mstKnown[k]=true;
   // The pedal takes the right side along, unless the two are apart (tried on an MS-70CDR)
@@ -5028,6 +5070,8 @@ async function mstSendBack(){
   if(generation!==patchGeneration||!mstKnown)return;   // another patch meanwhile
   mstReplay(live);
   mstStale=false;
+  if(!live)abLevelSent=false;                    // every setting was sent, Master too
+  if(!abLevelSent)abLevelSend();
 }
 // Called after a write of the patch being edited. MIDISTOMP then loads the mixer it has stored for these effects in
 // this order: a switched slot lost a Crossfade set a moment ago, and a Parallel patch turned Serial when an effect
@@ -5059,7 +5103,10 @@ async function readRam(addr,len){
 // The 24 settings of the patch that plays, or null when what is there is not them (byte 11 is their mark, "M")
 async function levelLive(){
   const at=levelRam(), b=at&&await readRam(at.live,24);
-  return b&&b[11]===77&&b[6]<=150?b:null;
+  if(!b||b[11]!==77||b[6]>150)return null;
+  const l=abLevelSent&&abLevelHere();            // the Master of a comparison is not the patch's
+  if(l&&b[6]===l.play){b[6]=l.base;b[19]=l.right;}
+  return b;
 }
 // The mixer of the patch that plays, to go with it into another place or under another name; null when not readable
 async function mstMix(){
@@ -5086,6 +5133,8 @@ async function mstReadLive(){
   // Something was loaded or set while the answer was on its way: it may be of the time before
   if(!live||!mstVal||key!==mstPatchKey||generation!==patchGeneration)return;
   if(midiActionActive||busy||syncing||mstStale||sent!==mstSentAt)return mstReadSoon(300);
+  if(abLevels&&live[6]!==abLevelHere().base)abLevelEnd(false);   // Master turned on the pedal
+  else if(!abLevelSent)abLevelSend();
   if(input&&input[0]<2&&(input[0]===1)!==mstStereo())mstSave("input",input[0]?"stereo":"mono");
   for(const k of MST_R50){
     const v=live[MST_LIVE[k]];
@@ -5538,7 +5587,8 @@ function mstSync(active){
   if(key!==mstPatchKey){mstReset();mstPatchKey=key;}
   if(rawFromPedal!==mstRaw){
     mstRaw=rawFromPedal;
-    const got=mstFromDump(rawFromPedal);
+    const got=mstFromDump(rawFromPedal), l=abLevelSent&&abLevelHere();
+    if(l&&got&&got.mR===l.play)got.mR=l.right;
     if(got){mstZones=got.zones;for(const k of MST_DUMP){mstVal[k]=got[k];mstKnown[k]=true;}}
     mstDraw();mstInspectorValues();
     mstReadSoon();
